@@ -1,0 +1,622 @@
+"""Run:  python -m unittest tests -v     (no API key needed)"""
+import json
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import agent
+import app as webapp
+import config
+import data_access as da
+import rules
+import seed_data
+import tools
+from tools import ToolContext
+
+
+def ids():
+    return {u: da.authenticate(u, p)["id"] for u, p, *_ in seed_data.STUDENTS}
+
+
+def term(label, *codes):
+    return {"term": label, "courses": [{"code": c, "credits": 3} for c in codes]}
+
+
+E = "ELECTIVE"
+# A known-good plan for Alex Rivera (CS major, 81 credits earned/in progress)
+ALEX_PLAN = [
+    term("Spring 2027", "CS301", "CS320", "CS340", E, E),
+    term("Fall 2027", "CS401", "CS360", E, E, E),
+    term("Spring 2028", "CS402", E, E, E),
+]
+ALEX_PLAN_ALT = [
+    term("Spring 2027", "CS301", "CS320", "CS340", E),
+    term("Fall 2027", "CS401", "CS360", E, E, E, E),
+    term("Spring 2028", "CS402", E, E, E),
+]
+
+
+class DataTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        seed_data.seed()
+        cls.ids = ids()
+
+    def test_login(self):
+        self.assertIsNotNone(da.authenticate("alex.rivera", "demo-pass-1"))
+        self.assertIsNone(da.authenticate("alex.rivera", "wrong"))
+        self.assertIsNone(da.authenticate("nobody", "demo-pass-1"))
+        self.assertIsNone(da.authenticate("' OR 1=1 --", "x"))
+
+    def test_offerings_parse(self):
+        off = da.load_offerings()
+        self.assertEqual(off["CS101"]["terms"], ["Fall", "Spring", "Summer"])
+        self.assertEqual(off["CS401"]["terms"], ["Fall"])
+        self.assertEqual(off["CS101"]["schedule"]["Fall"]["days"], ["Mon", "Wed", "Fri"])
+        self.assertEqual(off["CS101"]["schedule"]["Fall"]["start"], "09:00")
+        self.assertEqual(len(off), len(da.load_catalog()))
+
+    def test_planning_start_term(self):
+        t = lambda u: rules.planning_start_term(da.get_transcript(self.ids[u]))
+        self.assertEqual(t("alex.rivera"), "Spring 2027")
+        self.assertEqual(t("jamie.chen"), "Fall 2027")  # AP-only transcript
+
+    def test_transcript_csv_mapping_and_student_isolation(self):
+        for username, *_ in seed_data.STUDENTS:
+            self.assertTrue((config.DATA_DIR / f"banner_{username}.csv").is_file())
+        alex = da.get_transcript(self.ids["alex.rivera"])
+        jamie = da.get_transcript(self.ids["jamie.chen"])
+        sam = da.get_transcript(self.ids["sam.okafor"])
+        self.assertEqual((alex[0]["course_code"], alex[0]["term"]), ("CS101", "Fall 2024"))
+        self.assertEqual(alex[0]["crn"], "")
+        self.assertEqual({row["source"] for row in jamie}, {"AP"})
+        self.assertIn(("CS102", "D+"), {(row["course_code"], row["grade"]) for row in sam})
+        self.assertNotEqual(alex, sam)
+
+    def test_transcript_csv_uses_course_number_not_crn(self):
+        export = da._read_transcript_csv(config.DATA_DIR / "banner_shacrse_student_export.csv")
+        first = export[0]
+        self.assertEqual(first["course_code"], "ENGL1101")
+        self.assertEqual(first["crn"], "10023")
+        self.assertNotEqual(first["course_code"], first["crn"])
+        self.assertEqual(first["term"], "Spring 2025")
+        self.assertEqual(first["title"], "English Composition I")
+
+    def test_transcript_csv_rejects_nonmatching_header(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "invalid.csv"
+            path.write_text("SHACRSE_CRSE_NUMB,SHACRSE_CRN\n1101,10023\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "exactly these columns"):
+                da._read_transcript_csv(path)
+
+    def test_missing_transcript_csv_is_an_error(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(config, "DATA_DIR", Path(directory)):
+            with self.assertRaises(FileNotFoundError):
+                da.get_transcript(self.ids["alex.rivera"])
+
+    def test_seed_does_not_create_sql_transcript_table(self):
+        with closing(da._connect()) as conn:
+            tables = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        self.assertNotIn("transcript", tables)
+
+
+class ToolTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        seed_data.seed()
+        cls.ids = ids()
+
+    def run_tool(self, user, major, name, args=None):
+        return tools.execute_tool(name, args or {}, ToolContext(self.ids[user], major))
+
+    def test_transcript_alex(self):
+        r = self.run_tool("alex.rivera", "Computer Science", "get_student_transcript")
+        self.assertEqual(r["credit_summary"], {"earned": 66, "in_progress": 15})
+        self.assertEqual(r["retake_needed"], [])
+
+    def test_transcript_sam_needs_retake(self):
+        r = self.run_tool("sam.okafor", "Computer Science", "get_student_transcript")
+        self.assertEqual(r["retake_needed"], ["CS102"])
+        self.assertEqual(r["failed_or_withdrawn"], [])  # MATH102 W was re-enrolled (in progress)
+
+    def test_transcript_jamie_ap(self):
+        r = self.run_tool("jamie.chen", "Mathematics", "get_student_transcript")
+        self.assertEqual(r["credit_summary"]["earned"], 7)
+        self.assertEqual({c["source"] for c in r["courses"]}, {"AP"})
+
+    def test_major_requirements_progress(self):
+        r = self.run_tool("alex.rivera", "Computer Science", "get_major_requirements")
+        self.assertEqual(set(r["progress"]["required_courses_still_missing"]), {"CS301", "CS320", "CS401", "CS402"})
+        cs_el = next(g for g in r["progress"]["groups"] if g["name"] == "CS Electives")
+        self.assertEqual(cs_el["still_needed"], 2)  # CS350 is in progress
+
+    def test_offerings_and_details(self):
+        r = self.run_tool("alex.rivera", "Computer Science", "get_course_offerings", {"course_codes": ["cs402", "NOPE1"]})
+        self.assertEqual(r["offerings"]["CS402"]["terms"], ["Spring"])
+        self.assertEqual(r["not_found"], ["NOPE1"])
+        d = self.run_tool("alex.rivera", "Computer Science", "get_course_details", {"course_codes": ["CS301"]})
+        self.assertEqual(d["courses"]["CS301"]["prerequisites"], ["CS201", "CS102"])
+        self.assertIn("schedule", r["offerings"]["CS402"])
+
+    def test_unknown_tool_and_major(self):
+        with self.assertRaises(ValueError):
+            tools.execute_tool("drop_tables", {}, ToolContext(1, "Computer Science"))
+        with self.assertRaises(ValueError):
+            tools.execute_tool("get_major_requirements", {}, ToolContext(1, "Basket Weaving"))
+
+    def test_student_isolation(self):
+        """Tools take the student from the server context, so model-supplied ids are ignored."""
+        r = self.run_tool("jamie.chen", "Mathematics", "get_student_transcript", {"student_id": self.ids["alex.rivera"]})
+        self.assertEqual(r["student"]["name"], "Jamie Chen")
+
+
+class ValidatorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        seed_data.seed()
+        cls.ids = ids()
+
+    def validate(self, user, major, terms):
+        return tools.validate_for_context(ToolContext(self.ids[user], major), terms)
+
+    def test_valid_plan(self):
+        r = self.validate("alex.rivera", "Computer Science", ALEX_PLAN)
+        self.assertTrue(r["valid"], r["errors"])
+        self.assertEqual(r["summary"]["projected_graduation_term"], "Spring 2028")
+        self.assertEqual(r["summary"]["credits_after_plan"], 123)
+
+    def test_wrong_semester_and_prereq(self):
+        bad = [term("Spring 2027", "CS401", "CS301", "CS320", E, E)] + ALEX_PLAN[1:]
+        r = self.validate("alex.rivera", "Computer Science", bad)
+        self.assertFalse(r["valid"])
+        text = " ".join(r["errors"])
+        self.assertIn("CS401 is not offered in Spring", text)
+        self.assertIn("CS401 requires CS301", text)  # same-term prereq doesn't count
+
+    def test_overlapping_meetings_are_rejected(self):
+        catalog = da.load_catalog()
+        offerings = da.load_offerings()
+        offerings["CS101"]["schedule"]["Fall"] = {
+            "days": ["Mon", "Wed"], "start": "09:00", "end": "09:50",
+        }
+        offerings["MATH101"]["schedule"]["Fall"] = {
+            "days": ["Wed", "Fri"], "start": "09:30", "end": "10:20",
+        }
+        r = rules.validate_plan(
+            [term("Fall 2027", "CS101", "MATH101")],
+            [], {"total_credits": 120, "required_courses": [], "groups": []},
+            catalog, offerings, "Fall 2027",
+        )
+        self.assertIn("MATH101 overlaps with CS101 (Wed)", " ".join(r["errors"]))
+
+    def test_back_to_back_meetings_are_allowed(self):
+        offerings = da.load_offerings()
+        offerings["CS101"]["schedule"]["Fall"] = {
+            "days": ["Mon"], "start": "09:00", "end": "09:50",
+        }
+        offerings["MATH101"]["schedule"]["Fall"] = {
+            "days": ["Mon"], "start": "09:50", "end": "10:40",
+        }
+        r = rules.validate_plan(
+            [term("Fall 2027", "CS101", "MATH101")],
+            [], {"total_credits": 120, "required_courses": [], "groups": []},
+            da.load_catalog(), offerings, "Fall 2027",
+        )
+        self.assertNotIn("overlaps", " ".join(r["errors"]))
+
+    def test_same_time_on_disjoint_days_is_allowed(self):
+        offerings = da.load_offerings()
+        offerings["CS101"]["schedule"]["Fall"] = {
+            "days": ["Mon"], "start": "09:00", "end": "09:50",
+        }
+        offerings["MATH101"]["schedule"]["Fall"] = {
+            "days": ["Tue"], "start": "09:00", "end": "09:50",
+        }
+        r = rules.validate_plan(
+            [term("Fall 2027", "CS101", "MATH101")],
+            [], {"total_credits": 120, "required_courses": [], "groups": []},
+            da.load_catalog(), offerings, "Fall 2027",
+        )
+        self.assertNotIn("overlaps", " ".join(r["errors"]))
+
+    def test_missing_meeting_schedule_is_invalid(self):
+        offerings = da.load_offerings()
+        del offerings["CS101"]["schedule"]["Fall"]
+        r = rules.validate_plan(
+            [term("Fall 2027", "CS101")],
+            [], {"total_credits": 120, "required_courses": [], "groups": []},
+            da.load_catalog(), offerings, "Fall 2027",
+        )
+        self.assertIn("no valid Fall meeting days and time for CS101", " ".join(r["errors"]))
+
+    def test_missing_requirement_and_credits(self):
+        r = self.validate("alex.rivera", "Computer Science", ALEX_PLAN[:1])
+        text = " ".join(r["errors"])
+        self.assertIn("CS401", text)
+        self.assertIn("Total credits", text)
+
+    def test_completed_course_and_overload(self):
+        bad = [term("Spring 2027", "CS101", "CS301", "CS320", "CS340", E, E, E, E)] + ALEX_PLAN[1:]
+        text = " ".join(self.validate("alex.rivera", "Computer Science", bad)["errors"])
+        self.assertIn("CS101 is already completed", text)
+        self.assertIn("credit limit", text)
+
+    def test_term_order_start_and_unknown_course(self):
+        r = self.validate("alex.rivera", "Computer Science",
+                          [term("Fall 2026", "CS301"), term("Spring 2027", "ZZZ999"), term("Spring 2027", "CS320")])
+        text = " ".join(r["errors"])
+        self.assertIn("before the first plannable term", text)
+        self.assertIn("unknown course ZZZ999", text)
+        self.assertIn("chronological order", text)
+
+    def test_retake_is_allowed_and_credit_counted_once(self):
+        # Sam: CS102 (D+) must be retaken; retaking must not be flagged as "already completed".
+        r = self.validate("sam.okafor", "Computer Science", [term("Spring 2027", "CS102")])
+        self.assertNotIn("CS102 is already", " ".join(r["errors"]))
+        self.assertIn("CS210", " ".join(r["errors"]))  # prereq CS102 only scheduled, plan incomplete
+
+    def test_in_progress_course_cannot_be_rescheduled(self):
+        r = self.validate("alex.rivera", "Computer Science", [term("Spring 2027", "CS220")])
+        self.assertIn("CS220 is currently in progress", " ".join(r["errors"]))
+
+    def test_incoming_student_with_ap_credit(self):
+        r = self.validate("jamie.chen", "Mathematics", [term("Fall 2027", "MATH101", "MATH102")])
+        self.assertIn("MATH101 is already completed", " ".join(r["errors"]))  # AP credit is respected
+
+
+# ---- scripted fake OpenAI client for the agent loop
+def tool_use(name, args, id_="t1"):
+    return SimpleNamespace(
+        id=id_,
+        type="function",
+        function=SimpleNamespace(name=name, arguments=json.dumps(args)),
+    )
+
+
+def reply(*tool_calls, content=None, finish_reason="tool_calls"):
+    message = SimpleNamespace(role="assistant", content=content, tool_calls=list(tool_calls))
+    choice = SimpleNamespace(message=message, finish_reason=finish_reason)
+    return SimpleNamespace(choices=[choice])
+
+
+def final(*plan_terms):
+    body = {"schedules": [
+        {"summary": f"Alternative {i + 1}. Graduate Spring 2028.",
+         "reasoning": "Balances courses across available terms.",
+         "terms": terms, "notes": ["Confirm with your advisor."]}
+        for i, terms in enumerate(plan_terms)
+    ]}
+    text = f"<plan_json>\n{json.dumps(body)}\n</plan_json>"
+    return reply(content=text, finish_reason="stop")
+
+
+class FakeClient:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+    def create(self, **kwargs):
+        # snapshot the message list: the agent keeps appending to the same list object
+        self.calls.append({**kwargs, "messages": list(kwargs["messages"])})
+        return self.responses.pop(0)
+
+
+class AgentTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        seed_data.seed()
+        cls.ids = ids()
+
+    def test_happy_path_and_tool_results(self):
+        client = FakeClient([
+            reply(tool_use("get_student_transcript", {}, "a")),
+            reply(tool_use("validate_plan", {"terms": ALEX_PLAN}, "b")),
+            final(ALEX_PLAN, ALEX_PLAN_ALT),
+        ])
+        out = agent.generate_plan(self.ids["alex.rivera"], "Computer Science", "no summers", client=client)
+        self.assertEqual(len(out["schedules"]), 2)
+        self.assertTrue(all(item["validation"]["valid"] for item in out["schedules"]))
+        self.assertEqual(out["tool_calls"], 2)
+        self.assertEqual(out["schedules"][0]["plan"]["terms"][0]["credits"], 15)
+        self.assertEqual(out["schedules"][0]["plan"]["terms"][0]["courses"][0]["title"], "Operating Systems")
+        # the transcript tool result reached the model for the right student
+        sent = client.calls[1]["messages"][-1]
+        self.assertEqual(sent["role"], "tool")
+        self.assertEqual(sent["tool_call_id"], "a")
+        self.assertEqual(json.loads(sent["content"])["student"]["name"], "Alex Rivera")
+        # preferences were delivered, and all five tools were offered
+        self.assertIn("no summers", client.calls[0]["messages"][1]["content"])
+        self.assertEqual(len(client.calls[0]["tools"]), 5)
+        self.assertEqual(client.calls[0]["tools"][0]["type"], "function")
+        self.assertEqual(client.calls[0]["messages"][0]["role"], "system")
+        self.assertIn("exactly 2", client.calls[0]["messages"][1]["content"])
+
+    def test_repair_loop_fixes_invalid_plan(self):
+        bad = [term("Spring 2027", "CS401")]
+        bad_alt = [term("Spring 2027", "CS320"), term("Fall 2027", "CS401", "CS360")]
+        client = FakeClient([final(bad, bad_alt), final(ALEX_PLAN, ALEX_PLAN_ALT)])
+        out = agent.generate_plan(self.ids["alex.rivera"], "Computer Science", client=client)
+        self.assertTrue(all(item["validation"]["valid"] for item in out["schedules"]))
+        feedback = client.calls[1]["messages"][-1]["content"]
+        self.assertIn("Server-side validation found errors", feedback)
+
+    def test_gives_up_but_flags_invalid_plan(self):
+        bad = [term("Spring 2027", "CS401")]
+        bad_alt = [term("Spring 2027", "CS320"), term("Fall 2027", "CS401", "CS360")]
+        client = FakeClient([final(bad, bad_alt)] * 3)
+        out = agent.generate_plan(self.ids["alex.rivera"], "Computer Science", client=client)
+        self.assertFalse(out["schedules"][0]["validation"]["valid"])
+
+    def test_never_returns_a_plan_with_persistent_meeting_conflicts(self):
+        offerings = da.load_offerings()
+        for code in ("CS101", "MATH101"):
+            offerings[code]["schedule"]["Fall"] = {
+                "days": ["Mon"], "start": "09:00", "end": "09:50",
+            }
+        conflicting_plan = [term("Fall 2027", "CS101", "MATH101")]
+        conflicting_plan_alt = [term("Fall 2027", "CS101", "MATH101", "CS220")]
+        client = FakeClient([final(conflicting_plan, conflicting_plan_alt)] * 3)
+        with patch.object(da, "load_offerings", return_value=offerings):
+            with self.assertRaisesRegex(agent.PlanError, "conflict-free schedule"):
+                agent.generate_plan(
+                    self.ids["alex.rivera"], "Computer Science", client=client,
+                )
+
+    def test_tool_error_is_reported_not_raised(self):
+        client = FakeClient([
+            reply(tool_use("get_course_details", {}, "x")), final(ALEX_PLAN, ALEX_PLAN_ALT),
+        ])
+        agent.generate_plan(self.ids["alex.rivera"], "Computer Science", client=client)
+        result = client.calls[1]["messages"][-1]
+        self.assertEqual(result["role"], "tool")
+        self.assertIn("Error:", result["content"])
+
+    def test_malformed_reply_triggers_retry(self):
+        garbage = reply(content="Here you go!", finish_reason="stop")
+        client = FakeClient([garbage, final(ALEX_PLAN, ALEX_PLAN_ALT)])
+        out = agent.generate_plan(self.ids["alex.rivera"], "Computer Science", client=client)
+        self.assertTrue(all(item["validation"]["valid"] for item in out["schedules"]))
+
+    def test_schedule_count_defaults_overrides_and_caps(self):
+        self.assertEqual(agent.resolve_schedule_count(""), (2, None))
+        self.assertEqual(agent.resolve_schedule_count("Please give me one schedule."), (1, None))
+        self.assertEqual(agent.resolve_schedule_count("Show me 3 complete alternatives."), (3, None))
+        self.assertEqual(agent.resolve_schedule_count("I would like fewer schedules."), (1, None))
+        self.assertEqual(agent.resolve_schedule_count("Please provide more options."), (3, None))
+        self.assertEqual(agent.resolve_schedule_count("I want 8 plans."), (
+            3, "You requested 8 alternatives, but the maximum is 3; showing 3.",
+        ))
+
+    def test_preference_override_reaches_agent_prompt(self):
+        client = FakeClient([final(ALEX_PLAN)])
+        conv, result = agent.start_conversation(
+            self.ids["alex.rivera"], "Computer Science", "Please give me one complete schedule.",
+            client=client,
+        )
+        self.assertEqual(conv.schedule_count, 1)
+        self.assertEqual(len(result["schedules"]), 1)
+        self.assertIn("exactly 1", client.calls[0]["messages"][1]["content"])
+
+    def test_agent_rejects_missing_or_duplicate_alternatives(self):
+        one_schedule = final(ALEX_PLAN)
+        duplicate_schedules = final(ALEX_PLAN, ALEX_PLAN)
+        client = FakeClient([one_schedule] * 3)
+        with self.assertRaisesRegex(agent.PlanError, "requested number of distinct alternatives"):
+            agent.generate_plan(self.ids["alex.rivera"], "Computer Science", client=client)
+        client = FakeClient([duplicate_schedules] * 3)
+        with self.assertRaisesRegex(agent.PlanError, "requested number of distinct alternatives"):
+            agent.generate_plan(self.ids["alex.rivera"], "Computer Science", client=client)
+
+
+class FeedbackTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        seed_data.seed()
+        cls.ids = ids()
+
+    def test_revision_reuses_history_and_includes_reasoning(self):
+        client = FakeClient([
+            final(ALEX_PLAN, ALEX_PLAN_ALT), final(ALEX_PLAN, ALEX_PLAN_ALT),
+        ])
+        conv, first = agent.start_conversation(self.ids["alex.rivera"], "Computer Science", client=client)
+        out = agent.revise_plan(conv, "Please keep terms light", client=client)
+        self.assertTrue(all(item["validation"]["valid"] for item in out["schedules"]))
+        self.assertEqual(conv.turns, 2)
+        sent = client.calls[1]["messages"]
+        self.assertIn("<student_feedback>", sent[-1]["content"])
+        self.assertIn("Please keep terms light", sent[-1]["content"])
+        self.assertEqual(sent[1]["role"], "user")  # original request still in context
+
+    def test_failed_revision_rolls_back(self):
+        client = FakeClient([
+            final(ALEX_PLAN, ALEX_PLAN_ALT), reply(content="no", finish_reason="length"),
+        ])
+        conv, _ = agent.start_conversation(self.ids["alex.rivera"], "Computer Science", client=client)
+        before = list(conv.messages)
+        with self.assertRaises(agent.PlanError):
+            agent.revise_plan(conv, "change it", client=client)
+        self.assertEqual(conv.messages, before)
+        self.assertEqual(conv.turns, 1)
+
+    def test_reasoning_is_normalized(self):
+        plan = agent.normalize_plan({"reasoning": "x" * 5000, "terms": []}, da.load_catalog())
+        self.assertEqual(len(plan["reasoning"]), 1500)
+
+
+class WebTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        seed_data.seed()
+
+    def setUp(self):
+        self.c = webapp.app.test_client()
+
+    def login(self, user="alex.rivera", pw="demo-pass-1"):
+        return self.c.post("/login", data={"username": user, "password": pw})
+
+    def test_redirects_when_logged_out(self):
+        self.assertEqual(self.c.get("/").status_code, 302)
+        self.assertEqual(self.c.post("/api/plan", json={"major": "Computer Science"}).status_code, 401)
+
+    def test_bad_login(self):
+        r = self.login(pw="nope")
+        self.assertEqual(r.status_code, 401)
+        self.assertIn(b"Invalid username or password", r.data)
+
+    def test_index_shows_own_transcript_only(self):
+        self.assertEqual(self.login().status_code, 302)
+        html = self.c.get("/").get_data(as_text=True)
+        self.assertIn("Alex Rivera", html)
+        self.assertIn("Computer Science", html)
+        self.assertIn("Data Structures", html)  # a course from Alex's transcript
+        self.assertNotIn("Jamie Chen", html)
+
+    def test_api_plan_validates_major_and_uses_session_student(self):
+        self.login("jamie.chen", "demo-pass-2")
+        self.assertEqual(self.c.post("/api/plan", json={"major": "Nope"}).status_code, 400)
+        fake_conv = agent.Conversation(0, "Mathematics", [])
+        with patch.object(webapp, "start_conversation", return_value=(fake_conv, {"schedules": []})) as gp:
+            r = self.c.post("/api/plan", json={"major": "Mathematics", "preferences": "x" * 900})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["schedule_count"], 2)
+        student_id, major, prefs = gp.call_args.args
+        self.assertEqual(da.get_student(student_id)["username"], "jamie.chen")
+        self.assertEqual(len(prefs), 500)
+
+    def test_plan_error_becomes_502(self):
+        self.login()
+        with patch.object(webapp, "start_conversation", side_effect=agent.PlanError("boom")):
+            r = self.c.post("/api/plan", json={"major": "Computer Science"})
+        self.assertEqual((r.status_code, r.get_json()["error"]), (502, "boom"))
+
+    def test_openai_error_becomes_502(self):
+        self.login()
+        with patch.object(webapp, "start_conversation", side_effect=webapp.openai.OpenAIError("API unavailable")):
+            r = self.c.post("/api/plan", json={"major": "Computer Science"})
+        self.assertEqual(r.status_code, 502)
+        self.assertIn("planning service is unavailable", r.get_json()["error"])
+
+    def test_feedback_flow_and_ownership(self):
+        self.login()
+        conv = agent.Conversation(self._sid("alex.rivera"), "Computer Science", [])
+        cid = webapp._store_conversation(conv)
+        self.assertEqual(self.c.post("/api/plan/feedback", json={"conversation_id": cid, "feedback": " "}).status_code, 400)
+        self.assertEqual(self.c.post("/api/plan/feedback", json={"conversation_id": "nope", "feedback": "hi"}).status_code, 404)
+        with patch.object(webapp, "revise_plan", return_value={"schedules": []}) as rp:
+            r = self.c.post("/api/plan/feedback", json={"conversation_id": cid, "feedback": "Move CS301"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(rp.call_args.args, (conv, "Move CS301"))
+        self.assertEqual(r.get_json()["conversation_id"], cid)
+        # another student cannot use this conversation
+        other = webapp.app.test_client()
+        other.post("/login", data={"username": "jamie.chen", "password": "demo-pass-2"})
+        self.assertEqual(other.post("/api/plan/feedback", json={"conversation_id": cid, "feedback": "hi"}).status_code, 404)
+        conv.turns = webapp.MAX_TURNS
+        self.assertEqual(self.c.post("/api/plan/feedback", json={"conversation_id": cid, "feedback": "hi"}).status_code, 409)
+
+    def test_checklist_statuses(self):
+        self.login("sam.okafor", "demo-pass-3")
+        r = self.c.get("/api/checklist?major=Computer Science")
+        self.assertEqual(r.status_code, 200)
+        data = r.get_json()
+        by = {i["code"]: i for i in data["required"]}
+        self.assertEqual(by["CS102"]["status"], "not_fulfilled")
+        self.assertTrue(by["CS102"]["retake_needed"])
+        self.assertIn("fulfilled", {i["status"] for i in data["required"]})
+        self.assertEqual(self.c.get("/api/checklist?major=Nope").status_code, 400)
+        self.c.post("/logout")
+        self.assertEqual(self.c.get("/api/checklist?major=Computer Science").status_code, 401)
+
+    def test_approve_tentative_plan(self):
+        self.login()
+        sid = self._sid("alex.rivera")
+        conv = agent.Conversation(sid, "Computer Science", [])
+        plan = {"terms": [], "summary": "v1"}
+        alt = {"terms": [], "summary": "selected alternative"}
+        valid = {"valid": True}
+        invalid = {"valid": False}
+        conv.results = {
+            1: {"schedules": [{"plan": plan, "validation": valid}]},
+            2: {"schedules": [{"plan": plan, "validation": valid},
+                              {"plan": alt, "validation": valid}]},
+            3: {"schedules": [{"plan": plan, "validation": invalid}]},
+        }
+        cid = webapp._store_conversation(conv)
+        ok = lambda t, i=0: self.c.post(
+            "/api/plan/approve", json={"conversation_id": cid, "turn": t, "schedule_index": i},
+        )
+        self.assertEqual(ok(1).status_code, 200)
+        self.assertEqual(ok(2, 1).status_code, 200)
+        self.assertEqual(da.get_tentative_plan(sid)["plan"]["summary"], "selected alternative")
+        self.assertEqual(ok(3).status_code, 409)
+        self.assertEqual(ok(2, 8).status_code, 400)
+        self.assertEqual(ok(9).status_code, 404)
+        self.assertEqual(
+            self.c.get("/api/plan/tentative").get_json()["tentative"]["plan"]["summary"],
+            "selected alternative",
+        )
+        other = webapp.app.test_client()
+        other.post("/login", data={"username": "jamie.chen", "password": "demo-pass-2"})
+        self.assertEqual(other.post("/api/plan/approve", json={"conversation_id": cid, "turn": 1}).status_code, 404)
+
+    def _sid(self, username):
+        return ids()[username]
+
+    def _advisor_client(self, user="advisor.brooks", pw="advisor-pass-2"):
+        c = webapp.app.test_client()
+        r = c.post("/login", data={"username": user, "password": pw, "role": "advisor"})
+        self.assertEqual(r.status_code, 302)
+        return c
+
+    def test_advisor_login_separate_from_student(self):
+        bad = self.c.post("/login", data={"username": "advisor.brooks", "password": "advisor-pass-2"})
+        self.assertEqual(bad.status_code, 401)  # advisor creds need the advisor tab
+        adv = self._advisor_client()
+        self.assertEqual(adv.get("/advisor").status_code, 200)
+        self.assertEqual(adv.get("/").status_code, 302)
+        self.login()
+        self.assertEqual(self.c.get("/advisor").status_code, 302)
+        self.assertEqual(self.c.get("/api/advisor/students").status_code, 401)
+
+    def test_advisor_caseload_and_review(self):
+        sam, jamie = self._sid("sam.okafor"), self._sid("jamie.chen")
+        brooks = self._advisor_client()
+        names = [s["full_name"] for s in brooks.get("/api/advisor/students").get_json()["students"]]
+        self.assertEqual(names, ["Sam Okafor", "Alex Rivera"])
+        self.assertEqual(brooks.get(f"/api/advisor/students/{jamie}/plan").status_code, 404)  # Chen is A–L
+        self.assertEqual(brooks.post(f"/api/advisor/students/{jamie}/review", json={"decision": "approve"}).status_code, 404)
+
+        review = lambda body: brooks.post(f"/api/advisor/students/{sam}/review", json=body)
+        self.assertEqual(review({"decision": "approve"}).status_code, 409)  # nothing submitted yet
+        da.save_tentative_plan(sam, "Computer Science", {"terms": [], "summary": "s"})
+        self.assertEqual(review({"decision": "reject", "reason": "  "}).status_code, 400)
+        self.assertEqual(review({"decision": "maybe"}).status_code, 400)
+        self.assertEqual(review({"decision": "reject", "reason": "Take CS102 first."}).status_code, 200)
+        t = da.get_tentative_plan(sam)
+        self.assertEqual((t["review_status"], t["review_reason"]), ("rejected", "Take CS102 first."))
+        self.assertEqual(review({"decision": "approve"}).status_code, 200)
+        self.assertEqual(da.get_tentative_plan(sam)["review_status"], "approved")
+        self.assertIsNone(da.get_tentative_plan(sam)["review_reason"])
+        da.save_tentative_plan(sam, "Computer Science", {"terms": []})  # new plan resets review
+        self.assertEqual(da.get_tentative_plan(sam)["review_status"], "pending")
+
+    def test_student_sees_rejection_reason(self):
+        sam = self._sid("sam.okafor")
+        da.save_tentative_plan(sam, "Computer Science", {"terms": []})
+        self._advisor_client().post(f"/api/advisor/students/{sam}/review", json={"decision": "reject", "reason": "Too heavy."})
+        self.login("sam.okafor", "demo-pass-3")
+        t = self.c.get("/api/plan/tentative").get_json()["tentative"]
+        self.assertEqual((t["review_status"], t["review_reason"]), ("rejected", "Too heavy."))
+
+    def test_logout(self):
+        self.login()
+        self.c.post("/logout")
+        self.assertEqual(self.c.get("/").status_code, 302)
+
+
+if __name__ == "__main__":
+    unittest.main()

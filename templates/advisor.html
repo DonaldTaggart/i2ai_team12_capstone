@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Advisor · Degree Planner</title>
+  <style>
+    :root { --ink:#1f2933; --muted:#616e7c; --line:#d9dee3; --brand:#1d4e89; --bg:#f4f6f8;
+            --ok:#1b6e3c; --okbg:#e6f4ea; --bad:#8a1c14; --badbg:#fdecea; --warnbg:#fff6e0; --warn:#7a5200; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { background:#fff; border-bottom:1px solid var(--line); }
+    .bar { max-width:980px; margin:0 auto; padding:.9rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+    .bar form { margin:0; }
+    main { max-width:980px; margin:0 auto; padding:1.5rem 1.25rem 3rem; }
+    h1 { font-size:1.25rem; margin:0; }
+    h2 { font-size:1.1rem; margin:0 0 .75rem; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:1.25rem; margin-bottom:1.25rem; }
+    label { display:block; font-weight:600; font-size:.9rem; margin:0 0 .25rem; }
+    select, textarea { width:100%; padding:.6rem .7rem; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+    textarea { min-height:5rem; resize:vertical; }
+    .hint { color:var(--muted); font-size:.85rem; margin-top:.25rem; }
+    button { padding:.65rem 1.2rem; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+    button.link { background:none; color:var(--brand); padding:.3rem .5rem; font-weight:500; }
+    button.reject { background:var(--bad); }
+    button:disabled { opacity:.6; cursor:wait; }
+    .badge { padding:.6rem .85rem; border-radius:8px; margin-bottom:1rem; }
+    .badge.ok { background:var(--okbg); color:var(--ok); }
+    .badge.bad { background:var(--badbg); color:var(--bad); }
+    .badge.warn { background:var(--warnbg); color:var(--warn); }
+    .badge p { margin:.25rem 0 0; white-space:pre-wrap; }
+    .terms { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem; }
+    .term { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
+    .term h3 { margin:0; padding:.6rem .8rem; background:#eef2f6; font-size:.95rem; display:flex; justify-content:space-between; }
+    .term ul { list-style:none; margin:0; padding:.3rem .8rem .6rem; }
+    .term li { padding:.4rem 0; border-bottom:1px solid #eef0f2; font-size:.92rem; }
+    .term li:last-child { border-bottom:0; }
+    .code { font-weight:700; }
+    .cr { color:var(--muted); float:right; }
+    .note { display:block; color:var(--muted); font-size:.82rem; }
+    .actions { display:flex; gap:.75rem; margin-top:1rem; }
+    .reject-box { margin-top:1rem; display:none; }
+    .reject-box.on { display:block; }
+    .reject-box .row { display:flex; gap:.75rem; margin-top:.75rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <h1>Degree Planner · Advisor</h1>
+      <form method="post" action="{{ url_for('logout') }}">
+        <span>{{ advisor.full_name }} (caseload {{ advisor.last_name_from }}–{{ advisor.last_name_to }})</span>
+        <button class="link" type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Your caseload</h2>
+      <label for="student-select">Student</label>
+      <select id="student-select"></select>
+      <div id="list-hint" class="hint">Loading…</div>
+    </section>
+
+    <section id="review" class="card" style="display:none">
+      <h2 id="review-title"></h2>
+      <div id="review-status"></div>
+      <div id="plan"></div>
+      <div id="review-actions" class="actions">
+        <button id="approve" type="button">Approve plan</button>
+        <button id="reject" class="reject" type="button">Reject plan…</button>
+      </div>
+      <form id="reject-box" class="reject-box">
+        <label for="reason">Reason for rejection (shown to the student alongside their plan)</label>
+        <textarea id="reason" maxlength="1000" required></textarea>
+        <div class="row">
+          <button class="reject" type="submit">Submit rejection</button>
+          <button id="cancel-reject" class="link" type="button">Cancel</button>
+        </div>
+      </form>
+      <div id="msg" class="badge bad" style="display:none;margin-top:1rem" role="alert"></div>
+    </section>
+  </main>
+
+  <script>
+    const selectEl = document.getElementById('student-select');
+    const listHint = document.getElementById('list-hint');
+    const reviewEl = document.getElementById('review');
+    const planEl = document.getElementById('plan');
+    const statusEl = document.getElementById('review-status');
+    const actionsEl = document.getElementById('review-actions');
+    const rejectBox = document.getElementById('reject-box');
+    const reasonEl = document.getElementById('reason');
+    const msgEl = document.getElementById('msg');
+    let currentId = null;
+
+    function el(tag, text, cls) {
+      const e = document.createElement(tag);
+      if (text !== undefined) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
+    }
+
+    const STATUS_TEXT = { pending: ' — awaiting review', approved: ' — approved', rejected: ' — rejected' };
+
+    function termsGrid(plan) {
+      const grid = el('div', '', 'terms');
+      plan.terms.forEach(t => {
+        const card = el('div', '', 'term');
+        const h = el('h3'); h.append(el('span', t.term), el('span', t.credits + ' cr'));
+        card.appendChild(h);
+        const ul = el('ul');
+        t.courses.forEach(c => {
+          const li = el('li');
+          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', c.credits + ' cr', 'cr'));
+          if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title || ''));
+          if (c.note) li.appendChild(el('span', c.note, 'note'));
+          ul.appendChild(li);
+        });
+        card.appendChild(ul); grid.appendChild(card);
+      });
+      return grid;
+    }
+
+    async function api(url, options) {
+      const resp = await fetch(url, options);
+      if (resp.status === 401) { window.location = '/login?role=advisor'; throw new Error('Signed out'); }
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Request failed.');
+      return data;
+    }
+
+    function showError(text) {
+      msgEl.textContent = text; msgEl.style.display = text ? 'block' : 'none';
+    }
+
+    function renderReview(student, t) {
+      document.getElementById('review-title').textContent = student.full_name + ' · ' + (student.intended_major || '');
+      statusEl.replaceChildren(); planEl.replaceChildren();
+      rejectBox.classList.remove('on'); reasonEl.value = ''; showError('');
+      if (!t) {
+        statusEl.appendChild(el('div', 'This student has not approved a tentative plan yet.', 'badge warn'));
+        actionsEl.style.display = 'none';
+        return;
+      }
+      actionsEl.style.display = 'flex';
+      const cls = t.review_status === 'approved' ? 'ok' : t.review_status === 'rejected' ? 'bad' : 'warn';
+      const badge = el('div', '', 'badge ' + cls);
+      badge.appendChild(el('strong', 'Plan for ' + t.major + ' (submitted ' + new Date(t.approved_at).toLocaleString() + ')' + (STATUS_TEXT[t.review_status] || '')));
+      if (t.review_status === 'rejected') badge.appendChild(el('p', 'Reason sent to student: ' + (t.review_reason || '')));
+      statusEl.appendChild(badge);
+      planEl.appendChild(termsGrid(t.plan));
+    }
+
+    async function loadStudent(id) {
+      currentId = id; showError('');
+      try {
+        const data = await api('/api/advisor/students/' + id + '/plan');
+        reviewEl.style.display = 'block';
+        renderReview(data.student, data.tentative);
+      } catch (e) { reviewEl.style.display = 'none'; listHint.textContent = e.message; }
+    }
+
+    async function decide(payload) {
+      try {
+        const data = await api('/api/advisor/students/' + currentId + '/review', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        await loadList(currentId);
+        renderReview({ full_name: selectEl.selectedOptions[0].dataset.name, intended_major: selectEl.selectedOptions[0].dataset.major }, data.tentative);
+      } catch (e) { showError(e.message); }
+    }
+
+    document.getElementById('approve').addEventListener('click', () => decide({ decision: 'approve' }));
+    document.getElementById('reject').addEventListener('click', () => { rejectBox.classList.add('on'); reasonEl.focus(); });
+    document.getElementById('cancel-reject').addEventListener('click', () => rejectBox.classList.remove('on'));
+    rejectBox.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!reasonEl.value.trim()) { showError('Please explain why the plan is being rejected.'); return; }
+      decide({ decision: 'reject', reason: reasonEl.value });
+    });
+    selectEl.addEventListener('change', () => loadStudent(selectEl.value));
+
+    async function loadList(keepId) {
+      try {
+        const data = await api('/api/advisor/students');
+        selectEl.replaceChildren();
+        data.students.forEach(s => {
+          const o = el('option', s.full_name + ' — ' + (s.review_status ? s.review_status : 'no plan submitted'));
+          o.value = s.id; o.dataset.name = s.full_name; o.dataset.major = s.intended_major || '';
+          if (String(s.id) === String(keepId)) o.selected = true;
+          selectEl.appendChild(o);
+        });
+        listHint.textContent = data.students.length ? data.students.length + ' student(s) in your caseload.' : 'No students in your caseload.';
+        return data.students;
+      } catch (e) { listHint.textContent = e.message; return []; }
+    }
+
+    loadList().then(students => { if (students.length) loadStudent(selectEl.value); });
+  </script>
+</body>
+</html>

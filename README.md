@@ -1,1 +1,82 @@
-# graydi_capstone
+# Degree Planner (prototype)
+
+An OpenAI-powered agent that builds a semester-by-semester degree plan (4 years or longer) for incoming and current students. The student signs in, picks a major, and the agent reads their transcript, the major's requirements, and the course-offerings HTML to produce a plan that is checked against every rule before it is shown.
+
+## Run it
+
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python seed_data.py                 # builds catalog, majors, offerings, and demo accounts in ./data
+# macOS/Linux: export OPENAI_API_KEY=...
+# Windows PowerShell: $env:OPENAI_API_KEY = "..."
+# Optional: OPENAI_MODEL (default gpt-4o-mini)
+python app.py                       # http://127.0.0.1:5000
+python -m unittest tests -v         # tests need no API key
+```
+
+Demo logins (all passwords are demo values):
+
+| Username | Password | Scenario |
+|---|---|---|
+| `alex.rivera` | `demo-pass-1` | Current CS student, ~81 credits earned/in progress |
+| `jamie.chen` | `demo-pass-2` | Incoming student, AP credit only, Mathematics |
+| `sam.okafor` | `demo-pass-3` | Current CS student who earned a D+ in CS102 and must retake it |
+
+Advisor logins (use the **Advisor** tab on the sign-in page; caseload is decided by student last name):
+
+| Username | Password | Caseload |
+|---|---|---|
+| `advisor.ahmed` | `advisor-pass-1` | Last names A–L (Chen) |
+| `advisor.brooks` | `advisor-pass-2` | Last names M–Z (Okafor, Rivera) |
+
+Advisors open `/advisor`, pick a caseload student, and approve or reject the student's tentative plan. Rejecting requires a reason; the student's tentative plan stays visible with that reason shown above it until they approve a new plan (which resets the review to pending). Re-run `python seed_data.py` to add the advisor accounts to an existing database.
+
+## How it works
+
+```
+login page ──► Flask session (student_id) ──► /api/plan ──► agent.py (OpenAI tool-use loop)
+                                                               │  5 tools (tools.py)
+                                                               ▼
+                                  data_access.py ─► per-student transcript CSV · SQLite accounts
+                                                   catalog.json · majors.json · offerings.html
+```
+
+The five tools:
+
+1. `get_student_transcript` – courses, grades, credits, retakes needed, first plannable term
+2. `get_major_requirements` – requirements for the selected major, plus the student's progress
+3. `get_course_offerings` – which semesters each course runs (parsed from `data/offerings.html`)
+4. `get_course_details` – title, credits, prerequisites
+5. `validate_plan` – checks prerequisites, offerings, meeting-time conflicts, credit limits, completed courses, degree requirements, and total credits
+
+Design choices worth knowing:
+
+- **Schedule alternatives.** `/api/plan` returns two complete alternative degree plans by default. The student can request a count in Preferences (for example, “give me 3 alternatives”); requests for more than three are capped at three with a notice. Each alternative is independently checked against all planning rules, and the student can approve one selected alternative as their tentative plan.
+- **Multi-turn feedback.** `/api/plan` starts a conversation and returns a `conversation_id`; the student can then send feedback or questions to `/api/plan/feedback`. The agent replies with the same number of revised alternatives plus a `reasoning` explanation for each, and every revision goes through the same validation and repair loop. Conversations are held in server memory (single process, lost on restart), tied to the signed-in student, and capped at 20 turns; replace with Redis or a database for production. A failed revision leaves the conversation unchanged so the student can retry.
+
+- **Requirements checklist.** Between the transcript and the plan builder, `GET /api/checklist?major=` shows every required course and choose-group option as fulfilled, in progress, or not fulfilled (a course passed below the major's minimum grade is flagged "retake needed"). It refreshes when the major dropdown changes.
+- **Tentative plan.** Each alternative that passes validation has an "Approve this alternative as my tentative plan" button (`POST /api/plan/approve`). The server saves the selected alternative (the client sends the conversation id, turn, and alternative index) in a `tentative_plan` SQLite table with one row per student, so approving again replaces the previous one. `GET /api/plan/tentative` returns it and the page shows it on load.
+- **The model never chooses the student.** The student id and major come from the server session, so a prompt can't pull up someone else's transcript.
+- **Plans are verified in code, not trusted.** After the agent replies, the server re-runs `validate_plan` independently for every alternative; if there are errors they go back to the model for up to 2 repairs. Alternatives that still fail are shown with their failures listed.
+- **Titles and credits shown in the UI come from the catalog**, not from the model's output.
+- **Rules live in `rules.py`** (pure functions, fully unit-tested). Limits such as 12–18 credits per term are in `config.py`.
+
+## Replacing the demo data
+
+Only `data_access.py` touches runtime university data. Student transcript exports are read from `data/banner_<username>.csv`; each file must use the exact header and column order in `data/banner_shacrse_student_export.csv`. The course identity is `SHACRSE_SUBJ_CODE` followed by `SHACRSE_CRSE_NUMB`. `SHACRSE_CRN` is section-specific metadata and is not used as a course code. Term suffixes `10`, `50`, and `80` map to Spring, Summer, and Fall, respectively; `000000` is reserved for AP exam credit. Grade codes `T` and `P` map to AP and transfer source labels. Keep the report indicator as export metadata; it does not affect completion rules. SQLite continues to hold student and advisor accounts, not transcript rows. The checked-in `banner_shacrse_student_export.csv` is an unassigned example; the demo uses one named CSV per login. Swap data-access functions for your student information system, catalog API, and schedule of classes; the rest of the app depends only on the shapes they return. The offerings parser expects a table with `Course`, `Title`, and, for each of `Fall`, `Spring`, and `Summer`, an offered mark plus `Days`, `Start`, and `End` columns. For example:
+
+| Course | Fall | Fall Days | Fall Start | Fall End |
+|---|---|---|---|---|
+| CS101 | ✓ | Mon, Wed | 09:00 | 09:50 |
+| MATH101 | ✓ | Wed, Fri | 09:30 | 10:20 |
+
+Weekdays are comma-separated abbreviations (`Mon` through `Sun`) and times use 24-hour `HH:MM`. An overlapping day and time in the same term is rejected (the sample CS101 and MATH101 meetings conflict on Wednesday). Meetings that only touch at an endpoint, such as 09:00–09:50 followed by 09:50–10:40, are allowed. Each term has its own schedule; the demo repeats the schedule each academic year.
+
+## Before real students use it
+
+- Replace the username/password page with campus SSO (SAML/OIDC); add rate limiting and HTTPS.
+- Transcripts are sent to the OpenAI API during planning. Review FERPA obligations and your data-processing agreement first.
+- Real catalogs need more rules than this prototype models: corequisites, "or" prerequisites, minimum GPA, course-by-year offering patterns, transfer-equivalency, and double-counting policies.
+- Keep an advisor in the loop; plans are labeled as a planning aid.

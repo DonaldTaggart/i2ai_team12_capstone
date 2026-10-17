@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Course Offerings by Semester</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: .35rem .7rem; text-align: left; }
+    th { background: #f3f3f3; }
+    td:nth-child(n+3) { text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>Course Offerings by Semester</h1>
+  <p>A check mark means the course is offered in that semester. Meeting days and times are local, weekly 24-hour times. The pattern repeats every academic year.</p>
+  <table id="offerings">
+    <thead>
+      <tr><th>Course</th><th>Title</th>
+          <th>Fall</th><th>Fall Days</th><th>Fall Start</th><th>Fall End</th>
+          <th>Spring</th><th>Spring Days</th><th>Spring Start</th><th>Spring End</th>
+          <th>Summer</th><th>Summer Days</th><th>Summer Start</th><th>Summer End</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>CS101</td><td>Introduction to Programming</td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td></tr>
+      <tr><td>CS102</td><td>Data Structures</td><td>✓</td><td>Mon, Wed, Fri</td><td>10:00</td><td>10:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>10:00</td><td>10:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS201</td><td>Computer Organization</td><td>✓</td><td>Mon, Wed, Fri</td><td>11:00</td><td>11:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS210</td><td>Algorithms</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>13:00</td><td>13:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS220</td><td>Software Engineering</td><td>✓</td><td>Mon, Wed, Fri</td><td>14:00</td><td>14:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS301</td><td>Operating Systems</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>15:00</td><td>15:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS310</td><td>Database Systems</td><td>✓</td><td>Tue, Thu</td><td>09:00</td><td>09:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS320</td><td>Programming Languages</td><td></td><td></td><td></td><td></td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS330</td><td>Computer Networks</td><td>✓</td><td>Tue, Thu</td><td>11:00</td><td>11:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS340</td><td>Artificial Intelligence</td><td></td><td></td><td></td><td></td><td>✓</td><td>Tue, Thu</td><td>13:00</td><td>13:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS350</td><td>Machine Learning</td><td>✓</td><td>Tue, Thu</td><td>14:00</td><td>14:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS360</td><td>Cybersecurity</td><td>✓</td><td>Tue, Thu</td><td>15:00</td><td>15:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS370</td><td>Computer Graphics</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS380</td><td>Human-Computer Interaction</td><td>✓</td><td>Mon, Wed, Fri</td><td>10:00</td><td>10:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS401</td><td>Senior Capstone I</td><td>✓</td><td>Mon, Wed, Fri</td><td>11:00</td><td>11:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CS402</td><td>Senior Capstone II</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>13:00</td><td>13:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH101</td><td>Calculus I</td><td>✓</td><td>Mon, Wed, Fri</td><td>14:00</td><td>14:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>14:00</td><td>14:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>14:00</td><td>14:50</td></tr>
+      <tr><td>MATH102</td><td>Calculus II</td><td>✓</td><td>Mon, Wed, Fri</td><td>15:00</td><td>15:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>15:00</td><td>15:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH201</td><td>Calculus III</td><td>✓</td><td>Tue, Thu</td><td>09:00</td><td>09:50</td><td>✓</td><td>Tue, Thu</td><td>09:00</td><td>09:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH210</td><td>Discrete Mathematics</td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH220</td><td>Linear Algebra</td><td>✓</td><td>Tue, Thu</td><td>11:00</td><td>11:50</td><td>✓</td><td>Tue, Thu</td><td>11:00</td><td>11:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH230</td><td>Probability and Statistics</td><td>✓</td><td>Tue, Thu</td><td>13:00</td><td>13:50</td><td>✓</td><td>Tue, Thu</td><td>13:00</td><td>13:50</td><td>✓</td><td>Tue, Thu</td><td>13:00</td><td>13:50</td></tr>
+      <tr><td>MATH301</td><td>Real Analysis I</td><td>✓</td><td>Tue, Thu</td><td>14:00</td><td>14:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH302</td><td>Abstract Algebra</td><td></td><td></td><td></td><td></td><td>✓</td><td>Tue, Thu</td><td>15:00</td><td>15:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH310</td><td>Differential Equations</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH320</td><td>Mathematical Probability</td><td>✓</td><td>Mon, Wed, Fri</td><td>10:00</td><td>10:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH330</td><td>Numerical Analysis</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>11:00</td><td>11:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH340</td><td>Complex Analysis</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>13:00</td><td>13:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH350</td><td>Graph Theory</td><td>✓</td><td>Mon, Wed, Fri</td><td>14:00</td><td>14:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH360</td><td>Number Theory</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>15:00</td><td>15:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MATH401</td><td>Senior Seminar</td><td></td><td></td><td></td><td></td><td>✓</td><td>Tue, Thu</td><td>09:00</td><td>09:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>ENG101</td><td>Composition</td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td></tr>
+      <tr><td>ENG102</td><td>Writing and Rhetoric</td><td>✓</td><td>Tue, Thu</td><td>11:00</td><td>11:50</td><td>✓</td><td>Tue, Thu</td><td>11:00</td><td>11:50</td><td>✓</td><td>Tue, Thu</td><td>11:00</td><td>11:50</td></tr>
+      <tr><td>COMM101</td><td>Public Speaking</td><td>✓</td><td>Tue, Thu</td><td>13:00</td><td>13:50</td><td>✓</td><td>Tue, Thu</td><td>13:00</td><td>13:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>HIST101</td><td>World History</td><td>✓</td><td>Tue, Thu</td><td>14:00</td><td>14:50</td><td>✓</td><td>Tue, Thu</td><td>14:00</td><td>14:50</td><td>✓</td><td>Tue, Thu</td><td>14:00</td><td>14:50</td></tr>
+      <tr><td>HIST110</td><td>United States History</td><td>✓</td><td>Tue, Thu</td><td>15:00</td><td>15:50</td><td>✓</td><td>Tue, Thu</td><td>15:00</td><td>15:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>PHIL101</td><td>Introduction to Philosophy</td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td></tr>
+      <tr><td>PHIL210</td><td>Ethics</td><td></td><td></td><td></td><td></td><td>✓</td><td>Mon, Wed, Fri</td><td>10:00</td><td>10:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>ART101</td><td>Art Appreciation</td><td>✓</td><td>Mon, Wed, Fri</td><td>11:00</td><td>11:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>11:00</td><td>11:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MUS101</td><td>Music Appreciation</td><td>✓</td><td>Mon, Wed, Fri</td><td>13:00</td><td>13:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>13:00</td><td>13:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>THEA101</td><td>Introduction to Theatre</td><td>✓</td><td>Mon, Wed, Fri</td><td>14:00</td><td>14:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>LANG101</td><td>Elementary Spanish I</td><td>✓</td><td>Mon, Wed, Fri</td><td>15:00</td><td>15:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>15:00</td><td>15:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>LANG102</td><td>Elementary Spanish II</td><td></td><td></td><td></td><td></td><td>✓</td><td>Tue, Thu</td><td>09:00</td><td>09:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>PSY101</td><td>Introduction to Psychology</td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td><td>✓</td><td>Tue, Thu</td><td>10:00</td><td>10:50</td></tr>
+      <tr><td>SOC101</td><td>Introduction to Sociology</td><td>✓</td><td>Tue, Thu</td><td>11:00</td><td>11:50</td><td>✓</td><td>Tue, Thu</td><td>11:00</td><td>11:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>ECON101</td><td>Principles of Microeconomics</td><td>✓</td><td>Tue, Thu</td><td>13:00</td><td>13:50</td><td>✓</td><td>Tue, Thu</td><td>13:00</td><td>13:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>POLS101</td><td>American Government</td><td>✓</td><td>Tue, Thu</td><td>14:00</td><td>14:50</td><td>✓</td><td>Tue, Thu</td><td>14:00</td><td>14:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>ANTH101</td><td>Cultural Anthropology</td><td>✓</td><td>Tue, Thu</td><td>15:00</td><td>15:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>PHYS101</td><td>General Physics I</td><td>✓</td><td>Mon, Wed, Fri</td><td>09:00</td><td>09:50</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>BIOL101</td><td>General Biology I</td><td>✓</td><td>Mon, Wed, Fri</td><td>10:00</td><td>10:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>10:00</td><td>10:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>CHEM101</td><td>General Chemistry I</td><td>✓</td><td>Mon, Wed, Fri</td><td>11:00</td><td>11:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>11:00</td><td>11:50</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>BUS101</td><td>Introduction to Business</td><td>✓</td><td>Mon, Wed, Fri</td><td>13:00</td><td>13:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>13:00</td><td>13:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>13:00</td><td>13:50</td></tr>
+      <tr><td>WRIT210</td><td>Technical Writing</td><td>✓</td><td>Mon, Wed, Fri</td><td>14:00</td><td>14:50</td><td>✓</td><td>Mon, Wed, Fri</td><td>14:00</td><td>14:50</td><td></td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

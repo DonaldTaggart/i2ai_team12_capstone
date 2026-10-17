@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Degree Planner</title>
+  <style>
+    :root { --ink:#1f2933; --muted:#616e7c; --line:#d9dee3; --brand:#1d4e89; --bg:#f4f6f8;
+            --ok:#1b6e3c; --okbg:#e6f4ea; --bad:#8a1c14; --badbg:#fdecea; --warnbg:#fff6e0; --warn:#7a5200; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { background:#fff; border-bottom:1px solid var(--line); }
+    .bar { max-width:980px; margin:0 auto; padding:.9rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+    .bar form { margin:0; }
+    main { max-width:980px; margin:0 auto; padding:1.5rem 1.25rem 3rem; }
+    h1 { font-size:1.25rem; margin:0; }
+    h2 { font-size:1.1rem; margin:0 0 .75rem; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:1.25rem; margin-bottom:1.25rem; }
+    label { display:block; font-weight:600; font-size:.9rem; margin:0 0 .25rem; }
+    select, textarea { width:100%; padding:.6rem .7rem; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+    textarea { min-height:4.5rem; resize:vertical; }
+    .field + .field { margin-top:1rem; }
+    .hint { color:var(--muted); font-size:.85rem; margin-top:.25rem; }
+    button { padding:.65rem 1.2rem; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+    button.link { background:none; color:var(--brand); padding:.3rem .5rem; font-weight:500; }
+    button:disabled { opacity:.6; cursor:wait; }
+    table { width:100%; border-collapse:collapse; font-size:.92rem; }
+    th, td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; }
+    td.num, th.num { text-align:right; white-space:nowrap; }
+    details summary { cursor:pointer; font-weight:600; }
+    .status { margin-top:1rem; color:var(--muted); display:none; }
+    .status.on { display:block; }
+    .spinner { display:inline-block; width:1em; height:1em; border:2px solid var(--line); border-top-color:var(--brand);
+               border-radius:50%; animation:spin .8s linear infinite; vertical-align:-.15em; margin-right:.4rem; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .badge { padding:.6rem .85rem; border-radius:8px; margin-bottom:1rem; }
+    .badge.ok { background:var(--okbg); color:var(--ok); }
+    .badge.bad { background:var(--badbg); color:var(--bad); }
+    .badge.warn { background:var(--warnbg); color:var(--warn); }
+    .badge ul { margin:.4rem 0 0 1.1rem; padding:0; }
+    .terms { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem; }
+    .term { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
+    .term h3 { margin:0; padding:.6rem .8rem; background:#eef2f6; font-size:.95rem; display:flex; justify-content:space-between; }
+    .term ul { list-style:none; margin:0; padding:.3rem .8rem .6rem; }
+    .term li { padding:.4rem 0; border-bottom:1px solid #eef0f2; font-size:.92rem; }
+    .term li:last-child { border-bottom:0; }
+    .code { font-weight:700; }
+    .cr { color:var(--muted); float:right; }
+    .note { display:block; color:var(--muted); font-size:.82rem; }
+    .notes { margin:1rem 0 0 1.1rem; padding:0; color:var(--muted); }
+    details.turn { border:1px solid var(--line); border-radius:10px; padding:.75rem 1rem; margin-bottom:1rem; }
+    details.turn > summary { font-size:1.05rem; margin-bottom:.5rem; }
+    details.alternative { border:1px solid var(--line); border-radius:10px; padding:.75rem 1rem; margin:.75rem 0; }
+    details.alternative > summary { font-size:1rem; margin-bottom:.5rem; }
+    .reasoning { background:#eef4fb; border-left:4px solid var(--brand); padding:.5rem .85rem; border-radius:6px; margin-bottom:1rem; }
+    .reasoning p { margin:.25rem 0 0; }
+    .bubble { background:var(--brand); color:#fff; padding:.6rem .9rem; border-radius:12px; margin:0 0 1rem auto; max-width:75%; white-space:pre-wrap; }
+    .feedback { border-top:1px solid var(--line); padding-top:1rem; }
+    .feedback .row { display:flex; gap:.75rem; align-items:center; margin-top:.75rem; }
+    .cl-group { margin-top:1rem; }
+    .cl-group h3 { font-size:.95rem; margin:0 0 .25rem; }
+    ul.cl { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:0 1.25rem; }
+    ul.cl li { padding:.3rem 0; border-bottom:1px solid #eef0f2; font-size:.92rem; }
+    .st { display:inline-block; min-width:8.5em; font-weight:600; font-size:.82rem; }
+    .st.fulfilled { color:var(--ok); } .st.in_progress { color:var(--warn); } .st.not_fulfilled { color:var(--muted); }
+    .legend { display:flex; gap:1.25rem; flex-wrap:wrap; margin:.25rem 0 .5rem; }
+    .approve { display:flex; gap:.75rem; align-items:center; margin:1rem 0 0; }
+    .tent { background:#eef4fb; border-left:4px solid var(--brand); }
+    .advisor-reason { white-space:pre-wrap; margin:.25rem 0 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <h1>Degree Planner</h1>
+      <form method="post" action="{{ url_for('logout') }}">
+        <span>{{ student.full_name }}</span>
+        <button class="link" type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+  <main>
+    <section class="card">
+      <details>
+        <summary>Your transcript on file ({{ transcript|length }} entries)</summary>
+        {% if transcript %}
+        <table style="margin-top:.75rem">
+          <thead><tr><th>Course</th><th>Title</th><th>Term</th><th>Grade</th><th class="num">Credits</th></tr></thead>
+          <tbody>
+          {% for r in transcript %}
+            <tr><td>{{ r.course_code }}</td><td>{{ r.title }}</td><td>{{ r.term }}</td><td>{{ r.grade }}</td><td class="num">{{ r.credits }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <p class="hint">IP = in progress. T = transfer or AP credit.</p>
+        {% else %}
+        <p class="hint">No college coursework on file yet.</p>
+        {% endif %}
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Degree requirements checklist</h2>
+      <div class="legend hint">
+        <span><span class="st fulfilled" style="min-width:0">✓ Fulfilled</span></span>
+        <span><span class="st in_progress" style="min-width:0">◐ In progress</span></span>
+        <span><span class="st not_fulfilled" style="min-width:0">○ Not fulfilled</span></span>
+      </div>
+      <div id="checklist" class="hint">Loading…</div>
+    </section>
+
+    <section id="tentative" class="card tent" style="display:none"></section>
+
+    <section class="card">
+      <h2>Build your plan</h2>
+      <form id="plan-form">
+        <div class="field">
+          <label for="major">Major</label>
+          <select id="major" name="major">
+            {% for m in majors %}<option value="{{ m }}" {{ 'selected' if m == student.intended_major }}>{{ m }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="prefs">Preferences <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+          <textarea id="prefs" maxlength="500" placeholder="e.g. Give me 3 alternatives. No summer classes; I'm interested in AI electives."></textarea>
+          <div class="hint">Two complete alternatives are provided by default. Ask for 1–3 in your preferences; requests above 3 are capped. Preferences never override degree rules or prerequisites.</div>
+        </div>
+        <div class="field"><button id="go" type="submit">Generate plan</button></div>
+      </form>
+      <div id="status" class="status" role="status"><span class="spinner"></span>Building your plan. This can take a minute…</div>
+      <div id="error" class="badge bad" style="display:none;margin-top:1rem" role="alert"></div>
+    </section>
+
+    <section id="result" class="card" style="display:none">
+      <div id="thread"></div>
+      <form id="feedback-form" class="feedback">
+        <label for="feedback-text">Give feedback or ask a question about this plan</label>
+        <textarea id="feedback-text" maxlength="1000" placeholder="e.g. Move CS301 to Fall, or why is MATH201 in Spring? Enter to send, Shift+Enter for a new line."></textarea>
+        <div class="row">
+          <button id="send" type="submit">Send feedback</button>
+          <button id="restart" class="link" type="button">Start over</button>
+        </div>
+        <div id="fb-status" class="status" role="status"><span class="spinner"></span>Revising your plan. This can take a minute…</div>
+        <div id="fb-error" class="badge bad" style="display:none;margin-top:1rem" role="alert"></div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('plan-form');
+    const go = document.getElementById('go');
+    const statusEl = document.getElementById('status');
+    const errorEl = document.getElementById('error');
+    const resultEl = document.getElementById('result');
+    const threadEl = document.getElementById('thread');
+    const feedbackForm = document.getElementById('feedback-form');
+    const feedbackText = document.getElementById('feedback-text');
+    const sendBtn = document.getElementById('send');
+    const fbStatus = document.getElementById('fb-status');
+    const fbError = document.getElementById('fb-error');
+
+    function el(tag, text, cls) {
+      const e = document.createElement(tag);
+      if (text !== undefined) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
+    }
+
+    function renderBadge(validation) {
+      const wrap = el('div', '', 'badge ' + (validation.valid ? 'ok' : 'bad'));
+      const s = validation.summary || {};
+      if (validation.valid) {
+        wrap.textContent = '✓ Passed automated checks: prerequisites, offerings, meeting times, credit limits, and degree requirements. ' +
+          (s.credits_after_plan ? s.credits_after_plan + ' total credits' : '') +
+          (s.projected_graduation_term ? ' · graduating ' + s.projected_graduation_term : '') + '.';
+      } else {
+        wrap.appendChild(el('strong', 'This plan did not pass every check:'));
+        const ul = el('ul');
+        validation.errors.forEach(m => ul.appendChild(el('li', m)));
+        wrap.appendChild(ul);
+      }
+      return wrap;
+    }
+
+    let conversationId = null;
+
+    function termsGrid(plan) {
+      const grid = el('div', '', 'terms');
+      plan.terms.forEach(t => {
+        const card = el('div', '', 'term');
+        const h = el('h3'); h.append(el('span', t.term), el('span', t.credits + ' cr'));
+        card.appendChild(h);
+        const ul = el('ul');
+        t.courses.forEach(c => {
+          const li = el('li');
+          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', c.credits + ' cr', 'cr'));
+          if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title));
+          if (c.note) li.appendChild(el('span', c.note, 'note'));
+          ul.appendChild(li);
+        });
+        card.appendChild(ul); grid.appendChild(card);
+      });
+      return grid;
+    }
+
+    const STATUS_LABEL = { fulfilled: '✓ Fulfilled', in_progress: '◐ In progress', not_fulfilled: '○ Not fulfilled' };
+    function clItem(i) {
+      const li = el('li');
+      li.append(el('span', STATUS_LABEL[i.status], 'st ' + i.status), el('strong', i.code), document.createTextNode(' ' + i.title));
+      if (i.grade) li.appendChild(el('span', ' (' + i.grade + ')', 'hint'));
+      if (i.retake_needed) li.appendChild(el('span', ' — retake needed (below minimum grade)', 'hint'));
+      return li;
+    }
+    async function loadChecklist() {
+      const box = document.getElementById('checklist');
+      try {
+        const resp = await fetch('/api/checklist?major=' + encodeURIComponent(document.getElementById('major').value));
+        if (resp.status === 401) { window.location = '/login'; return; }
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error);
+        box.className = ''; box.replaceChildren();
+        const req = el('div', '', 'cl-group');
+        const done = data.required.filter(i => i.status === 'fulfilled').length;
+        const ip = data.required.filter(i => i.status === 'in_progress').length;
+        req.appendChild(el('h3', 'Required courses — ' + done + ' of ' + data.required.length + ' fulfilled' + (ip ? ', ' + ip + ' in progress' : '')));
+        const ul = el('ul', '', 'cl'); data.required.forEach(i => ul.appendChild(clItem(i))); req.appendChild(ul);
+        box.appendChild(req);
+        data.groups.forEach(g => {
+          const d = el('div', '', 'cl-group');
+          d.appendChild(el('h3', g.name + ' — choose ' + g.choose + ': ' + g.fulfilled + ' fulfilled' + (g.in_progress ? ', ' + g.in_progress + ' in progress' : '')));
+          const gl = el('ul', '', 'cl'); g.items.forEach(i => gl.appendChild(clItem(i))); d.appendChild(gl);
+          box.appendChild(d);
+        });
+      } catch (e) {
+        box.className = 'hint'; box.textContent = 'Could not load the checklist.';
+      }
+    }
+    document.getElementById('major').addEventListener('change', loadChecklist);
+    loadChecklist();
+
+    const tentativeEl = document.getElementById('tentative');
+    function showTentative(t) {
+      tentativeEl.replaceChildren();
+      tentativeEl.style.display = 'block';
+      if (!t || (!(t.plan && t.plan.terms && t.plan.terms.length) && t.review_status !== 'rejected')) {
+        tentativeEl.appendChild(el('p', 'You have no tentative schedule yet. Approve one of the generated alternatives to create it.'));
+        return;
+      }
+      const d = el('details');
+      const REVIEW = { pending: 'awaiting advisor review', approved: 'approved by advisor', rejected: 'rejected by advisor' };
+      d.appendChild(el('summary', 'Your tentative plan (' + t.major + ', ' + (t.review_status === 'rejected' ? 'rejected by advisor' : 'approved ' + new Date(t.approved_at).toLocaleString() + ' · ' + (REVIEW[t.review_status] || REVIEW.pending)) + ')'));
+      if (t.review_status === 'rejected') {
+        d.open = true;
+        const box = el('div', '', 'badge bad');
+        box.appendChild(el('strong', 'Your advisor rejected this plan. Reason:'));
+        box.appendChild(el('p', t.review_reason || '', 'advisor-reason'));
+        d.appendChild(box);
+      }
+      d.appendChild(termsGrid(t.plan));
+      tentativeEl.appendChild(d);
+    }
+    fetch('/api/plan/tentative').then(r => r.ok ? r.json() : null).then(d => { if (d) showTentative(d.tentative); });
+
+    function approveBar(data, scheduleIndex) {
+      const bar = el('div', '', 'approve');
+      const schedule = data.schedules[scheduleIndex];
+      if (!schedule.validation.valid) return bar;
+      const btn = el('button', 'Approve this alternative as my tentative plan');
+      const msg = el('span', '', 'hint');
+      btn.type = 'button';
+      btn.addEventListener('click', async () => {
+        if (tentativeEl.querySelector('details') && !confirm('This will replace your current tentative plan. Continue?')) return;
+        btn.disabled = true;
+        try {
+          const res = await postJson('/api/plan/approve', {
+            conversation_id: conversationId, turn: data.turn, schedule_index: scheduleIndex
+          });
+          if (!res) return;
+          document.querySelectorAll('.approve .hint').forEach(m => m.textContent = '');
+          document.querySelectorAll('.approve button').forEach(b => b.disabled = false);
+          btn.disabled = true; msg.textContent = '✓ This is your current tentative plan.';
+          showTentative(res.tentative);
+        } catch (e) { btn.disabled = false; msg.textContent = e.message; }
+      });
+      bar.append(btn, msg);
+      return bar;
+    }
+
+    function scheduleBody(data, scheduleIndex) {
+      const { plan, validation } = data.schedules[scheduleIndex];
+      const body = el('div');
+      body.appendChild(renderBadge(validation));
+      if (plan.summary) body.appendChild(el('p', plan.summary));
+      if (plan.reasoning) {
+        const r = el('div', '', 'reasoning');
+        r.append(el('strong', 'Reasoning'), el('p', plan.reasoning));
+        body.appendChild(r);
+      }
+      if (validation.warnings && validation.warnings.length) {
+        const w = el('div', '', 'badge warn');
+        const ul = el('ul'); validation.warnings.forEach(m => ul.appendChild(el('li', m)));
+        w.appendChild(ul); body.appendChild(w);
+      }
+      body.appendChild(termsGrid(plan));
+      if (plan.notes && plan.notes.length) {
+        const ul = el('ul', '', 'notes'); plan.notes.forEach(n => ul.appendChild(el('li', n)));
+        body.appendChild(ul);
+      }
+      body.appendChild(approveBar(data, scheduleIndex));
+      return body;
+    }
+
+    function renderPlan(data) {
+      conversationId = data.conversation_id;
+      // Collapse earlier plans so the latest one is the focus.
+      threadEl.querySelectorAll('details.turn[open]').forEach(d => d.removeAttribute('open'));
+      const d = el('details', '', 'turn');
+      d.open = true;
+      d.appendChild(el(
+        'summary',
+        data.turn > 1 ? 'Revised alternatives (version ' + data.turn + ')' :
+          'Your ' + data.schedule_count + ' schedule alternatives'
+      ));
+      if (data.schedule_notice) {
+        d.appendChild(el('div', data.schedule_notice, 'badge warn'));
+      }
+      data.schedules.forEach((schedule, index) => {
+        const option = el('details', '', 'alternative');
+        option.open = index === 0;
+        option.appendChild(el('summary', 'Alternative ' + (index + 1)));
+        option.appendChild(scheduleBody(data, index));
+        d.appendChild(option);
+      });
+      threadEl.appendChild(d);
+      resultEl.style.display = 'block';
+      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function addFeedbackBubble(text) {
+      threadEl.appendChild(el('div', text, 'bubble'));
+    }
+
+    async function postJson(url, payload) {
+      const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify(payload) });
+      if (resp.status === 401) { window.location = '/login'; return null; }
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Something went wrong.');
+      return data;
+    }
+
+    feedbackForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const text = feedbackText.value.trim();
+      if (!text || !conversationId) return;
+      fbError.style.display = 'none';
+      sendBtn.disabled = true; fbStatus.classList.add('on');
+      try {
+        const data = await postJson('/api/plan/feedback', { conversation_id: conversationId, feedback: text });
+        if (!data) return;
+        addFeedbackBubble(text);
+        feedbackText.value = '';
+        renderPlan(data);
+      } catch (e) {
+        fbError.textContent = e.message; fbError.style.display = 'block';
+      } finally {
+        sendBtn.disabled = false; fbStatus.classList.remove('on');
+      }
+    });
+
+    feedbackText.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); feedbackForm.requestSubmit(); }
+    });
+
+    document.getElementById('restart').addEventListener('click', () => {
+      conversationId = null;
+      threadEl.replaceChildren();
+      resultEl.style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      errorEl.style.display = 'none'; resultEl.style.display = 'none'; threadEl.replaceChildren(); conversationId = null;
+      go.disabled = true; statusEl.classList.add('on');
+      try {
+        const data = await postJson('/api/plan', { major: document.getElementById('major').value,
+                                                   preferences: document.getElementById('prefs').value });
+        if (!data) return;
+        renderPlan(data);
+      } catch (e) {
+        errorEl.textContent = e.message; errorEl.style.display = 'block';
+      } finally {
+        go.disabled = false; statusEl.classList.remove('on');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+{
+  "Computer Science": {
+    "degree": "B.S.",
+    "total_credits": 120,
+    "min_grade": "C",
+    "min_grade_applies_to": [
+      "CS101",
+      "CS102",
+      "CS201",
+      "CS210",
+      "CS220",
+      "CS301",
+      "CS310",
+      "CS320",
+      "CS330",
+      "CS401",
+      "CS402",
+      "MATH101",
+      "MATH102",
+      "MATH210",
+      "MATH230"
+    ],
+    "required_courses": [
+      "CS101",
+      "CS102",
+      "CS201",
+      "CS210",
+      "CS220",
+      "CS301",
+      "CS310",
+      "CS320",
+      "CS330",
+      "CS401",
+      "CS402",
+      "MATH101",
+      "MATH102",
+      "MATH210",
+      "MATH230",
+      "ENG101",
+      "ENG102",
+      "COMM101"
+    ],
+    "groups": [
+      {
+        "name": "CS Electives",
+        "choose": 3,
+        "options": [
+          "CS340",
+          "CS350",
+          "CS360",
+          "CS370",
+          "CS380"
+        ]
+      },
+      {
+        "name": "Humanities",
+        "choose": 3,
+        "options": [
+          "HIST101",
+          "HIST110",
+          "PHIL101",
+          "PHIL210",
+          "ART101",
+          "MUS101",
+          "THEA101",
+          "LANG101"
+        ]
+      },
+      {
+        "name": "Social Science",
+        "choose": 2,
+        "options": [
+          "PSY101",
+          "SOC101",
+          "ECON101",
+          "POLS101",
+          "ANTH101"
+        ]
+      },
+      {
+        "name": "Natural Science (with lab)",
+        "choose": 2,
+        "options": [
+          "PHYS101",
+          "BIOL101",
+          "CHEM101"
+        ]
+      }
+    ]
+  },
+  "Mathematics": {
+    "degree": "B.S.",
+    "total_credits": 120,
+    "min_grade": "C",
+    "min_grade_applies_to": [
+      "CS101",
+      "MATH101",
+      "MATH102",
+      "MATH201",
+      "MATH210",
+      "MATH220",
+      "MATH230",
+      "MATH301",
+      "MATH302",
+      "MATH310",
+      "MATH320",
+      "MATH401"
+    ],
+    "required_courses": [
+      "CS101",
+      "MATH101",
+      "MATH102",
+      "MATH201",
+      "MATH210",
+      "MATH220",
+      "MATH230",
+      "MATH301",
+      "MATH302",
+      "MATH310",
+      "MATH320",
+      "MATH401",
+      "ENG101",
+      "ENG102",
+      "COMM101"
+    ],
+    "groups": [
+      {
+        "name": "Advanced Math Electives",
+        "choose": 3,
+        "options": [
+          "MATH330",
+          "MATH340",
+          "MATH350",
+          "MATH360"
+        ]
+      },
+      {
+        "name": "Humanities",
+        "choose": 3,
+        "options": [
+          "HIST101",
+          "HIST110",
+          "PHIL101",
+          "PHIL210",
+          "ART101",
+          "MUS101",
+          "THEA101",
+          "LANG101"
+        ]
+      },
+      {
+        "name": "Social Science",
+        "choose": 2,
+        "options": [
+          "PSY101",
+          "SOC101",
+          "ECON101",
+          "POLS101",
+          "ANTH101"
+        ]
+      },
+      {
+        "name": "Natural Science (with lab)",
+        "choose": 2,
+        "options": [
+          "PHYS101",
+          "BIOL101",
+          "CHEM101"
+        ]
+      }
+    ]
+  }
+}

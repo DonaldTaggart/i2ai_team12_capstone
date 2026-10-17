@@ -1,0 +1,846 @@
+{
+  "Artificial Intelligence": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "School of Computer Science",
+    "college_requirements": [
+      "Complete the School of Computer Science general education requirements: at least 36 units from Mellon College of Science and/or College of Engineering, including at least four science and engineering courses of 9 or more units each and at least one laboratory course.",
+      "Complete at least 63 units from Dietrich College and College of Fine Arts toward the humanities and arts requirement; eligible Tepper courses may also count.",
+      "Complete SCS breadth requirements: one course each in Cognitive Studies, Economic/Political/Social Institutions, and Cultural Analysis."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/"
+  },
+  "Anthropology": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Architecture": {
+    "degree": "B.A.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts",
+    "college_requirements": [
+      "Complete the College of Fine Arts degree requirements and the Architecture program curriculum; detailed course requirements are in the school's program materials."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Architecture (B.Arch.)": {
+    "degree": "B.Arch.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts",
+    "college_requirements": [
+      "Complete the College of Fine Arts degree requirements and the Architecture program curriculum; detailed course requirements are in the school's program materials."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Art": {
+    "degree": "B.F.A.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts",
+    "college_requirements": [
+      "Complete the College of Fine Arts degree requirements and the School of Art program curriculum; detailed course requirements are in the school's program materials."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Behavioral Economics": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Biological Sciences (B.A.)": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Biological Sciences (B.S.)": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Biological Sciences and Psychology": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Business Administration": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Tepper School of Business",
+    "college_requirements": [
+      "Complete the Tepper University Core: first-year writing (9 units); scientific reasoning (9 or more units); information literacy (9 or more units); global, cultural, and diverse perspectives (18 or more units); and free electives (18 or more units)."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/tepper/universitycore/"
+  },
+  "Chemistry (B.A.)": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Chemistry (B.S.)": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Chemistry/Biological Chemistry Track": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Civil Engineering": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Engineering",
+    "college_requirements": [
+      "Complete the College of Engineering curriculum, which includes a common first-year foundation in engineering, calculus, physics, science, and liberal arts; the major is selected after the first year."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeofengineering/"
+  },
+  "Cognitive Science": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Composition": {
+    "degree": "B.F.A.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts",
+    "college_requirements": [
+      "Complete the College of Fine Arts degree requirements and the School of Music program curriculum; detailed course requirements are in the school's program materials."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Computational Biology": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "School of Computer Science",
+    "college_requirements": [
+      "Complete the School of Computer Science general education requirements: at least 36 units from Mellon College of Science and/or College of Engineering, including at least four science and engineering courses of 9 or more units each and at least one laboratory course.",
+      "Complete at least 63 units from Dietrich College and College of Fine Arts toward the humanities and arts requirement; eligible Tepper courses may also count.",
+      "The major's required science and engineering courses also satisfy the SCS science and engineering general education requirement."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/"
+  },
+  "Computer Science": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "School of Computer Science",
+    "college_requirements": [
+      "Complete the School of Computer Science general education requirements: at least 36 units from Mellon College of Science and/or College of Engineering, including at least four science and engineering courses of 9 or more units each and at least one laboratory course.",
+      "Complete at least 63 units from Dietrich College and College of Fine Arts toward the humanities and arts requirement; eligible Tepper courses may also count.",
+      "Complete SCS breadth requirements: one course each in Cognition, Choice and Behavior; Economic, Political and Social Institutions; and Cultural Analysis."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/"
+  },
+  "Creative Writing": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Decision Science": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Design": {
+    "degree": "B.Des.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts",
+    "college_requirements": [
+      "Complete the College of Fine Arts degree requirements and the School of Design program curriculum; detailed course requirements are in the school's program materials."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Drama": {
+    "degree": "B.F.A.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts",
+    "college_requirements": [
+      "Complete the College of Fine Arts degree requirements and the School of Drama program curriculum; detailed course requirements are in the school's program materials."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Economics (B.A.)": {
+    "degree": "B.A.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Tepper School of Business",
+    "college_requirements": [
+      "Complete the Tepper University Core: first-year writing (9 units); scientific reasoning (9 or more units); information literacy (9 or more units); global, cultural, and diverse perspectives (18 or more units); and free electives (18 or more units)."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/tepper/universitycore/"
+  },
+  "Economics (B.S.)": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Tepper School of Business",
+    "college_requirements": [
+      "Complete the Tepper University Core: first-year writing (9 units); scientific reasoning (9 or more units); information literacy (9 or more units); global, cultural, and diverse perspectives (18 or more units); and free electives (18 or more units)."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/tepper/universitycore/"
+  },
+  "Economics and Mathematical Sciences": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Tepper School of Business",
+    "college_requirements": [
+      "Complete the Tepper University Core: first-year writing (9 units); scientific reasoning (9 or more units); information literacy (9 or more units); global, cultural, and diverse perspectives (18 or more units); and free electives (18 or more units)."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/tepper/universitycore/"
+  },
+  "Economics and Politics": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Economics and Statistics": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Electrical and Computer Engineering": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Engineering",
+    "college_requirements": [
+      "Complete the College of Engineering curriculum, which includes a common first-year foundation in engineering, calculus, physics, science, and liberal arts; the major is selected after the first year."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeofengineering/"
+  },
+  "Electronic Music": {
+    "degree": "B.F.A.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts",
+    "college_requirements": [
+      "Complete the College of Fine Arts degree requirements and the School of Music program curriculum; detailed course requirements are in the school's program materials."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Environmental Engineering": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Engineering",
+    "college_requirements": [
+      "Complete the College of Engineering curriculum, which includes a common first-year foundation in engineering, calculus, physics, science, and liberal arts; the major is selected after the first year."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeofengineering/"
+  },
+  "Film and Visual Media": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Global Cultures and Emerging Technologies": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "History": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Human-Computer Interaction": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "School of Computer Science",
+    "college_requirements": [
+      "Complete the School of Computer Science general education requirements: at least 36 units from Mellon College of Science and/or College of Engineering, including at least four science and engineering courses of 9 or more units each and at least one laboratory course.",
+      "Complete at least 63 units from Dietrich College and College of Fine Arts toward the humanities and arts requirement; eligible Tepper courses may also count.",
+      "SCS breadth requirements include a Psychology elective, one course in Economic, Political and Social Institutions, and one course in Cultural Analysis."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/"
+  },
+  "Information Systems": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "International Relations and Political Science": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Languages and Cultures": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Linguistics": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Literature and Culture": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Logic and Computation": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Mathematical Sciences (B.A.)": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Mathematical Sciences (B.S.)": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Mathematical Sciences and Economics": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Mechanical Engineering": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Engineering",
+    "college_requirements": [
+      "Complete the College of Engineering curriculum, which includes a common first-year foundation in engineering, calculus, physics, science, and liberal arts; the major is selected after the first year."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeofengineering/"
+  },
+  "Materials Science and Engineering": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Engineering",
+    "college_requirements": [
+      "Complete the College of Engineering curriculum, which includes a common first-year foundation in engineering, calculus, physics, science, and liberal arts; the major is selected after the first year."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeofengineering/"
+  },
+  "Music Performance": {
+    "degree": "B.F.A.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts",
+    "college_requirements": [
+      "Complete the College of Fine Arts degree requirements and the School of Music program curriculum; detailed course requirements are in the school's program materials."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Music and Technology": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "College of Fine Arts and School of Computer Science",
+    "college_requirements": [
+      "Complete the joint School of Music and School of Computer Science degree curriculum.",
+      "Meet the applicable SCS general education requirements: at least 36 units from Mellon College of Science and/or College of Engineering, at least 63 humanities and arts units, and the required breadth courses."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/"
+  },
+  "Neuroscience (Dietrich)": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Neuroscience (Mellon)": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Physics (B.A.)": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Physics (B.S.)": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Mellon College of Science",
+    "college_requirements": [
+      "Complete the Mellon College of Science core education and technical and nontechnical breadth requirements."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/"
+  },
+  "Policy and Management": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Political Science, Security, and Technology": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Professional Writing": {
+    "degree": "B.A.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Psychology and Biological Sciences": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Robotics": {
+    "degree": "B.S.",
+    "total_credits": null,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "School of Computer Science",
+    "college_requirements": [
+      "Complete the School of Computer Science general education requirements: at least 36 units from Mellon College of Science and/or College of Engineering, including at least four science and engineering courses of 9 or more units each and at least one laboratory course.",
+      "Complete at least 63 units from Dietrich College and College of Fine Arts toward the humanities and arts requirement; eligible Tepper courses may also count.",
+      "Complete SCS breadth requirements: one course each in Cognition, Choice and Behavior; Economic, Political and Social Institutions; and Cultural Analysis."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/"
+  },
+  "Science, Technology and Society": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Statistics and Data Science": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Statistics and Data Science (Mathematical Sciences Track)": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Statistics and Data Science (Neuroscience Track)": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Statistics and Machine Learning": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  },
+  "Technical Writing": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": null,
+    "min_grade_applies_to": [],
+    "required_courses": [],
+    "groups": [],
+    "college": "Dietrich College of Humanities and Social Sciences",
+    "college_requirements": [
+      "Complete the Dietrich College general education curriculum: 115 units, including six foundations courses (54 units), five disciplinary perspectives courses (42 units), two special seminars (18 units), and one experiential learning activity (1 unit).",
+      "Earn at least 360 units, including at least 180 units taken at Carnegie Mellon University."
+    ],
+    "catalog_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/"
+  }
+}

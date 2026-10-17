@@ -1,0 +1,445 @@
+{
+  "CS101": {
+    "code": "CS101",
+    "title": "Introduction to Programming",
+    "credits": 4,
+    "prereqs": [],
+    "description": "Programming fundamentals in Python."
+  },
+  "CS102": {
+    "code": "CS102",
+    "title": "Data Structures",
+    "credits": 4,
+    "prereqs": [
+      "CS101"
+    ],
+    "description": "Lists, trees, graphs, hashing, and complexity."
+  },
+  "CS201": {
+    "code": "CS201",
+    "title": "Computer Organization",
+    "credits": 3,
+    "prereqs": [
+      "CS101"
+    ],
+    "description": "Digital logic, assembly, memory, and architecture."
+  },
+  "CS210": {
+    "code": "CS210",
+    "title": "Algorithms",
+    "credits": 3,
+    "prereqs": [
+      "CS102",
+      "MATH210"
+    ],
+    "description": "Algorithm design and analysis."
+  },
+  "CS220": {
+    "code": "CS220",
+    "title": "Software Engineering",
+    "credits": 3,
+    "prereqs": [
+      "CS102"
+    ],
+    "description": "Team-based software design, testing, and process."
+  },
+  "CS301": {
+    "code": "CS301",
+    "title": "Operating Systems",
+    "credits": 3,
+    "prereqs": [
+      "CS201",
+      "CS102"
+    ],
+    "description": "Processes, scheduling, memory, and file systems."
+  },
+  "CS310": {
+    "code": "CS310",
+    "title": "Database Systems",
+    "credits": 3,
+    "prereqs": [
+      "CS102"
+    ],
+    "description": "Relational modeling, SQL, and transactions."
+  },
+  "CS320": {
+    "code": "CS320",
+    "title": "Programming Languages",
+    "credits": 3,
+    "prereqs": [
+      "CS210"
+    ],
+    "description": "Language design, parsing, and paradigms."
+  },
+  "CS330": {
+    "code": "CS330",
+    "title": "Computer Networks",
+    "credits": 3,
+    "prereqs": [
+      "CS201"
+    ],
+    "description": "Network layers, protocols, and sockets."
+  },
+  "CS340": {
+    "code": "CS340",
+    "title": "Artificial Intelligence",
+    "credits": 3,
+    "prereqs": [
+      "CS210"
+    ],
+    "description": "Search, logic, planning, and learning agents."
+  },
+  "CS350": {
+    "code": "CS350",
+    "title": "Machine Learning",
+    "credits": 3,
+    "prereqs": [
+      "CS210",
+      "MATH230"
+    ],
+    "description": "Supervised and unsupervised learning."
+  },
+  "CS360": {
+    "code": "CS360",
+    "title": "Cybersecurity",
+    "credits": 3,
+    "prereqs": [
+      "CS301"
+    ],
+    "description": "Threat models, cryptography, and secure design."
+  },
+  "CS370": {
+    "code": "CS370",
+    "title": "Computer Graphics",
+    "credits": 3,
+    "prereqs": [
+      "CS210",
+      "MATH102"
+    ],
+    "description": "Rendering, transforms, and shading."
+  },
+  "CS380": {
+    "code": "CS380",
+    "title": "Human-Computer Interaction",
+    "credits": 3,
+    "prereqs": [
+      "CS220"
+    ],
+    "description": "Usable interface design and evaluation."
+  },
+  "CS401": {
+    "code": "CS401",
+    "title": "Senior Capstone I",
+    "credits": 3,
+    "prereqs": [
+      "CS220",
+      "CS301"
+    ],
+    "description": "Capstone project proposal and design."
+  },
+  "CS402": {
+    "code": "CS402",
+    "title": "Senior Capstone II",
+    "credits": 3,
+    "prereqs": [
+      "CS401"
+    ],
+    "description": "Capstone implementation and presentation."
+  },
+  "MATH101": {
+    "code": "MATH101",
+    "title": "Calculus I",
+    "credits": 4,
+    "prereqs": [],
+    "description": "Limits, derivatives, and integrals."
+  },
+  "MATH102": {
+    "code": "MATH102",
+    "title": "Calculus II",
+    "credits": 4,
+    "prereqs": [
+      "MATH101"
+    ],
+    "description": "Integration techniques and series."
+  },
+  "MATH201": {
+    "code": "MATH201",
+    "title": "Calculus III",
+    "credits": 4,
+    "prereqs": [
+      "MATH102"
+    ],
+    "description": "Multivariable calculus."
+  },
+  "MATH210": {
+    "code": "MATH210",
+    "title": "Discrete Mathematics",
+    "credits": 3,
+    "prereqs": [
+      "MATH101"
+    ],
+    "description": "Logic, proofs, counting, and graphs."
+  },
+  "MATH220": {
+    "code": "MATH220",
+    "title": "Linear Algebra",
+    "credits": 3,
+    "prereqs": [
+      "MATH101"
+    ],
+    "description": "Vector spaces and linear maps."
+  },
+  "MATH230": {
+    "code": "MATH230",
+    "title": "Probability and Statistics",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Probability, inference, and data analysis."
+  },
+  "MATH301": {
+    "code": "MATH301",
+    "title": "Real Analysis I",
+    "credits": 3,
+    "prereqs": [
+      "MATH201",
+      "MATH210"
+    ],
+    "description": "Rigorous treatment of limits and continuity."
+  },
+  "MATH302": {
+    "code": "MATH302",
+    "title": "Abstract Algebra",
+    "credits": 3,
+    "prereqs": [
+      "MATH210",
+      "MATH220"
+    ],
+    "description": "Groups, rings, and fields."
+  },
+  "MATH310": {
+    "code": "MATH310",
+    "title": "Differential Equations",
+    "credits": 3,
+    "prereqs": [
+      "MATH201"
+    ],
+    "description": "Ordinary differential equations."
+  },
+  "MATH320": {
+    "code": "MATH320",
+    "title": "Mathematical Probability",
+    "credits": 3,
+    "prereqs": [
+      "MATH201"
+    ],
+    "description": "Probability theory with calculus."
+  },
+  "MATH330": {
+    "code": "MATH330",
+    "title": "Numerical Analysis",
+    "credits": 3,
+    "prereqs": [
+      "MATH201",
+      "MATH220"
+    ],
+    "description": "Numerical methods and error analysis."
+  },
+  "MATH340": {
+    "code": "MATH340",
+    "title": "Complex Analysis",
+    "credits": 3,
+    "prereqs": [
+      "MATH301"
+    ],
+    "description": "Functions of a complex variable."
+  },
+  "MATH350": {
+    "code": "MATH350",
+    "title": "Graph Theory",
+    "credits": 3,
+    "prereqs": [
+      "MATH210"
+    ],
+    "description": "Graphs, networks, and algorithms."
+  },
+  "MATH360": {
+    "code": "MATH360",
+    "title": "Number Theory",
+    "credits": 3,
+    "prereqs": [
+      "MATH210"
+    ],
+    "description": "Divisibility, congruences, and primes."
+  },
+  "MATH401": {
+    "code": "MATH401",
+    "title": "Senior Seminar",
+    "credits": 3,
+    "prereqs": [
+      "MATH301"
+    ],
+    "description": "Capstone seminar in mathematics."
+  },
+  "ENG101": {
+    "code": "ENG101",
+    "title": "Composition",
+    "credits": 3,
+    "prereqs": [],
+    "description": "College-level writing."
+  },
+  "ENG102": {
+    "code": "ENG102",
+    "title": "Writing and Rhetoric",
+    "credits": 3,
+    "prereqs": [
+      "ENG101"
+    ],
+    "description": "Argument and research writing."
+  },
+  "COMM101": {
+    "code": "COMM101",
+    "title": "Public Speaking",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Preparing and delivering speeches."
+  },
+  "HIST101": {
+    "code": "HIST101",
+    "title": "World History",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Global history survey."
+  },
+  "HIST110": {
+    "code": "HIST110",
+    "title": "United States History",
+    "credits": 3,
+    "prereqs": [],
+    "description": "U.S. history survey."
+  },
+  "PHIL101": {
+    "code": "PHIL101",
+    "title": "Introduction to Philosophy",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Major questions and methods in philosophy."
+  },
+  "PHIL210": {
+    "code": "PHIL210",
+    "title": "Ethics",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Moral theory and applied ethics."
+  },
+  "ART101": {
+    "code": "ART101",
+    "title": "Art Appreciation",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Visual art across cultures."
+  },
+  "MUS101": {
+    "code": "MUS101",
+    "title": "Music Appreciation",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Listening to and understanding music."
+  },
+  "THEA101": {
+    "code": "THEA101",
+    "title": "Introduction to Theatre",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Theatre history and practice."
+  },
+  "LANG101": {
+    "code": "LANG101",
+    "title": "Elementary Spanish I",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Beginning Spanish."
+  },
+  "LANG102": {
+    "code": "LANG102",
+    "title": "Elementary Spanish II",
+    "credits": 3,
+    "prereqs": [
+      "LANG101"
+    ],
+    "description": "Continuing Spanish."
+  },
+  "PSY101": {
+    "code": "PSY101",
+    "title": "Introduction to Psychology",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Survey of psychology."
+  },
+  "SOC101": {
+    "code": "SOC101",
+    "title": "Introduction to Sociology",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Society, groups, and institutions."
+  },
+  "ECON101": {
+    "code": "ECON101",
+    "title": "Principles of Microeconomics",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Markets, prices, and decisions."
+  },
+  "POLS101": {
+    "code": "POLS101",
+    "title": "American Government",
+    "credits": 3,
+    "prereqs": [],
+    "description": "U.S. political institutions."
+  },
+  "ANTH101": {
+    "code": "ANTH101",
+    "title": "Cultural Anthropology",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Human cultures and diversity."
+  },
+  "PHYS101": {
+    "code": "PHYS101",
+    "title": "General Physics I",
+    "credits": 4,
+    "prereqs": [
+      "MATH101"
+    ],
+    "description": "Mechanics, with lab."
+  },
+  "BIOL101": {
+    "code": "BIOL101",
+    "title": "General Biology I",
+    "credits": 4,
+    "prereqs": [],
+    "description": "Cells, genetics, and evolution, with lab."
+  },
+  "CHEM101": {
+    "code": "CHEM101",
+    "title": "General Chemistry I",
+    "credits": 4,
+    "prereqs": [],
+    "description": "Atoms, bonding, and reactions, with lab."
+  },
+  "BUS101": {
+    "code": "BUS101",
+    "title": "Introduction to Business",
+    "credits": 3,
+    "prereqs": [],
+    "description": "Foundations of business."
+  },
+  "WRIT210": {
+    "code": "WRIT210",
+    "title": "Technical Writing",
+    "credits": 3,
+    "prereqs": [
+      "ENG102"
+    ],
+    "description": "Writing for technical audiences."
+  }
+}
