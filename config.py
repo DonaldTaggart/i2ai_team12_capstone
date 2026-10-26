@@ -12,7 +12,7 @@ MAJORS_PATH = DATA_DIR / "majors.json"        # degree requirements per major
 OFFERINGS_PATH = DATA_DIR / "offerings.html"  # which semesters each course is offered
 
 # --- Model ---
-MODEL = os.environ.get("OPENAI_MODEL", "o4-mini")
+MODEL = os.environ.get("OPENAI_MODEL", "gpt-5.4-mini") # o4-mini was deprecated on 10/23/2026
 MAX_COMPLETION_TOKENS = 12000
 MAX_AGENT_TURNS = 25   # model calls per plan (tool rounds + repair rounds)
 MAX_REPAIRS = 2        # times we send validation errors back to the model

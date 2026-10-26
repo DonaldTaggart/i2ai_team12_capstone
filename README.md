@@ -6,12 +6,12 @@ An OpenAI-powered agent that builds a semester-by-semester degree plan (4 years 
 
 ```bash
 python -m venv venv
-source venv/bin/activate
+source venv/bin/activate # or for Windows: .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python seed_data.py                 # builds catalog, majors, offerings, and demo accounts in ./data
 # macOS/Linux: export OPENAI_API_KEY=...
 # Windows PowerShell: $env:OPENAI_API_KEY = "..."
-# Optional: OPENAI_MODEL (default gpt-4o-mini)
+# Optional: OPENAI_MODEL (default gpt-5.4-mini)
 python app.py                       # http://127.0.0.1:5000
 python -m unittest tests -v         # tests need no API key
 ```

@@ -1,0 +1,163 @@
+{
+  "Artificial Intelligence": {
+    "degree": "B.S.",
+    "total_credits": 360,
+    "min_grade": "?",
+    "min_grade_applies_to": [
+      "15-151",
+      "21-120",
+      "21-122",
+      "21-241",
+      "21-259",
+      "36-401"
+      "15-122",
+      "15-150",
+      "15-210",
+      "15-213",
+      "15-251",
+      "07-280",
+      "07-380",
+      "07-128",
+    ],
+    "required_courses": [
+      "15-151",
+      "21-120",
+      "21-122",
+      "21-241",
+      "21-259",
+      "36-401"
+      "15-122",
+      "15-150",
+      "15-210",
+      "15-213",
+      "15-251",
+      "07-280",
+      "07-380",
+      "07-128",
+      "99-101",
+    ],
+    "groups": [
+      {
+        "name": "Probability and Statistics Electives",
+        "choose": 1,
+        "options": [
+          "36-218",
+          "15-259",
+          "21-325 and 36-226",
+          "21-425 and 36-226",
+          "36-225 and 36-226",
+          "36-235 and 36-236",
+        ]
+      },
+      {
+        "name": "AI Electives",
+        "choose": 1,
+        "options": [
+          "11-411",
+          "16-385",
+        ]
+      },
+      {
+        "name": "Decision Making and Robotics Electives",
+        "choose": 1,
+        "options": [
+          "15-386",
+          "15-482",
+          "15-494",
+          "16-280",
+          "16-350",
+          "16-362",
+          "16-384",
+        ]
+      },
+      {
+        "name": "Machine Learning Electives",
+        "choose": 1,
+        "options": [
+          "10-403",
+          "10-405",
+          "10-414",
+          "10-417",
+          "10-418",
+          "10-422",
+          "10-423",
+          "10-424",
+          "10-425",
+          "11-441",
+          "11-485",
+          "36-402",
+        ]
+      },
+      {
+        "name": "Perception and Launguage Electives",
+        "choose": 1,
+        "options": [
+          "11-442",
+          "11-492",
+          "15-387",
+          "15-463",
+        ]
+      },
+      {
+        "name": "Human-AI Interaction Electives",
+        "choose": 1,
+        "options": [
+          "05-317",
+          "05-318",
+          "05-391",
+          "16-467",
+        ]
+      },
+      {
+        "name": "Ethics Electives",
+        "choose": 1,
+        "options": [
+          "16-161",
+          "16-735",
+          "17-200",
+          "80-249",
+        ]
+      },
+      {
+        "name": "Cognitive Studies Electives",
+        "choose": 1,
+        "options": [
+          "85-110",
+          "85-213",
+          "85-408",
+          "85-421",
+          "85-413"
+        ]
+      },
+      {
+        "name": "First Year Writing Requirement", # include alternative method
+        "choose": 1,
+        "options": [
+          "76-101",
+          "76-102"
+        ]
+      },
+      {
+        "name": "Category 2 Electives",
+        "choose": 1,
+        "options": [
+          "...",
+        ]
+      },
+      {
+        "name": "Category 3 Electives",
+        "choose": 1,
+        "options": [
+          "...",
+        ]
+      },
+      {
+        "name": "Humanities and Arts Electives",
+        "choose": 3,
+        "options": [
+          "...",
+        ]
+      },
+    ]
+  },
+}

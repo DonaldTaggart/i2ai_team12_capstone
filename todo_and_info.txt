@@ -1,7 +1,7 @@
-1.1. Provide real CMU course schedule HTML files as a replacement to offerings.html
+1.1. Replace offerings.html with offerings_cmu.html
 1.2. Provide CMU major requiremnts (just two majors to start) as a replacement to majors.json
-1.3. Create mock CMU students in seed_data.py
-
+1.3. Provide CMU course prerequisites as a replacement to catalog.json
+1.4. Create CMU students (as compared to the existing mock trio) in seed_data.py
 
 Course requirements for CMU undergrads fall under four categories:
 - Requirements for all undergrads (a writing course and computing course)
@@ -16,3 +16,9 @@ https://coursecatalog.web.cmu.edu/schools-colleges/melloncollegeofscience/genera
 https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/general-education/index.html
 https://coursecatalog.web.cmu.edu/schools-colleges/tepper/universitycore/
 https://coursecatalog.web.cmu.edu/schools-colleges/collegeoffinearts/
+
+# Notes on existing data
+
+- majors_cmu_prototype.json is a Copilot-generated major requirements file that didn't turn out well
+- cmu-major-reqs-example.csv is an unfinished example of what we would want a major requirments entry to look like
+- offerings_cmu.html contains course offerings across fall, spring, and summer terms that is collected from the CMU website
