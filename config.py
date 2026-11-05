@@ -150,32 +150,44 @@ def course_amount(course: dict) -> int:
     return int(course["credits"])
 
 
-# Goal-programming weights. The model picks a strength (low, medium, high).
-# These integers stay in code. They apply to a credit-hour-normalized deviation:
-# mock credit deviations are multiplied by 3, so 3 CMU units and 1 mock credit match.
+# Goal programming. The model picks a strength. Fractions and weights stay here.
 #
-# The preferred-load baseline sits between low and medium. A low request therefore
-# will not push another term over the preferred load; medium and high will.
-# High does not buy a later graduation. Only an explicit student trade-off does,
-# and that costs at most the number of terms they allowed (default one).
+# A light term does not jump to the full-time minimum at every strength. The
+# solver measures that term's load with no light preference (the baseline) and
+# the dataset floor (full-time minimum, or 0 on a short final term). The target
+# closes a fraction of that gap: low about 1/3, medium about 2/3, high all of it.
+# Avoid-Friday closes the same fraction of the baseline Friday-meeting count.
 #
-# Chosen from the synthetic-student grid in SOLVER_README.md: medium reaches the
-# full-time floor on a controlled packing fixture and on the CMU AI sophomore
-# light-term case without delaying graduation, and low stays at the preferred load
-# when lightening would overload another term.
+# Weights are applied to the deviation divided by that gap, so one full gap costs
+# the same on a 9-unit CMU gap and a 3-credit mock gap. Every strength weight is
+# above the preferred-load baseline, so each strength can reach its own target.
+# High does not buy a later graduation. Only an explicit student trade-off does.
+#
+# Chosen from the grid in SOLVER_README.md. On the CMU AI sophomore these
+# fractions land on about 42 / 39 / 36 units without delaying graduation.
+def goal_strength_fractions() -> dict:
+    """Share of the baseline-to-floor gap to close. Tuples are numerator, denominator."""
+    return {"low": (1, 3), "medium": (2, 3), "high": (1, 1)}
+
+
 def goal_strength_weights() -> dict:
-    return {"low": 1, "medium": 6, "high": 18}
+    return {"low": 4, "medium": 8, "high": 16}
 
 
 def goal_preferred_base_weight() -> int:
-    return 3
+    return 2
 
 
-def goal_friday_course_units() -> int:
-    """How many workload units one Friday-meeting course counts as, before dataset scale."""
-    return 12
+def goal_norm_base() -> int:
+    """Scale a fractional deviation into an integer objective coefficient."""
+    return 360
+
+
+def goal_unit_granularity() -> int:
+    """Round a relative target to a feasible step. 3 units = 1 credit hour."""
+    return 3 if uses_units() else 1
 
 
 def goal_deviation_scale() -> int:
-    """3 CMU units == 1 mock credit, so mock deviations are scaled by 3."""
+    """3 CMU units == 1 mock credit. Kept for callers that still scale raw units."""
     return 1 if uses_units() else 3

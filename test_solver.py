@@ -284,9 +284,20 @@ class GoalProgrammingTests(unittest.TestCase):
         }
         return catalog, offerings, major
 
+    def test_relative_targets_are_one_third_steps(self):
+        from solver import relative_target
+        # 45 down to 36, step 3: about 42 / 39 / 36.
+        self.assertEqual(relative_target(45, 36, (1, 3), 3), 42)
+        self.assertEqual(relative_target(45, 36, (2, 3), 3), 39)
+        self.assertEqual(relative_target(45, 36, (1, 1), 3), 36)
+        # 15 down to 12, step 1.
+        self.assertEqual(relative_target(15, 12, (1, 3), 1), 14)
+        self.assertEqual(relative_target(15, 12, (2, 3), 1), 13)
+        self.assertEqual(relative_target(15, 12, (1, 1), 1), 12)
+
     def test_strengths_are_monotonic_when_lightening_has_a_cost(self):
-        """15/15/15 is preferred. Dropping the middle term to the 12-credit floor overloads a neighbor."""
-        catalog, offerings, major = self._pack(3, 15)
+        """One-credit courses so each strength can stop on its own target: 14, 13, then 12."""
+        catalog, offerings, major = self._pack(1, 45)
         start = "Fall 2027"
         loads = {}
         grads = {}
@@ -302,17 +313,16 @@ class GoalProgrammingTests(unittest.TestCase):
             loads[strength] = _load(result.plans[0], "Spring 2028")
             grads[strength] = result.plans[0][-1]["term"]
             self.assertEqual(result.meta["graduation_delay_terms"], 0)
+            goal = result.meta["goals"][0]
+            self.assertEqual(goal["floor"], 12)
+            self.assertIn("baseline", goal)
         self.assertEqual(grads["low"], grads["medium"])
         self.assertEqual(grads["medium"], grads["high"])
         self.assertGreater(loads["low"], loads["medium"])
-        self.assertGreaterEqual(loads["medium"], loads["high"])
-        self.assertGreaterEqual(loads["low"], 15)
-        self.assertLessEqual(loads["medium"], 12)
-        self.assertLessEqual(loads["high"], 12)
-        weights = __import__("config").goal_strength_weights()
-        self.assertLess(weights["low"], __import__("config").goal_preferred_base_weight())
-        self.assertGreater(weights["medium"], __import__("config").goal_preferred_base_weight())
-        self.assertGreaterEqual(weights["high"], weights["medium"])
+        self.assertGreater(loads["medium"], loads["high"])
+        self.assertEqual(loads["low"], 14)
+        self.assertEqual(loads["medium"], 13)
+        self.assertEqual(loads["high"], 12)
 
     def test_tradeoff_phrase_is_required_to_spend_a_term(self):
         catalog, offerings, major = self._pack(6, 3)

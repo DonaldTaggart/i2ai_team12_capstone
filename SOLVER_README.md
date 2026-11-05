@@ -22,33 +22,36 @@ Relative phrases such as "junior spring" and "next fall" are resolved on the ser
 
 ## Preferences: hard constraints and goal programming
 
-The model decides which preferences the student stated, whether each one is hard or soft, and the strength of each soft preference (`low`, `medium`, or `high`). Numeric weights stay in `config.py`. Deviations are scaled so 3 units and 1 credit weigh the same.
+The model decides which preferences the student stated, whether each one is hard or soft, and the strength of each soft preference (`low`, `medium`, or `high`). Numeric weights and fractions stay in `config.py`.
+
+A lighter term does not aim at one absolute number. For that student and term the solver computes a baseline (the load with no light preference, from one extra solve of the same model) and a floor (the full-time minimum, or 0 on the final term). The target closes a fraction of that gap: low one third, medium two thirds, high all of it, rounded to the dataset step (3 units, or 1 credit). A baseline of 45 and a floor of 36 give 42, 39, and 36. Avoiding Friday removes the same fraction of that student's baseline Friday meetings. The preferred-load goal keeps the dataset's preferred number as its target.
+
+Deviation is divided by the gap, so closing the whole gap costs the same on a 9-unit CMU gap and a 3-credit mock gap. Each strength weight is above the preferred-load baseline, so the solver reaches that strength's target and stops there.
 
 Priority is fixed:
 
 1. Hard constraints (`term_caps`, a Friday ban, `graduate_by`).
 2. On-time graduation: the fastest feasible finish under those constraints.
-3. Soft goals, weighted by strength. A preferred-load baseline sits between low and medium, so a low request will not push another term over the preferred load, and medium or high will. A light term's target is the full-time minimum (36 units or 12 credits).
+3. Soft goals, weighted by strength.
 4. Tie-breakers: fewer elective placeholders, then filling the light term up to its target without adding placeholders.
 
 The only reorder is an explicit student trade-off, such as "I'd rather graduate a term later than have a heavy junior spring". The model may then set `priority: "above_graduation"` or `allow_delay_terms`. Without that phrase the server drops the flag. The default allowance is one extra term. High strength alone does not delay graduation. "Graduating on time matters more" keeps the fixed order.
 
-Each soft goal is reported with its target, achieved value, deviation, strength, and a reason when it is not met (for example, "lighter would require an extra term").
+Each soft goal is reported with its baseline, floor, target, achieved value, deviation, strength, and a reason when the target is not met.
 
-Chosen weights (`goal_strength_weights`): low 1, medium 6, high 18. Preferred-load baseline 3. One Friday-meeting course counts as 12 workload units before the dataset scale.
+Fractions (`goal_strength_fractions`): low 1/3, medium 2/3, high 1. Weights (`goal_strength_weights`): low 4, medium 8, high 16. Preferred-load baseline 2. The extra baseline solve is part of the times below.
 
-On the CMU AI sophomore, junior spring is Spring 2028 and the fastest finish is Spring 2029 (43 units that spring). Each grid row is three solves, one per strength. Delay is terms past that finish.
+On the CMU AI sophomore, junior spring is Spring 2028, the no-preference load there is 45, and the fastest finish is Spring 2029. Each row is three solves.
 
-| low | medium | high | baseline | Spring 2028 units | delay | seconds |
-|---|---|---|---|---|---|---|
-| 1 | 4 | 12 | 2 | 45 / 36 / 36 | 0 | 1.33 |
-| 1 | 6 | 18 | 3 | 45 / 36 / 36 | 0 | 1.31 |
-| 1 | 8 | 24 | 4 | 45 / 36 / 36 | 0 | 0.88 |
-| 2 | 5 | 15 | 3 | 45 / 36 / 36 | 0 | 0.93 |
-| 1 | 10 | 30 | 5 | 45 / 36 / 36 | 0 | 0.95 |
-| 1 | 3 | 9 | 3 | 45 / 45 / 36 | 0 | 1.35 |
+| fractions | weights | preferred baseline | Spring 2028 units | delay | seconds |
+|---|---|---|---|---|---|
+| 1/3, 2/3, 1 | 4 / 8 / 16 | 2 | 42 / 39 / 36 | 0 | 1.11 |
+| 1/3, 2/3, 1 | 2 / 4 / 8 | 2 | 45 / 39 / 36 | 0 | 1.49 |
+| 1/4, 1/2, 1 | 4 / 8 / 16 | 2 | 45 / 42 / 36 | 0 | 1.38 |
+| 1/3, 2/3, 1 | 1 / 2 / 4 | 8 | 54 / 54 / 54 | 0 | 1.08 |
+| 1, 1, 1 | 4 / 8 / 16 | 2 | 36 / 36 / 36 | 0 | 1.08 |
 
-The chosen row is low 1, medium 6, high 18, baseline 3. Medium is twice the baseline, so it reaches the 36-unit floor; low stays at the preferred 45. When medium equals the baseline, the term stays at 45. The same weights on a 15-credit mock packing fixture give 15 / 12 / 12 with no delay. Avoid-Friday on the AI sophomore drops Friday courses from 4 to 3 at every strength; the other three meetings have no Friday-free section even with one extra term.
+The first row is the one in config. The three loads are distinct and none of them delays graduation. Weights at or below the preferred baseline never leave 54. Fractions of 1 for every strength all land on 36, which is the old behavior. The same fractions on a 15-credit mock fixture with 1-credit courses give 14 / 13 / 12 and no delay. Across all eight CMU synthetic students the delay rate is 0 (24 solves). Seven of the eight have three distinct loads; the CS retake student's spring is already packed by required courses (baseline 53, achieved 53 at every strength) and the report says a lighter term would need an extra term.
 
 ## Run the checks
 

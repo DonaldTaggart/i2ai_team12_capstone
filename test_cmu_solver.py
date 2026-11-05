@@ -52,7 +52,7 @@ class CmuSolverTests(unittest.TestCase):
         self.assertEqual(verdict["summary"]["units_required"], 360)
 
     def test_medium_lightens_ai_sophomore_junior_spring(self):
-        """The live failure: 'lighter junior spring' stayed near 47 units. Medium reaches the floor."""
+        """Junior spring should step down by strength, about 42 / 39 / 36, and not delay graduation."""
         student = next(item for item in self.manifest["students"] if item["id"] == "syn_cmu_ai_soph")
         transcript = da._read_transcript_csv(OUT_DIR / f"banner_{student['id']}.csv")
         major = self.majors[student["major"]]
@@ -80,16 +80,26 @@ class CmuSolverTests(unittest.TestCase):
                 for term in result.plans[0] if term["term"] == "Spring 2028"
                 for course in term["courses"]
             )
+            goal = result.meta["goals"][0]
+            self.assertEqual(goal["floor"], 36)
+            self.assertGreater(goal["baseline"], goal["floor"])
+            self.assertEqual(goal["target"], loads[strength])
+            self.assertEqual(goal["achieved"], loads[strength])
+            self.assertTrue(goal["met"])
+            self.assertEqual(goal["deviation"], 0)
             verdict = rules.validate_plan(
                 result.plans[0], transcript, major, self.catalog, self.offerings, start
             )
             self.assertTrue(verdict["valid"], verdict["errors"])
-        self.assertEqual(grads["medium"], fastest.plans[0][-1]["term"])
+        self.assertEqual(grads["low"], fastest.plans[0][-1]["term"])
+        self.assertEqual(grads["medium"], grads["low"])
+        self.assertEqual(grads["high"], grads["low"])
         self.assertGreater(loads["low"], loads["medium"])
-        self.assertGreaterEqual(loads["medium"], loads["high"])
-        self.assertLessEqual(loads["medium"], 36)
-        self.assertLessEqual(loads["high"], 36)
-        self.assertGreaterEqual(loads["low"], 45)
+        self.assertGreater(loads["medium"], loads["high"])
+        # Baseline is that term's no-preference load; step 3 yields about 42 / 39 / 36.
+        self.assertEqual(loads["low"], 42)
+        self.assertEqual(loads["medium"], 39)
+        self.assertEqual(loads["high"], 36)
 
     def test_synthetic_students_validate_in_units(self):
         for student in self.manifest["students"]:

@@ -130,7 +130,7 @@ def solve_schedule_schema() -> dict:
                     "light_term": {
                         "type": "string",
                         "description": (
-                            "Soft goal: term to keep light, target the full-time minimum. Pass a relative label "
+                            "Soft goal: term to keep light. The server sets the target from that term's usual load and the full-time minimum; do not pass a number. Pass a relative label "
                             "such as 'junior spring' or 'next fall', or an absolute label copied from the term "
                             "list ('Spring 2028'). The server resolves relative labels. Do not guess the year."
                         ),
@@ -705,6 +705,8 @@ def compact_for_model(full: dict) -> dict:
                     "term": goal.get("term"),
                     "strength": goal.get("strength"),
                     "priority": goal.get("priority"),
+                    "baseline": goal.get("baseline"),
+                    "floor": goal.get("floor"),
                     "target": goal.get("target"),
                     "achieved": goal.get("achieved"),
                     "deviation": goal.get("deviation"),

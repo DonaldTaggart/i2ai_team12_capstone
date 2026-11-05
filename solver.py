@@ -57,8 +57,8 @@ class SolveOptions:
     graduate_by: str | None = None
     # Calibration overrides. None uses config.
     strength_weights: dict | None = None
+    strength_fractions: dict | None = None
     preferred_base_weight: int | None = None
-    friday_course_units: int | None = None
 
 
 @dataclass
@@ -829,21 +829,50 @@ def _last_index_on_or_before(terms: list[str], label: str) -> int | None:
     return chosen
 
 
-def _light_cost(options: SolveOptions, span, over_pref, base_w: int, scale: int):
-    """Cost of a light term. The band above the floor uses the requested strength.
-
-    Units above the preferred load cost base + strength, which is strictly more
-    than the same unit on any other term (those cost `base_w`). A low request
-    therefore sheds overload but does not push other terms past the preferred load.
-    """
-    strength = _strength_weight(options, options.light_strength)
-    return span * strength * scale + over_pref * (int(base_w) + strength) * scale
-
-
 def _strength_weight(options: SolveOptions, name: str | None) -> int:
     weights = options.strength_weights or config.goal_strength_weights()
     key = name if name in weights else "medium"
-    return int(weights.get(key, weights.get("medium", 6)))
+    return int(weights.get(key, weights.get("medium", 8)))
+
+
+def _strength_fraction(options: SolveOptions, name: str | None):
+    fractions = options.strength_fractions or config.goal_strength_fractions()
+    key = name if name in fractions else "medium"
+    return fractions.get(key, fractions.get("medium", (2, 3)))
+
+
+def relative_target(baseline: int, floor: int, fraction, step: int) -> int:
+    """Close `fraction` of the gap from baseline down to floor, on a unit step.
+
+    `fraction` is a (numerator, denominator) pair or a float in 0..1.
+    """
+    baseline = int(baseline)
+    floor = int(floor)
+    if floor > baseline:
+        floor = baseline
+    gap = baseline - floor
+    if gap <= 0:
+        return baseline
+    if isinstance(fraction, (tuple, list)):
+        numer, denom = int(fraction[0]), int(fraction[1])
+    else:
+        numer, denom = int(round(float(fraction) * 1000)), 1000
+    if denom <= 0 or numer <= 0:
+        return baseline
+    if numer >= denom:
+        return floor
+    step = max(1, int(step))
+    num = baseline * denom - numer * gap
+    den = denom * step
+    rounded = (num + den // 2) // den
+    target = int(rounded) * step
+    return max(floor, min(baseline, target))
+
+
+def _norm_coeff(weight: int, gap: int) -> int:
+    """Integer cost of one unit of deviation, normalized by the size of the gap."""
+    gap = max(1, int(gap))
+    return max(1, int(weight) * config.goal_norm_base() // gap)
 
 
 def _run_phase(model, seconds: float, hint_solver=None, hint_vars=None):
@@ -872,50 +901,36 @@ def _goal_program(
     `above_graduation` may use up to `allow_delay_terms` extra terms (default 1)
     and is optimized before graduation is pulled back in.
     """
-    scale = config.goal_deviation_scale()
     base_w = config.goal_preferred_base_weight() if options.preferred_base_weight is None else int(options.preferred_base_weight)
-    friday_units = config.goal_friday_course_units() if options.friday_course_units is None else int(options.friday_course_units)
     limit = options.time_limit_s
     hint_vars = list(x.values())
+    step = config.goal_unit_granularity()
 
     light_index = None
-    light_dev = None
-    light_span = None
-    light_over_pref = None
-    light_under = None
-    light_target = None
-    light_pref_target = int(limits["preferred_per_term"] if options.prefer_max_credits is None else options.prefer_max_credits)
     if options.light_term:
-        light_target = limits["min_per_term"] if options.light_max is None else int(options.light_max)
         for index, label in enumerate(terms):
-            if label != options.light_term:
-                continue
-            light_index = index
-            # Split the miss: units between the floor and the preferred load, and units
-            # above the preferred load. Above-preferred is always more expensive on the
-            # light term than on any other term, so a low request cannot turn that term
-            # into the overflow bin. The floor-to-preferred band is what strength trades
-            # against the preferred-load baseline.
-            band = max(0, light_pref_target - int(light_target))
-            light_span = model.NewIntVar(0, max(band, limits["max_per_term"]), f"light_span_{index}")
-            light_over_pref = model.NewIntVar(0, limits["max_per_term"], f"light_over_pref_{index}")
-            light_dev = model.NewIntVar(0, limits["max_per_term"], f"light_dev_{index}")
-            model.Add(light_over_pref >= term_credit_vars[index] - light_pref_target)
-            model.Add(light_span + light_over_pref >= term_credit_vars[index] - int(light_target))
-            model.Add(light_dev == light_span + light_over_pref)
-            light_under = model.NewIntVar(0, max(int(light_target), 0), f"light_under_{index}")
-            model.Add(light_under >= int(light_target) - term_credit_vars[index])
-            break
+            if label == options.light_term:
+                light_index = index
+                break
 
-    track_friday = bool(friday_bools) and options.avoid_friday and not options.friday_hard
-    pref_target = limits["preferred_per_term"] if options.prefer_max_credits is None else int(options.prefer_max_credits)
+    track_friday = bool(options.avoid_friday) and not options.friday_hard and bool(friday_bools)
+    pref_level = limits["preferred_per_term"] if options.prefer_max_credits is None else int(options.prefer_max_credits)
+    # Preferred-load pressure on every term except the light term, so the light
+    # target is not pulled back up to the usual load.
     pref_over_vars = []
     for index in range(len(terms)):
         if index == light_index:
             continue
         over = model.NewIntVar(0, limits["max_per_term"], f"pref_over_{index}")
-        model.Add(over >= term_credit_vars[index] - int(pref_target))
+        model.Add(over >= term_credit_vars[index] - int(pref_level))
         pref_over_vars.append(over)
+    # Same pressure including the light term, used only to read the baseline.
+    baseline_overs = []
+    if light_index is not None or track_friday:
+        for index in range(len(terms)):
+            over = model.NewIntVar(0, limits["max_per_term"], f"base_over_{index}")
+            model.Add(over >= term_credit_vars[index] - int(pref_level))
+            baseline_overs.append(over)
 
     phase1 = last_idx * 1000
     if soft_min_penalties:
@@ -930,7 +945,7 @@ def _goal_program(
     def _above(priority: str | None) -> bool:
         return priority == "above_graduation"
 
-    above_light = light_dev is not None and _above(options.light_priority)
+    above_light = light_index is not None and _above(options.light_priority)
     above_friday = track_friday and _above(options.friday_priority)
     above_pref = bool(pref_over_vars) and options.prefer_max_credits is not None and _above(options.prefer_priority)
     delay = 0
@@ -939,24 +954,86 @@ def _goal_program(
     delay = max(0, min(delay, max(0, len(terms) - 1 - fastest_idx)))
     model.Add(last_idx <= fastest_idx + delay)
 
-    if above_light or above_friday or above_pref:
-        parts = []
-        if above_light:
-            parts.append(_light_cost(options, light_span, light_over_pref, base_w, scale))
-        if above_friday:
-            parts.append(sum(friday_bools) * _strength_weight(options, options.friday_strength) * scale * friday_units)
-        if above_pref:
-            parts.append(sum(pref_over_vars) * _strength_weight(options, options.prefer_strength) * scale)
-        model.Minimize(sum(parts))
+    # Baseline: same objective with the light and Friday goals turned off, at the
+    # fastest finish. Among minimum-overload plans, put the light term as close
+    # as possible to the preferred load so the baseline does not depend on which
+    # optimal distribution the search returns. One extra solve; nothing is locked.
+    light_baseline = None
+    light_floor = None
+    light_target = None
+    friday_baseline = 0
+    friday_target = 0
+    if baseline_overs:
+        baseline_obj = last_idx * 100000 + sum(baseline_overs) * 100
+        if light_index is not None:
+            baseline_under = model.NewIntVar(0, int(pref_level), "baseline_under")
+            model.Add(baseline_under >= int(pref_level) - term_credit_vars[light_index])
+            baseline_obj = baseline_obj + baseline_overs[light_index] + baseline_under
+        model.Minimize(baseline_obj)
         solver, status = _run_phase(model, limit, best, hint_vars)
         if _phase_ok(status):
             best = solver
-            if above_light:
-                model.Add(light_dev <= int(best.Value(light_dev)))
-            if above_friday:
-                model.Add(sum(friday_bools) <= sum(int(best.Value(var)) for var in friday_bools))
-            if above_pref:
-                model.Add(sum(pref_over_vars) <= int(best.Value(sum(pref_over_vars))))
+        if light_index is not None:
+            light_baseline = int(best.Value(term_credit_vars[light_index]))
+            if options.light_max is not None:
+                light_floor = int(options.light_max)
+            elif light_index == fastest_idx:
+                light_floor = 0
+            else:
+                light_floor = int(limits["min_per_term"])
+            light_target = relative_target(
+                light_baseline, light_floor,
+                _strength_fraction(options, options.light_strength), step,
+            )
+        if track_friday:
+            friday_baseline = sum(int(best.Value(var)) for var in friday_bools)
+            friday_target = relative_target(
+                friday_baseline, 0,
+                _strength_fraction(options, options.friday_strength), 1,
+            )
+
+    light_dev = None
+    light_under = None
+    if light_index is not None and light_target is not None:
+        light_dev = model.NewIntVar(0, limits["max_per_term"], "light_dev")
+        model.Add(light_dev >= term_credit_vars[light_index] - int(light_target))
+        light_under = model.NewIntVar(0, max(int(light_target), 0), "light_under")
+        model.Add(light_under >= int(light_target) - term_credit_vars[light_index])
+    friday_dev = None
+    if track_friday:
+        friday_dev = model.NewIntVar(0, max(len(friday_bools), 1), "friday_dev")
+        model.Add(friday_dev >= sum(friday_bools) - int(friday_target))
+
+    light_gap = max(1, int(light_baseline or 0) - int(light_floor or 0))
+    light_coeff = _norm_coeff(_strength_weight(options, options.light_strength), light_gap)
+    friday_coeff = _norm_coeff(
+        _strength_weight(options, options.friday_strength), max(1, friday_baseline),
+    )
+    pref_gap = light_gap if light_index is not None else max(1, int(limits["preferred_per_term"]))
+    pref_coeff = _norm_coeff(
+        _strength_weight(options, options.prefer_strength) if options.prefer_max_credits is not None else base_w,
+        pref_gap,
+    )
+
+    if above_light or above_friday or above_pref:
+        parts = []
+        if above_light and light_dev is not None:
+            parts.append(light_dev * light_coeff)
+        if above_friday and friday_dev is not None:
+            parts.append(friday_dev * friday_coeff)
+        if above_pref and pref_over_vars:
+            parts.append(sum(pref_over_vars) * pref_coeff)
+        if parts:
+            model.Minimize(sum(parts))
+            solver, status = _run_phase(model, limit, best, hint_vars)
+            if _phase_ok(status):
+                best = solver
+                if above_light and light_dev is not None:
+                    model.Add(light_dev <= int(best.Value(light_dev)))
+                if above_friday and friday_dev is not None:
+                    model.Add(friday_dev <= int(best.Value(friday_dev)))
+                if above_pref and pref_over_vars:
+                    model.Add(sum(pref_over_vars) <= int(best.Value(sum(pref_over_vars))))
         model.Minimize(last_idx)
         solver, status = _run_phase(model, limit, best, hint_vars)
         if _phase_ok(status):
@@ -965,12 +1042,11 @@ def _goal_program(
 
     soft_parts = []
     if light_dev is not None and not above_light:
-        soft_parts.append(_light_cost(options, light_span, light_over_pref, base_w, scale))
-    if track_friday and not above_friday:
-        soft_parts.append(sum(friday_bools) * _strength_weight(options, options.friday_strength) * scale * friday_units)
+        soft_parts.append(light_dev * light_coeff)
+    if friday_dev is not None and not above_friday:
+        soft_parts.append(friday_dev * friday_coeff)
     if pref_over_vars and not above_pref:
-        weight = _strength_weight(options, options.prefer_strength) if options.prefer_max_credits is not None else int(base_w)
-        soft_parts.append(sum(pref_over_vars) * weight * scale)
+        soft_parts.append(sum(pref_over_vars) * pref_coeff)
     if soft_parts:
         model.Minimize(sum(soft_parts))
         solver, status = _run_phase(model, limit, best, hint_vars)
@@ -990,14 +1066,18 @@ def _goal_program(
 
     report = _goal_report(
         best, options, terms, limits, last_idx, term_credit_vars, fastest_idx,
-        light_index, light_target, friday_bools, track_friday, pref_target, pref_over_vars, delay,
+        light_index, light_baseline, light_floor, light_target, light_dev,
+        friday_bools, track_friday, friday_baseline, friday_target,
+        pref_level, pref_over_vars, delay,
     )
     return best, cp_model.FEASIBLE, report
 
 
 def _goal_report(
     solver, options, terms, limits, last_idx, term_credit_vars, fastest_idx,
-    light_index, light_target, friday_bools, track_friday, pref_target, pref_over_vars, delay,
+    light_index, light_baseline, light_floor, light_target, light_dev,
+    friday_bools, track_friday, friday_baseline, friday_target,
+    pref_target, pref_over_vars, delay,
 ) -> dict:
     unit = limits["name"]
     final_idx = int(solver.Value(last_idx))
@@ -1030,17 +1110,12 @@ def _goal_report(
             })
         else:
             achieved = int(solver.Value(term_credit_vars[light_index]))
-            deviation = max(0, achieved - int(light_target))
+            target = int(light_target if light_target is not None else achieved)
+            deviation = max(0, achieved - target)
             reason = None
             note = None
             if deviation > 0 and delay == 0:
-                if (options.light_strength or "medium") == "high":
-                    reason = "lighter would require an extra term"
-                else:
-                    reason = (
-                        "Not met at this strength. Reaching the target would push other terms "
-                        "over the preferred load."
-                    )
+                reason = "lighter would require an extra term"
             elif deviation > 0:
                 reason = "Not met even with the allowed extra term (prerequisites, offerings, or a hard cap)."
             elif delay_used > 0:
@@ -1053,7 +1128,9 @@ def _goal_report(
                 "term": options.light_term,
                 "strength": strength,
                 "priority": priority,
-                "target": int(light_target),
+                "baseline": light_baseline,
+                "floor": light_floor,
+                "target": target,
                 "achieved": achieved,
                 "deviation": deviation,
                 "unit": unit,
@@ -1066,11 +1143,13 @@ def _goal_report(
 
     if track_friday or (options.avoid_friday and not options.friday_hard):
         achieved = sum(int(solver.Value(var)) for var in friday_bools) if friday_bools else 0
+        target = int(friday_target)
+        deviation = max(0, achieved - target)
         reason = None
         note = None
-        if achieved > 0 and delay == 0:
-            reason = "Avoiding the remaining Friday meetings would require an extra term or a section that is not offered."
-        elif achieved > 0:
+        if deviation > 0 and delay == 0:
+            reason = "Removing more Friday meetings would require an extra term or a section that is not offered."
+        elif deviation > 0:
             reason = "Not met even with the allowed extra term."
         elif delay_used > 0 and options.friday_priority == "above_graduation":
             note = (
@@ -1081,11 +1160,13 @@ def _goal_report(
             "kind": "avoid_friday",
             "strength": options.friday_strength or "medium",
             "priority": "above_graduation" if options.friday_priority == "above_graduation" else "default",
-            "target": 0,
+            "baseline": friday_baseline,
+            "floor": 0,
+            "target": target,
             "achieved": achieved,
-            "deviation": achieved,
+            "deviation": deviation,
             "unit": "friday_courses",
-            "met": achieved == 0,
+            "met": deviation == 0,
             "reason": reason,
         }
         if note:
