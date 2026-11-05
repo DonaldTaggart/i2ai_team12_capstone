@@ -18,6 +18,8 @@ If fewer distinct feasible plans exist, the solver returns the ones it found and
 
 If a hard "no Friday classes" request makes the model infeasible, the solver retries with Friday as a soft penalty and says that it did so.
 
+Relative phrases such as "junior spring" and "next fall" are resolved on the server from the student's entry year and the planning start. The user message lists the upcoming terms with those labels. A phrase like "max 12 credits in junior spring" becomes a hard `term_caps` entry for that one term. `prefer_max_credits` stays a soft target for every term.
+
 ## Run the checks
 
 ```bash

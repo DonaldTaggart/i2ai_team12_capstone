@@ -256,6 +256,46 @@ def _tiny_two_plan_world():
     return catalog, offerings, major
 
 
+class TermCapTests(unittest.TestCase):
+    def test_per_term_cap_is_hard(self):
+        catalog = {
+            code: {"code": code, "title": code, "credits": 9, "prereqs": [], "description": ""}
+            for code in ("AAA", "BBB")
+        }
+        def slot(day):
+            return {"days": [day], "start": "09:00", "end": "09:50"}
+
+        offerings = {
+            "AAA": {"title": "AAA", "terms": ["Fall", "Spring"], "schedule": {"Fall": slot("Mon"), "Spring": slot("Mon")}},
+            "BBB": {"title": "BBB", "terms": ["Fall", "Spring"], "schedule": {"Fall": slot("Tue"), "Spring": slot("Tue")}},
+        }
+        major = {
+            "degree": "B.S.", "total_credits": 18, "min_grade": "C", "min_grade_applies_to": [],
+            "required_courses": ["AAA", "BBB"], "groups": [],
+        }
+        start = "Fall 2027"
+        open_cap = solve_schedule(
+            [], major, catalog, offerings, start,
+            SolveOptions(num_plans=1, objective="fastest", horizon_terms=2),
+        )
+        self.assertTrue(open_cap.feasible, open_cap.diagnosis)
+        fall = next(term for term in open_cap.plans[0] if term["term"] == "Fall 2027")
+        self.assertEqual({c["code"] for c in fall["courses"]}, {"AAA", "BBB"})
+
+        capped = solve_schedule(
+            [], major, catalog, offerings, start,
+            SolveOptions(num_plans=1, objective="fastest", horizon_terms=2, term_caps={"Fall 2027": 9}),
+        )
+        self.assertTrue(capped.feasible, capped.diagnosis)
+        for term in capped.plans[0]:
+            if term["term"] == "Fall 2027":
+                total = sum(int(c["credits"]) for c in term["courses"])
+                self.assertLessEqual(total, 9)
+        scheduled = {c["code"] for term in capped.plans[0] for c in term["courses"]}
+        self.assertEqual(scheduled, {"AAA", "BBB"})
+        self.assertTrue(any(term["term"] == "Spring 2028" for term in capped.plans[0]))
+
+
 class DistinctPlanTests(unittest.TestCase):
     def test_minimum_distance_rejects_a_single_course_move(self):
         catalog, offerings, major = _tiny_two_plan_world()

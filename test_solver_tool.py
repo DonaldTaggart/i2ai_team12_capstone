@@ -31,6 +31,34 @@ class PreferenceParseTests(unittest.TestCase):
         self.assertEqual(light["light_term"], "Spring 2028")
         self.assertEqual(resolve_light_term("Spring 2029", [], "Fall 2027"), "Spring 2029")
 
+    def test_relative_phrase_overrides_a_guessed_year(self):
+        from solver_tool import finalize_preferences, format_term_guide, resolve_term_label, solve_schedule_schema
+        transcript = [{"term": "Fall 2025", "course_code": "15-112"}]
+        merged = finalize_preferences(
+            {
+                "light_term": "Spring 2029",
+                "prefer_max_credits": 45,
+                "term_caps": {"Spring 2029": 45},
+                "preferences_text": "lighter junior spring, max 12 credits in junior spring",
+            },
+            transcript,
+            "Spring 2027",
+        )
+        self.assertEqual(merged["light_term"], "Spring 2028")
+        self.assertEqual(merged["term_caps"], {"Spring 2028": 12})
+        self.assertEqual(merged["prefer_max_credits"], 45)
+        self.assertEqual(resolve_term_label("next fall", [], "Spring 2027"), "Fall 2027")
+        self.assertEqual(resolve_term_label("this spring", [], "Spring 2027"), "Spring 2027")
+        self.assertEqual(resolve_term_label("next spring", [], "Spring 2027"), "Spring 2028")
+        self.assertEqual(resolve_term_label("next fall", [], "Fall 2027"), "Fall 2028")
+        self.assertEqual(resolve_term_label("this fall", [], "Fall 2027"), "Fall 2027")
+        guide = format_term_guide(transcript, "Spring 2027")
+        self.assertIn("Spring 2028 = junior spring", guide)
+        self.assertIn("Fall 2027 = junior fall", guide)
+        props = solve_schedule_schema()["function"]["parameters"]["properties"]
+        self.assertIn("term_caps", props)
+        self.assertIn("junior spring", props["light_term"]["description"])
+
 
 class SolverToolTests(unittest.TestCase):
     @classmethod
@@ -90,6 +118,8 @@ class DatasetWordingTests(unittest.TestCase):
             cmu = agent.system_prompt()
         self.assertNotIn("15 credits", cmu)
         self.assertIn("45 units", cmu)
+        self.assertIn("term_caps", cmu)
+        self.assertIn("junior spring", cmu)
         self.assertLess(cmu.find("solve_schedule"), cmu.find("get_course_offerings"))
         self.assertIn("whole offerings table", cmu)
         with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
@@ -121,6 +151,9 @@ class DatasetWordingTests(unittest.TestCase):
         self.assertEqual(plan["terms"][0]["courses"][0]["units"], 12)
         self.assertEqual(plan["terms"][0]["courses"][1]["units"], 12)
         self.assertEqual(plan["terms"][0]["units"], 24)
+        self.assertNotIn("credits", plan["terms"][0])
+        self.assertNotIn("credits", plan["terms"][0]["courses"][0])
+        self.assertNotIn("credits", plan["terms"][0]["courses"][1])
         self.assertEqual(bare["terms"][0]["courses"][0]["units"], 9)
         with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
             mock_plan = agent.normalize_plan(

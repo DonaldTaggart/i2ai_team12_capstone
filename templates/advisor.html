@@ -115,7 +115,8 @@
         const ul = el('ul');
         t.courses.forEach(c => {
           const li = el('li');
-          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', (c.units || c.credits) + ' ' + UNIT_SHORT, 'cr'));
+          const courseAmount = c.units != null ? c.units : c.credits;
+          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
           if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title || ''));
           if (c.note) li.appendChild(el('span', c.note, 'note'));
           ul.appendChild(li);

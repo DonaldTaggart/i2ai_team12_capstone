@@ -29,7 +29,7 @@ def system_prompt() -> str:
 This dataset measures workload in {unit}. Aim for about {limits['preferred_per_term']} {unit} in a Fall or Spring term, stay at or above {limits['min_per_term']} except a short final term, and never exceed {limits['max_per_term']} ({limits['max_summer']} in Summer).
 
 Work in this order:
-1. Call solve_schedule once. Pass the student id from the user message and put the student's preferences in preferences_text. Set num_plans to the number of alternatives requested. The solver already reads the transcript, degree requirements, catalog, and offerings. Do not call get_course_offerings or get_course_details before this.
+1. Call solve_schedule once. Pass the student id from the user message and put the student's preferences in preferences_text. Set num_plans to the number of alternatives requested. The user message lists upcoming terms ('Spring 2028 = junior spring'). For a relative phrase ('junior spring', 'next fall', 'this spring'), pass that phrase as light_term; the server resolves the year. When the student sets a maximum for one term ('max N {unit} in junior spring'), pass term_caps with that phrase as the key and N as the value. That cap is hard. prefer_max_credits is only a soft target for every term, not a one-term maximum. The solver already reads the transcript, degree requirements, catalog, and offerings. Do not call get_course_offerings or get_course_details before this.
 2. Explain the returned plans: graduation term, pace, and any preference the solver could not honor (diagnosis, distinct_note, planner_notes). If fewer plans come back than requested, say why.
 3. Call get_course_details or get_course_offerings only to explain a specific course code or one term. Pass course_codes or a single term. Never request the whole catalog or the whole offerings table.
 4. Reply with ONLY a <plan_json> block, with exactly the requested number of alternatives:
@@ -93,11 +93,16 @@ def resolve_schedule_count(preferences: str) -> tuple[int, str | None]:
     return count, notice
 
 
-def _opening_message(major: str, preferences: str, schedule_count: int, student_id: int | None = None) -> str:
+def _opening_message(major: str, preferences: str, schedule_count: int, student_id: int | None = None,
+                     transcript: list | None = None) -> str:
     msg = (
         f"Create exactly {schedule_count} meaningfully different, complete degree-plan alternatives "
         f"for the logged-in student.\nStudent id: {student_id}\nSelected major: {major}"
     )
+    if transcript is not None:
+        from solver_tool import format_term_guide
+        start = rules.planning_start_term(transcript)
+        msg += "\n" + format_term_guide(transcript, start)
     if preferences.strip():
         msg += f"\n<student_preferences>\n{preferences.strip()[:500]}\n</student_preferences>"
     return msg
@@ -210,14 +215,17 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None) 
                 if raw_amount in (None, ""):
                     raw_amount = raw_course.get("credits") if unit == "units" else None
                 amount = int(raw_amount) if raw_amount not in (None, "") else limits["elective_default"]
-            course = {"code": code, "title": title, "credits": amount, "note": str(raw_course.get("note", ""))[:200]}
+            note = str(raw_course.get("note", ""))[:200]
             if unit == "units":
-                course["units"] = amount
+                course = {"code": code, "title": title, "units": amount, "note": note}
+            else:
+                course = {"code": code, "title": title, "credits": amount, "note": note}
             courses.append(course)
-        term_total = sum(int(course["credits"]) for course in courses)
-        packed = {"term": label, "courses": courses, "credits": term_total}
+        term_total = sum(int(course["units"] if unit == "units" else course["credits"]) for course in courses)
         if unit == "units":
-            packed["units"] = term_total
+            packed = {"term": label, "courses": courses, "units": term_total}
+        else:
+            packed = {"term": label, "courses": courses, "credits": term_total}
         terms.append(packed)
     return {
         "summary": str(plan.get("summary", ""))[:1000],
@@ -349,7 +357,9 @@ def start_conversation(student_id: int, major: str, preferences: str = "", clien
     schedule_count, schedule_notice = resolve_schedule_count(preferences)
     messages = [
         {"role": "system", "content": system_prompt()},
-        {"role": "user", "content": _opening_message(major, preferences, schedule_count, student_id)},
+        {"role": "user", "content": _opening_message(
+            major, preferences, schedule_count, student_id, da.get_transcript(student_id),
+        )},
     ]
     result = _run_agent(client, ctx, da.load_catalog(), messages, schedule_count)
     result["schedule_notice"] = schedule_notice

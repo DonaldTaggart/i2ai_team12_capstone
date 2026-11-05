@@ -459,10 +459,10 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
 
     non_empty = [label for label, _, _, items in parsed if items]
     summary = {
-        "credits_after_plan": total_after,
-        "credits_required": needed,
-        "credits_by_term": term_credits,
         "unit_name": unit,
+        "workload_after_plan": total_after,
+        "workload_required": needed,
+        "workload_by_term": term_credits,
         "projected_graduation_term": non_empty[-1] if non_empty and not errors else None,
         "assumes_in_progress_passed": sorted(c for c, s in states.items() if s["state"] == "in_progress"),
         "open_unit_budgets": [
@@ -475,6 +475,10 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
         summary["units_after_plan"] = total_after
         summary["units_required"] = needed
         summary["units_by_term"] = term_credits
+    else:
+        summary["credits_after_plan"] = total_after
+        summary["credits_required"] = needed
+        summary["credits_by_term"] = term_credits
     return _result(errors, warnings, summary)
 
 

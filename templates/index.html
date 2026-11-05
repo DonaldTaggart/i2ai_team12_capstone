@@ -174,8 +174,11 @@
       const wrap = el('div', '', 'badge ' + (validation.valid ? 'ok' : 'bad'));
       const s = validation.summary || {};
       if (validation.valid) {
+        const total = s.workload_after_plan != null ? s.workload_after_plan
+          : (UNIT_NAME === 'units' ? s.units_after_plan : s.credits_after_plan);
+        const totalLabel = s.unit_name || UNIT_NAME;
         wrap.textContent = '✓ Passed automated checks: prerequisites, offerings, meeting times, workload limits, and degree requirements. ' +
-          (s.credits_after_plan ? s.credits_after_plan + ' total ' + UNIT_NAME : '') +
+          (total != null ? total + ' total ' + totalLabel : '') +
           (s.projected_graduation_term ? ' · graduating ' + s.projected_graduation_term : '') + '.';
       } else {
         wrap.appendChild(el('strong', 'This plan did not pass every check:'));
@@ -198,7 +201,8 @@
         const ul = el('ul');
         t.courses.forEach(c => {
           const li = el('li');
-          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', (c.units || c.credits) + ' ' + UNIT_SHORT, 'cr'));
+          const courseAmount = c.units != null ? c.units : c.credits;
+          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
           if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title));
           if (c.note) li.appendChild(el('span', c.note, 'note'));
           ul.appendChild(li);

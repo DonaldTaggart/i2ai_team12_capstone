@@ -39,6 +39,8 @@ class SolveOptions:
     min_assignment_distance: int | None = None
     friday_hard: bool = False  # forbid Friday meetings; may fall back to a soft penalty
     light_max: int | None = None  # workload cap for light_term; default is the full-time minimum
+    # Hard per-term maximums, absolute labels such as "Spring 2028". Tighter than the dataset cap.
+    term_caps: dict | None = None
 
 
 @dataclass
@@ -532,6 +534,8 @@ def _solve_once(
         for t, label in enumerate(terms):
             season = rules.parse_term(label)[1]
             cap = max_summer if season == "Summer" else max_term
+            if options.term_caps and label in options.term_caps:
+                cap = max(0, min(cap, int(options.term_caps[label])))
             placeholders = [
                 model.NewIntVar(0, min(placeholder_cap, cap), f"elective_{t}_{i}")
                 for i in range(n_placeholders)
