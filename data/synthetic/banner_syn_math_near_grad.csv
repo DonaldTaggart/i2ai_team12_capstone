@@ -1,0 +1,34 @@
+SHACRSE_TERM_CODE,SHACRSE_SUBJ_CODE,SHACRSE_CRSE_NUMB,SHACRSE_CRN,SHACRSE_TITLE,SHACRSE_GRDE_CODE,SHACRSE_CREDIT_HOURS,SHACRSE_RPT_IND
+000000,MATH,101,,Calculus I,T,4.00,I
+000000,ENG,101,,Composition,T,3.00,I
+202380,MATH,102,,Calculus II,B,4.00,I
+202380,MATH,210,,Discrete Mathematics,B,3.00,I
+202380,MATH,220,,Linear Algebra,C+,3.00,I
+202380,CS,101,,Introduction to Programming,C+,4.00,I
+202380,MATH,230,,Probability and Statistics,A-,3.00,I
+202410,ENG,102,,Writing and Rhetoric,B-,3.00,I
+202410,MATH,201,,Calculus III,B,4.00,I
+202410,COMM,101,,Public Speaking,B+,3.00,I
+202410,MATH,302,,Abstract Algebra,C,3.00,I
+202480,MATH,301,,Real Analysis I,B-,3.00,I
+202480,MATH,320,,Mathematical Probability,A-,3.00,I
+202480,MATH,350,,Graph Theory,C,3.00,I
+202480,PHIL,101,,Introduction to Philosophy,C,3.00,I
+202510,MATH,310,,Differential Equations,A-,3.00,I
+202510,MATH,401,,Senior Seminar,C+,3.00,I
+202510,MUS,101,,Music Appreciation,B+,3.00,I
+202510,SOC,101,,Introduction to Sociology,A,3.00,I
+202580,ART,101,,Art Appreciation,C+,3.00,I
+202580,ANTH,101,,Cultural Anthropology,A,3.00,I
+202580,PHYS,101,,General Physics I,B,4.00,I
+202580,PSY,101,,Introduction to Psychology,B-,3.00,I
+202610,MATH,330,,Numerical Analysis,C,3.00,I
+202610,MATH,360,,Number Theory,C+,3.00,I
+202610,PHIL,210,,Ethics,A-,3.00,I
+202610,HIST,101,,World History,A-,3.00,I
+202610,HIST,110,,United States History,A,3.00,I
+202680,LANG,101,,Elementary Spanish I,IP,3.00,I
+202680,ECON,101,,Principles of Microeconomics,IP,3.00,I
+202680,POLS,101,,American Government,IP,3.00,I
+202680,THEA,101,,Introduction to Theatre,IP,3.00,I
+202680,CHEM,101,,General Chemistry I,IP,4.00,I

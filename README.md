@@ -11,9 +11,11 @@ pip install -r requirements.txt
 python seed_data.py                 # builds catalog, majors, offerings, and demo accounts in ./data
 # macOS/Linux: export OPENAI_API_KEY=...
 # Windows PowerShell: $env:OPENAI_API_KEY = "..."
-# Optional: OPENAI_MODEL (default gpt-5.4-mini)
+# Optional: OPENAI_MODEL (default gpt-6-luna)
+# Optional: OPENAI_BASE_URL (default https://ai-gateway.andrew.cmu.edu)
+# Optional: PLANNER_DATASET=mock|cmu (default mock)
 python app.py                       # http://127.0.0.1:5000
-python -m unittest tests -v         # tests need no API key
+python -m unittest discover -v      # tests need no API key
 ```
 
 Demo logins (all passwords are demo values):
@@ -37,7 +39,7 @@ Advisors open `/advisor`, pick a caseload student, and approve or reject the stu
 
 ```
 login page ──► Flask session (student_id) ──► /api/plan ──► agent.py (OpenAI tool-use loop)
-                                                               │  5 tools (tools.py)
+                                                               │  6 tools (tools.py)
                                                                ▼
                                   data_access.py ─► per-student transcript CSV · SQLite accounts
                                                    catalog.json · majors.json · offerings.html
@@ -62,6 +64,17 @@ Design choices worth knowing:
 - **Plans are verified in code, not trusted.** After the agent replies, the server re-runs `validate_plan` independently for every alternative; if there are errors they go back to the model for up to 2 repairs. Alternatives that still fail are shown with their failures listed.
 - **Titles and credits shown in the UI come from the catalog**, not from the model's output.
 - **Rules live in `rules.py`** (pure functions, fully unit-tested). Limits such as 12–18 credits per term are in `config.py`.
+- **A deterministic solver is also available.** `solve_schedule` (OR-Tools CP-SAT) builds plans the same `validate_plan` checks. The agent can call it as a sixth tool. See `SOLVER_README.md`.
+
+## Datasets
+
+`PLANNER_DATASET=mock` (the default) keeps the original credit-hour catalog, majors, and offerings. `PLANNER_DATASET=cmu` loads `data/cmu/` and plans in **units**:
+
+- courses and and/or prerequisite trees from `data/cmu/cmu_courses.json`
+- B.S. Artificial Intelligence, Computer Science, Statistics and Machine Learning, and Information Systems from `data/cmu/cmu_majors.json`
+- which semesters a course runs, from `data/offerings_cmu.html` (codes like `15122` are normalized to `15-122`)
+
+Open-ended rules (SCS humanities and arts, science and engineering, "any 200-level SCS course") are unit budgets filled with `ELECTIVE` placeholders, with the original wording kept in `planner_notes`. Workload caps are environment variables; the defaults and their catalog sources are in `config.py` and `data/cmu/README.md`.
 
 ## Replacing the demo data
 
@@ -78,5 +91,5 @@ Weekdays are comma-separated abbreviations (`Mon` through `Sun`) and times use 2
 
 - Replace the username/password page with campus SSO (SAML/OIDC); add rate limiting and HTTPS.
 - Transcripts are sent to the OpenAI API during planning. Review FERPA obligations and your data-processing agreement first.
-- Real catalogs need more rules than this prototype models: corequisites, "or" prerequisites, minimum GPA, course-by-year offering patterns, transfer-equivalency, and double-counting policies.
+- Real catalogs need more rules than this prototype models: corequisites, minimum GPA, course-by-year offering patterns beyond the offerings snapshot, transfer-equivalency, and double-counting policies. The CMU dataset does model and/or prerequisite trees; the mock catalog still uses flat AND lists.
 - Keep an advisor in the loop; plans are labeled as a planning aid.

@@ -110,7 +110,7 @@ def _read_transcript_csv(path: Path) -> list[dict]:
             credits = int(credit_value) if credit_value == credit_value.to_integral_value() else float(credit_value)
             source = {"T": "AP", "P": "transfer"}.get(grade, "institution")
             transcript.append({
-                "course_code": subject + course_number,
+                "course_code": format_course_code(subject, course_number),
                 "term": term,
                 "grade": grade,
                 "credits": credits,
@@ -223,14 +223,35 @@ def review_tentative_plan(student_id: int, advisor_id: int, decision: str, reaso
     return cur.rowcount > 0
 
 
+def format_course_code(subject: str, number: str) -> str:
+    """Join Banner subject and number.
+
+    Mock codes concatenate (`CS` + `101` = `CS101`). Numeric CMU codes keep the
+    catalog hyphen (`15` + `122` = `15-122`). `offerings_cmu.html` stores the
+    same course as `15122`; join keys go through `normalize_code`.
+    """
+    if subject.isdigit() and number.isdigit():
+        return f"{subject}-{number}"
+    return subject + number
+
+
 def load_catalog() -> dict[str, dict]:
-    """{code: {code, title, credits, prereqs: [codes], description}}"""
+    """{code: {code, title, credits, prereqs, description}}.
+
+    CMU entries also carry `units` (mirrored into `credits`) and and/or prereq trees.
+    """
+    if config.uses_units():
+        from datasets import load_cmu_catalog
+        return load_cmu_catalog()
     return json.loads(config.CATALOG_PATH.read_text(encoding="utf-8"))
 
 
 def load_majors() -> dict[str, dict]:
     """{major name: {degree, total_credits, min_grade, min_grade_applies_to,
     required_courses, groups: [{name, choose, options}]}}"""
+    if config.uses_units():
+        from datasets import load_cmu_majors
+        return load_cmu_majors()
     return json.loads(config.MAJORS_PATH.read_text(encoding="utf-8"))
 
 
@@ -239,7 +260,11 @@ def load_offerings() -> dict[str, dict]:
 
     Each term has separate Days, Start, and End columns. Days are comma-separated
     weekday abbreviations; times use 24-hour HH:MM format.
+    CMU offerings are keyed by catalog codes (`15-122`), normalized from `15122`.
     """
+    if config.uses_units():
+        from datasets import load_cmu_offerings
+        return load_cmu_offerings()
     soup = BeautifulSoup(config.OFFERINGS_PATH.read_text(encoding="utf-8"), "html.parser")
     table = soup.find("table", id="offerings") or soup.find("table")
     if table is None:

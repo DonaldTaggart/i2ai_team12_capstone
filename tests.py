@@ -328,9 +328,14 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(sent["role"], "tool")
         self.assertEqual(sent["tool_call_id"], "a")
         self.assertEqual(json.loads(sent["content"])["student"]["name"], "Alex Rivera")
-        # preferences were delivered, and all five tools were offered
+        # preferences were delivered, and the planning tools were offered
         self.assertIn("no summers", client.calls[0]["messages"][1]["content"])
-        self.assertEqual(len(client.calls[0]["tools"]), 5)
+        tool_names = [item["function"]["name"] for item in client.calls[0]["tools"]]
+        self.assertEqual(tool_names[:5], [
+            "get_student_transcript", "get_major_requirements", "get_course_offerings",
+            "get_course_details", "validate_plan",
+        ])
+        self.assertIn("solve_schedule", tool_names)
         self.assertEqual(client.calls[0]["tools"][0]["type"], "function")
         self.assertEqual(client.calls[0]["messages"][0]["role"], "system")
         self.assertIn("exactly 2", client.calls[0]["messages"][1]["content"])

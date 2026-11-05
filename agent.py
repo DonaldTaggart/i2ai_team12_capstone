@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 
 import openai
@@ -31,7 +32,8 @@ Work in this order:
    - Aim for about 15 credits per Fall/Spring term; never exceed the limits the validator reports. Use Summer terms only if the student asks or it is the only way to avoid delaying graduation.
    - Start long prerequisite chains early, put capstone courses last, and schedule courses that are offered in only one semester so they do not delay graduation. Balance the difficulty of each term.
    - Never schedule a course the student has completed or is taking now. Do schedule retakes listed in retake_needed.
-   - Fill leftover credits with {"code": "ELECTIVE", "credits": 3} placeholders. Do not invent courses.
+   - Fill leftover credits or units with {"code": "ELECTIVE", "credits": 3} placeholders (use "units" instead of "credits" on the CMU dataset). Do not invent courses.
+   - You may call solve_schedule to build the alternatives. Map preferences such as "no Friday classes", "lighter junior spring", and "graduate early" onto its parameters, then explain the returned plans. If it returns fewer alternatives than requested, say why.
 5. Call validate_plan for every alternative. Fix every error and call it again until each is valid. Consider warnings.
 6. Reply with ONLY a <plan_json> block containing JSON in exactly this shape, with exactly the requested number of alternatives:
 <plan_json>
@@ -183,12 +185,24 @@ def _plan_signature(plan: dict) -> tuple:
     )
 
 
+def make_openai_client():
+    """OpenAI client. Base URL and model come from the environment (see .env.example)."""
+    kwargs = {}
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if api_key:
+        kwargs["api_key"] = api_key
+    base_url = config.openai_base_url()
+    if base_url:
+        kwargs["base_url"] = base_url
+    return openai.OpenAI(**kwargs)
+
+
 def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule_count: int) -> dict:
     """Run the tool-use loop until a verified plan is produced. Appends to `messages`."""
     repairs = tool_calls = 0
 
     for _ in range(config.MAX_AGENT_TURNS):
-        resp = client.chat.completions.create(model=config.MODEL, max_completion_tokens=config.MAX_COMPLETION_TOKENS,
+        resp = client.chat.completions.create(model=config.model_name(), max_completion_tokens=config.MAX_COMPLETION_TOKENS,
                                               tools=TOOL_SCHEMAS, messages=messages)
         choice = resp.choices[0]
         assistant_message = choice.message
@@ -254,7 +268,7 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
 
 def start_conversation(student_id: int, major: str, preferences: str = "", client=None):
     """Generate the first plan. Returns (Conversation, result)."""
-    client = client or openai.OpenAI()
+    client = client or make_openai_client()
     ctx = ToolContext(student_id=student_id, major=major)
     schedule_count, schedule_notice = resolve_schedule_count(preferences)
     messages = [
@@ -272,7 +286,7 @@ def revise_plan(conversation: Conversation, feedback: str, client=None) -> dict:
     """Apply student feedback to the conversation and return the revised result.
 
     On failure the conversation is restored so the student can retry."""
-    client = client or openai.OpenAI()
+    client = client or make_openai_client()
     ctx = ToolContext(student_id=conversation.student_id, major=conversation.major)
     saved = list(conversation.messages)
     conversation.messages.append({"role": "user", "content": FEEDBACK_TEMPLATE.format(feedback=feedback.strip()[:1000])})

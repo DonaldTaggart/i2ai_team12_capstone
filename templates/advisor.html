@@ -87,6 +87,8 @@
     const listHint = document.getElementById('list-hint');
     const reviewEl = document.getElementById('review');
     const planEl = document.getElementById('plan');
+    const UNIT_NAME = {{ unit_name|tojson }};
+    const UNIT_SHORT = UNIT_NAME === "units" ? "units" : "cr";
     const statusEl = document.getElementById('review-status');
     const actionsEl = document.getElementById('review-actions');
     const rejectBox = document.getElementById('reject-box');
@@ -107,12 +109,12 @@
       const grid = el('div', '', 'terms');
       plan.terms.forEach(t => {
         const card = el('div', '', 'term');
-        const h = el('h3'); h.append(el('span', t.term), el('span', t.credits + ' cr'));
+        const h = el('h3'); h.append(el('span', t.term), el('span', t.credits + ' ' + UNIT_SHORT));
         card.appendChild(h);
         const ul = el('ul');
         t.courses.forEach(c => {
           const li = el('li');
-          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', c.credits + ' cr', 'cr'));
+          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', (c.units || c.credits) + ' ' + UNIT_SHORT, 'cr'));
           if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title || ''));
           if (c.note) li.appendChild(el('span', c.note, 'note'));
           ul.appendChild(li);

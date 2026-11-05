@@ -1,4 +1,4 @@
-"""The agent's five tools.
+"""The agent's tools.
 
   1. get_student_transcript    the logged-in student's courses, grades, and credits
   2. get_major_requirements    requirements for the major chosen in the UI, with progress
@@ -16,6 +16,7 @@ from dataclasses import dataclass
 import config
 import data_access as da
 import rules
+from solver_tool import SOLVE_SCHEDULE_SCHEMA, solve_schedule_tool
 
 
 @dataclass
@@ -124,6 +125,7 @@ TOOL_SCHEMAS = [
             },
         },
     },
+    SOLVE_SCHEDULE_SCHEMA,
 ]
 
 
@@ -142,7 +144,10 @@ def _states(major, transcript):
 
 def _course_brief(catalog, code):
     c = catalog.get(code, {})
-    return {"code": code, "title": c.get("title", ""), "credits": c.get("credits")}
+    brief = {"code": code, "title": c.get("title", ""), "credits": c.get("credits")}
+    if c.get("units") is not None:
+        brief["units"] = c["units"]
+    return brief
 
 
 def _clean_codes(args) -> list[str]:
@@ -196,6 +201,10 @@ def get_major_requirements(ctx: ToolContext, args: dict) -> dict:
         "major": ctx.major,
         "degree": major["degree"],
         "total_credits_required": major["total_credits"],
+        "total_units_required": major.get("total_units"),
+        "unit_name": config.workload()["name"],
+        "open_unit_budgets": major.get("unit_budgets") or [],
+        "planner_notes": major.get("planner_notes") or [],
         "minimum_grade": major.get("min_grade", "C"),
         "minimum_grade_applies_to": major.get("min_grade_applies_to", []),
         "required_courses": [_course_brief(catalog, c) for c in major["required_courses"]],
@@ -248,12 +257,17 @@ def validate_plan(ctx: ToolContext, args: dict) -> dict:
     return validate_for_context(ctx, args.get("terms"))
 
 
+def solve_schedule(ctx: ToolContext, args: dict) -> dict:
+    return solve_schedule_tool(ctx, args)
+
+
 _DISPATCH = {
     "get_student_transcript": get_student_transcript,
     "get_major_requirements": get_major_requirements,
     "get_course_offerings": get_course_offerings,
     "get_course_details": get_course_details,
     "validate_plan": validate_plan,
+    "solve_schedule": solve_schedule,
 }
 
 

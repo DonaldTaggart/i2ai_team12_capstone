@@ -86,7 +86,7 @@
         <summary>Your transcript on file ({{ transcript|length }} entries)</summary>
         {% if transcript %}
         <table style="margin-top:.75rem">
-          <thead><tr><th>Course</th><th>Title</th><th>Term</th><th>Grade</th><th class="num">Credits</th></tr></thead>
+          <thead><tr><th>Course</th><th>Title</th><th>Term</th><th>Grade</th><th class="num">{{ 'Units' if unit_name == 'units' else 'Credits' }}</th></tr></thead>
           <tbody>
           {% for r in transcript %}
             <tr><td>{{ r.course_code }}</td><td>{{ r.title }}</td><td>{{ r.term }}</td><td>{{ r.grade }}</td><td class="num">{{ r.credits }}</td></tr>
@@ -148,6 +148,8 @@
   </main>
 
   <script>
+    const UNIT_NAME = {{ unit_name|tojson }};
+    const UNIT_SHORT = UNIT_NAME === "units" ? "units" : "cr";
     const form = document.getElementById('plan-form');
     const go = document.getElementById('go');
     const statusEl = document.getElementById('status');
@@ -171,8 +173,8 @@
       const wrap = el('div', '', 'badge ' + (validation.valid ? 'ok' : 'bad'));
       const s = validation.summary || {};
       if (validation.valid) {
-        wrap.textContent = '✓ Passed automated checks: prerequisites, offerings, meeting times, credit limits, and degree requirements. ' +
-          (s.credits_after_plan ? s.credits_after_plan + ' total credits' : '') +
+        wrap.textContent = '✓ Passed automated checks: prerequisites, offerings, meeting times, workload limits, and degree requirements. ' +
+          (s.credits_after_plan ? s.credits_after_plan + ' total ' + UNIT_NAME : '') +
           (s.projected_graduation_term ? ' · graduating ' + s.projected_graduation_term : '') + '.';
       } else {
         wrap.appendChild(el('strong', 'This plan did not pass every check:'));
@@ -189,12 +191,12 @@
       const grid = el('div', '', 'terms');
       plan.terms.forEach(t => {
         const card = el('div', '', 'term');
-        const h = el('h3'); h.append(el('span', t.term), el('span', t.credits + ' cr'));
+        const h = el('h3'); h.append(el('span', t.term), el('span', t.credits + ' ' + UNIT_SHORT));
         card.appendChild(h);
         const ul = el('ul');
         t.courses.forEach(c => {
           const li = el('li');
-          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', c.credits + ' cr', 'cr'));
+          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', (c.units || c.credits) + ' ' + UNIT_SHORT, 'cr'));
           if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title));
           if (c.note) li.appendChild(el('span', c.note, 'note'));
           ul.appendChild(li);

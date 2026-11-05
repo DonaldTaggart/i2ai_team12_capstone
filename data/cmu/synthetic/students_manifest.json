@@ -1,0 +1,86 @@
+{
+  "synthetic": true,
+  "note": "Fictional students for solver tests. Not real people.",
+  "students": [
+    {
+      "id": "syn_cmu_cs_fresh",
+      "name": "Riley Quinn",
+      "major": "Computer Science",
+      "scenario": "freshman",
+      "entry_term": "Fall 2027",
+      "n_rows": 0,
+      "path": "data/cmu/synthetic/banner_syn_cmu_cs_fresh.csv",
+      "synthetic": true
+    },
+    {
+      "id": "syn_cmu_cs_soph",
+      "name": "Avery Shah",
+      "major": "Computer Science",
+      "scenario": "sophomore_on_track",
+      "entry_term": "Fall 2025",
+      "n_rows": 13,
+      "path": "data/cmu/synthetic/banner_syn_cmu_cs_soph.csv",
+      "synthetic": true
+    },
+    {
+      "id": "syn_cmu_cs_retake",
+      "name": "Jordan Blake",
+      "major": "Computer Science",
+      "scenario": "retake_15-122",
+      "entry_term": "Fall 2025",
+      "n_rows": 11,
+      "path": "data/cmu/synthetic/banner_syn_cmu_cs_retake.csv",
+      "synthetic": true
+    },
+    {
+      "id": "syn_cmu_cs_behind",
+      "name": "Morgan Ellis",
+      "major": "Computer Science",
+      "scenario": "behind_pace",
+      "entry_term": "Fall 2025",
+      "n_rows": 3,
+      "path": "data/cmu/synthetic/banner_syn_cmu_cs_behind.csv",
+      "synthetic": true
+    },
+    {
+      "id": "syn_cmu_ai_fresh",
+      "name": "Parker Diaz",
+      "major": "Artificial Intelligence",
+      "scenario": "freshman_ap_calculus",
+      "entry_term": "Fall 2027",
+      "n_rows": 1,
+      "path": "data/cmu/synthetic/banner_syn_cmu_ai_fresh.csv",
+      "synthetic": true
+    },
+    {
+      "id": "syn_cmu_ai_soph",
+      "name": "Quinn Harper",
+      "major": "Artificial Intelligence",
+      "scenario": "sophomore_on_track",
+      "entry_term": "Fall 2025",
+      "n_rows": 13,
+      "path": "data/cmu/synthetic/banner_syn_cmu_ai_soph.csv",
+      "synthetic": true
+    },
+    {
+      "id": "syn_cmu_ai_retake",
+      "name": "Reese Patel",
+      "major": "Artificial Intelligence",
+      "scenario": "retake_15-122",
+      "entry_term": "Fall 2025",
+      "n_rows": 10,
+      "path": "data/cmu/synthetic/banner_syn_cmu_ai_retake.csv",
+      "synthetic": true
+    },
+    {
+      "id": "syn_cmu_ai_behind",
+      "name": "Skyler Brooks",
+      "major": "Artificial Intelligence",
+      "scenario": "behind_pace",
+      "entry_term": "Fall 2025",
+      "n_rows": 3,
+      "path": "data/cmu/synthetic/banner_syn_cmu_ai_behind.csv",
+      "synthetic": true
+    }
+  ]
+}

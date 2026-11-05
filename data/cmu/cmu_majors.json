@@ -1,0 +1,1517 @@
+{
+  "Artificial Intelligence": {
+    "degree": "B.S.",
+    "school": "SCS",
+    "source_url": "https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/artificialintelligence/artificial-intelligence-bs/",
+    "total_credits": 360,
+    "total_units": 360,
+    "min_grade": "C",
+    "min_grade_applies_to": [
+      "21-120",
+      "21-122",
+      "21-241",
+      "36-401",
+      "15-122",
+      "15-150",
+      "15-210",
+      "15-213",
+      "15-251",
+      "07-280",
+      "07-380",
+      "07-128",
+      "99-101"
+    ],
+    "required_courses": [
+      "21-120",
+      "21-122",
+      "21-241",
+      "36-401",
+      "15-122",
+      "15-150",
+      "15-210",
+      "15-213",
+      "15-251",
+      "07-280",
+      "07-380",
+      "07-128",
+      "99-101"
+    ],
+    "required_courses_detail": [
+      {
+        "code": "21-120",
+        "title": "Differential and Integral Calculus",
+        "units": 10,
+        "section": "Math and Statistics"
+      },
+      {
+        "code": "21-122",
+        "title": "Integration and Approximation",
+        "units": 10,
+        "section": "Math and Statistics"
+      },
+      {
+        "code": "21-241",
+        "title": "Matrices and Linear Transformations",
+        "units": 11,
+        "section": "Math and Statistics"
+      },
+      {
+        "code": "36-401",
+        "title": "Modern Regression",
+        "units": 9,
+        "section": "Math and Statistics"
+      },
+      {
+        "code": "15-122",
+        "title": "Principles of Imperative Computation (students without credit or a waiver for 15-112 , Fundamentals of Programming and Computer Science, must take 15-112 before 15-122 )",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-150",
+        "title": "Principles of Functional Programming",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-210",
+        "title": "Parallel and Sequential Data Structures and Algorithms",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-213",
+        "title": "Introduction to Computer Systems",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-251",
+        "title": "Great Ideas in Theoretical Computer Science",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "07-280",
+        "title": "Artificial Intelligence and Machine Learning I",
+        "units": 12,
+        "section": "Artificial Intelligence"
+      },
+      {
+        "code": "07-380",
+        "title": "Artificial Intelligence and Machine Learning II",
+        "units": 12,
+        "section": "Artificial Intelligence"
+      },
+      {
+        "code": "07-128",
+        "title": "First Year Seminar",
+        "units": 3,
+        "section": "SCS First year seminar"
+      },
+      {
+        "code": "99-101",
+        "title": "Core@CMU",
+        "units": 3,
+        "section": "CoRE@CMU"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Choose one (title substitutes for 15-151)",
+        "choose": 1,
+        "options": [
+          "15-151",
+          "21-127"
+        ],
+        "section": "Math and Statistics"
+      },
+      {
+        "name": "Choose one (title substitutes for 21-259)",
+        "choose": 1,
+        "options": [
+          "21-259",
+          "21-266",
+          "21-268",
+          "21-269"
+        ],
+        "section": "Math and Statistics"
+      },
+      {
+        "name": "Probability and Statistics (one of the following options):",
+        "choose": 1,
+        "options": [
+          "36-218",
+          "15-259",
+          "21-325",
+          "21-425",
+          "36-225",
+          "36-235"
+        ],
+        "section": "Math and Statistics",
+        "bundle_options": [
+          {
+            "and": [
+              "21-325",
+              "36-226"
+            ]
+          },
+          {
+            "and": [
+              "21-425",
+              "36-226"
+            ]
+          },
+          {
+            "and": [
+              "36-225",
+              "36-226"
+            ]
+          },
+          {
+            "and": [
+              "36-235",
+              "36-236"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "plus one of the following AI core courses:",
+        "choose": 1,
+        "options": [
+          "11-411",
+          "16-385"
+        ],
+        "section": "Artificial Intelligence"
+      },
+      {
+        "name": "One Decision Making and Robotics course (min. 9 units): Units",
+        "choose": 1,
+        "options": [
+          "15-386",
+          "15-482",
+          "15-494",
+          "16-280",
+          "16-350",
+          "16-362",
+          "16-384"
+        ],
+        "section": "Artificial Intelligence"
+      },
+      {
+        "name": "One Machine Learning course from the following (min. 9 units):",
+        "choose": 1,
+        "options": [
+          "10-403",
+          "10-405",
+          "10-414",
+          "10-417",
+          "10-418",
+          "10-422",
+          "10-423",
+          "10-424",
+          "10-425",
+          "11-441",
+          "11-485",
+          "36-402"
+        ],
+        "section": "Artificial Intelligence"
+      },
+      {
+        "name": "One Perception and Language course from the following (min. 9 units):",
+        "choose": 1,
+        "options": [
+          "11-442",
+          "11-492",
+          "15-387",
+          "15-463"
+        ],
+        "section": "Artificial Intelligence"
+      },
+      {
+        "name": "One Human-AI Interaction course from the following (min. 12 units):",
+        "choose": 1,
+        "options": [
+          "05-317",
+          "05-318",
+          "05-391",
+          "16-467"
+        ],
+        "section": "Artificial Intelligence"
+      },
+      {
+        "name": "Two general computer science electives: Units",
+        "choose": 2,
+        "options": [],
+        "section": "School of Computer Science Electives",
+        "open_ended": true,
+        "uncertain": true,
+        "rule_text": "These electives can be from any SCS department (Computational Biology [02-], Human-Computer Interaction [05-], Interdisciplinary [07-], Machine Learning [10-], Language Technologies [11-], Computer Science [15-], Robotics [16-], or Software & Societal Systems [17-]). They must be 200-level or above and at least 9 units each, with the following exceptions: 18 Students who take two of the major-intro mini-courses ( 02-180 , 05-180 , 07-180 , or 16-180 ) during their first year may combine these two mini-courses together to count as one SCS elective; The following courses do NOT count as SCS electives: 02-201 , 02-223 , 02-250 , 02-261 , 05-200 , 07-402 , 11-423 , 15-351 , 16-211 , 16-223 , 16-224 , 16-397 , 16-480 , 17-200 , 17-333 , 17-562 ; Some IDEATE courses and some SCS undergraduate an"
+      },
+      {
+        "name": "One of the following courses: Units",
+        "choose": 1,
+        "options": [
+          "16-161",
+          "16-735",
+          "17-200",
+          "80-249"
+        ],
+        "section": "Ethics Course"
+      },
+      {
+        "name": "Humanities and Arts",
+        "choose": 1,
+        "options": [
+          "85-110",
+          "85-213",
+          "85-408",
+          "85-421",
+          "85-413"
+        ],
+        "section": "Humanities and Arts"
+      }
+    ],
+    "notes": [
+      "[Math and Statistics] choice cue: Probability and Statistics (one of the following options):",
+      "[Math and Statistics] plus Modern Regression:",
+      "[Artificial Intelligence] choice cue: plus one of the following AI core courses:",
+      "[Artificial Intelligence] others as designated by the AI Undergraduate Program",
+      "[School of Computer Science Electives] Two general computer science electives: Units: These electives can be from any SCS department (Computational Biology [02-], Human-Computer Interaction [05-], Interdisciplinary [07-], Machine Learning [10-], Language Technologies [11-], Computer Science [15-], Robotics [16-], or Software & Societal Systems [17-]). They must be 200-level or above and at least 9 units each, with the following exceptions: 18 Students who take two of the major-intro mini-courses ( 02-180 , 05-180 , 07-180 , or 16-180 ) during their first year may combine these two mini-courses together to count as one SCS elective; The following courses do NOT count as SCS electives: 02-201 , 02-223 , 02-250 , 02-261 , 05-200 , 07-402 , 11-423 , 15-351 , 16-211 , 16-223 , 16-224 , 16-397 , 16-480 , 17-200 , 17-333 , 17-562 ; Some IDEATE courses and some SCS undergraduate and graduate courses might not be allowed based on course content. Always consult with an AI undergraduate advisor before registration to determine eligibility for this requirement.",
+      "Science/Engineering: minimum 36 units from MCS and/or CIT (see SCS General Education); not expanded to a finite course list",
+      "Humanities/Arts: minimum 63 units from Dietrich and/or CFA (see SCS General Education); finite lists only where the major page spells them out"
+    ],
+    "course_units": {
+      "15-151": 12,
+      "21-120": 10,
+      "21-122": 10,
+      "21-241": 11,
+      "21-259": 10,
+      "36-218": 9,
+      "15-259": 12,
+      "21-325": 18,
+      "36-226": 18,
+      "21-425": 18,
+      "36-225": 18,
+      "36-235": 18,
+      "36-236": 18,
+      "36-401": 9,
+      "15-122": 12,
+      "15-150": 12,
+      "15-210": 12,
+      "15-213": 12,
+      "15-251": 12,
+      "07-280": 12,
+      "07-380": 12,
+      "11-411": 12,
+      "16-385": 12,
+      "15-386": 9,
+      "15-482": 12,
+      "15-494": 12,
+      "16-280": 12,
+      "16-350": 12,
+      "16-362": 12,
+      "16-384": 12,
+      "10-403": 12,
+      "10-405": 12,
+      "10-414": 12,
+      "10-417": 12,
+      "10-418": 12,
+      "10-422": 12,
+      "10-423": 12,
+      "10-424": 12,
+      "10-425": 12,
+      "11-441": 9,
+      "11-485": 12,
+      "36-402": 9,
+      "11-442": 9,
+      "11-492": 12,
+      "15-387": 9,
+      "15-463": 12,
+      "05-317": 12,
+      "05-318": 12,
+      "05-391": 12,
+      "16-467": 12,
+      "16-161": 12,
+      "16-735": 12,
+      "17-200": 9,
+      "80-249": 9,
+      "85-110": 9,
+      "85-213": 9,
+      "85-408": 9,
+      "85-421": 9,
+      "85-413": 9,
+      "07-128": 3,
+      "99-101": 3
+    },
+    "course_titles": {
+      "15-151": "Mathematical Foundations for Computer Science (if not offered, substitute 21-127 )",
+      "21-120": "Differential and Integral Calculus",
+      "21-122": "Integration and Approximation",
+      "21-241": "Matrices and Linear Transformations",
+      "21-259": "Calculus in Three Dimensions or 21-266 , or 21-268 , or 21-269",
+      "36-218": "Probability Theory for Computer Scientists",
+      "15-259": "Probability and Computing",
+      "21-325": "Probability and Introduction to Statistical Inference",
+      "36-226": "Introduction to Probability Theory and Introduction to Statistical Inference",
+      "21-425": "Probability and Martingales and Introduction to Statistical Inference",
+      "36-225": "Introduction to Probability Theory and Introduction to Statistical Inference",
+      "36-235": "Probability and Statistical Inference I and Probability and Statistical Inference II",
+      "36-236": "Probability and Statistical Inference I and Probability and Statistical Inference II",
+      "36-401": "Modern Regression",
+      "15-122": "Principles of Imperative Computation (students without credit or a waiver for 15-112 , Fundamentals of Programming and Computer Science, must take 15-112 before 15-122 )",
+      "15-150": "Principles of Functional Programming",
+      "15-210": "Parallel and Sequential Data Structures and Algorithms",
+      "15-213": "Introduction to Computer Systems",
+      "15-251": "Great Ideas in Theoretical Computer Science",
+      "07-280": "Artificial Intelligence and Machine Learning I",
+      "07-380": "Artificial Intelligence and Machine Learning II",
+      "11-411": "Natural Language Processing",
+      "16-385": "Computer Vision",
+      "15-386": "Neural Computation",
+      "15-482": "Autonomous Agents",
+      "15-494": "Cognitive Robotics: The Future of Robot Toys",
+      "16-280": "Intelligent Robot Systems",
+      "16-350": "Planning Techniques for Robotics",
+      "16-362": "Mobile Robot Algorithms Laboratory",
+      "16-384": "Robot Kinematics and Dynamics",
+      "10-403": "Deep Reinforcement Learning & Control",
+      "10-405": "Machine Learning with Large Datasets (Undergraduate)",
+      "10-414": "Deep Learning Systems: Algorithms and Implementation",
+      "10-417": "Intermediate Deep Learning",
+      "10-418": "Machine Learning for Structured Data",
+      "10-422": "Foundations of Learning, Game Theory, and Their Connections",
+      "10-423": "Generative AI",
+      "10-424": "Bayesian Methods in Machine Learning",
+      "10-425": "Introduction to Convex Optimization",
+      "11-441": "Machine Learning with Graphs",
+      "11-485": "Introduction to Deep Learning",
+      "36-402": "Advanced Methods for Data Analysis",
+      "11-442": "Search Engines",
+      "11-492": "Speech Technology for Conversational AI",
+      "15-387": "Computational Perception",
+      "15-463": "Computational Photography",
+      "05-317": "Design of Artificial Intelligence Products",
+      "05-318": "Human AI Interaction",
+      "05-391": "Designing Human Centered Software",
+      "16-467": "Introduction to Human Robot Interaction",
+      "16-161": "Artificial Intelligence and Humanity",
+      "16-735": "Ethics and Robotics",
+      "17-200": "Ethics and Policy Issues in Computing",
+      "80-249": "AI, Society, and Humanity",
+      "85-110": "Cognitive Psychology",
+      "85-213": "Human Information Processing and Artificial Intelligence",
+      "85-408": "Visual Cognition",
+      "85-421": "Language and Thought",
+      "85-413": "Perception",
+      "07-128": "First Year Seminar",
+      "99-101": "Core@CMU"
+    },
+    "uncertain": [
+      "min_grade='C' / min_grade_applies_to=required is a heuristic from common SCS prereq rules"
+    ],
+    "stats": {
+      "n_required": 13,
+      "n_groups": 11,
+      "n_group_options": 50,
+      "n_notes": 7,
+      "n_open_ended_groups": 1,
+      "structural_capture_pct_approx": 86.3,
+      "offerings": {
+        "n_codes": 63,
+        "n_matched": 56,
+        "n_missing": 7,
+        "match_pct": 88.9,
+        "missing_sample": [
+          "10-418",
+          "10-424",
+          "10-425",
+          "11-441",
+          "16-735",
+          "85-408",
+          "85-421"
+        ]
+      }
+    }
+  },
+  "Computer Science": {
+    "degree": "B.S.",
+    "school": "SCS",
+    "source_url": "https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/undergraduatecomputerscience/computer-science-bs/",
+    "total_credits": 360,
+    "total_units": 360,
+    "min_grade": "C",
+    "min_grade_applies_to": [
+      "07-128",
+      "15-122",
+      "15-150",
+      "15-210",
+      "15-213",
+      "15-251",
+      "15-451",
+      "21-120",
+      "21-122"
+    ],
+    "required_courses": [
+      "07-128",
+      "15-122",
+      "15-150",
+      "15-210",
+      "15-213",
+      "15-251",
+      "15-451",
+      "21-120",
+      "21-122"
+    ],
+    "required_courses_detail": [
+      {
+        "code": "07-128",
+        "title": "First Year Seminar",
+        "units": 3,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-122",
+        "title": "Principles of Imperative Computation (students without credit or a waiver for 15-112 , Fundamentals of Programming and Computer Science, must take 15-112 before 15-122 )",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-150",
+        "title": "Principles of Functional Programming",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-210",
+        "title": "Parallel and Sequential Data Structures and Algorithms",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-213",
+        "title": "Introduction to Computer Systems",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-251",
+        "title": "Great Ideas in Theoretical Computer Science",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "15-451",
+        "title": "Algorithm Design and Analysis",
+        "units": 12,
+        "section": "Computer Science"
+      },
+      {
+        "code": "21-120",
+        "title": "Differential and Integral Calculus",
+        "units": 10,
+        "section": "Mathematics"
+      },
+      {
+        "code": "21-122",
+        "title": "Integration and Approximation",
+        "units": 10,
+        "section": "Mathematics"
+      }
+    ],
+    "groups": [
+      {
+        "name": "One Artificial Intelligence elective (min. 9 units).  Students will be able to tackle complex, real-world problems using techniques from Artificial Intelligence",
+        "choose": 1,
+        "options": [
+          "07-280",
+          "10-301",
+          "11-411",
+          "11-485",
+          "15-382",
+          "15-386",
+          "16-280",
+          "16-384",
+          "16-385"
+        ],
+        "section": "Computer Science"
+      },
+      {
+        "name": "One Domains elective (min. 9 units).  Students will gain expertise in fundamental principles from a larger domain of computer science not already represented by",
+        "choose": 1,
+        "options": [
+          "02-251",
+          "02-180",
+          "05-391",
+          "05-180",
+          "11-324",
+          "15-322",
+          "15-330",
+          "15-362",
+          "15-455",
+          "17-313"
+        ],
+        "section": "Computer Science"
+      },
+      {
+        "name": "One Logics/Languages elective (min. 9 units).  Students will master techniques for rigorous, formal reasoning about programs or systems, rooted in their logical",
+        "choose": 1,
+        "options": [
+          "15-311",
+          "15-312",
+          "15-316",
+          "15-317",
+          "15-414",
+          "17-355",
+          "17-363",
+          "80-413"
+        ],
+        "section": "Computer Science"
+      },
+      {
+        "name": "One Software Systems elective (min. 12 units).  Students will: \t1. be able to describe how the properties of modern hardware (e.g., processor architecture, netw",
+        "choose": 1,
+        "options": [
+          "15-410",
+          "15-411",
+          "15-418",
+          "15-440",
+          "15-441",
+          "15-445"
+        ],
+        "section": "Computer Science"
+      },
+      {
+        "name": "Two School of Computer Science electives: Units",
+        "choose": 2,
+        "options": [],
+        "section": "Computer Science",
+        "open_ended": true,
+        "uncertain": true,
+        "rule_text": "These electives can be from any SCS department (Computer Science [15-], Computational Biology [02-], Human-Computer Interaction [05-], SCS Interdisciplinary [07-], Machine Learning [10-], Language Technologies [11-], Robotics [16-], or Software & Societal Systems [17-]). They must be 200-level or above and at least 9 units each, with the following exceptions: 18 ADDITIONS: 1) students who take two of the major-intro mini-courses ( 02-180 , 05-180 , 07-180 , or 16-180 ) during their first year may combine these two mini-courses together to count as one SCS elective; 2) 15-195 and 15-295 can be combined to count as one SCS elective. DELETIONS: 1)  the following courses do NOT count as SCS electives: 02-201 , 02-223 , 02-250 , 02-261 , 05-200 , 07-300 , 07-402 , 10-202 , 11-423 , 15-351 , 16-"
+      },
+      {
+        "name": "Choose one (title substitutes for 15-151)",
+        "choose": 1,
+        "options": [
+          "15-151",
+          "21-127",
+          "21-128"
+        ],
+        "section": "Mathematics"
+      },
+      {
+        "name": "Choose one (substitutes for 21-241)",
+        "choose": 1,
+        "options": [
+          "21-241",
+          "21-242",
+          "21-259",
+          "21-266",
+          "21-268",
+          "21-269"
+        ],
+        "section": "Mathematics"
+      },
+      {
+        "name": "Plus one of the following Probability choices:",
+        "choose": 1,
+        "options": [
+          "15-259",
+          "21-325",
+          "21-425",
+          "36-218",
+          "36-225"
+        ],
+        "section": "Mathematics",
+        "bundle_options": [
+          {
+            "and": [
+              "36-225",
+              "36-226"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "One Technical Communications course: Units",
+        "choose": 1,
+        "options": [
+          "07-300",
+          "17-200",
+          "76-270"
+        ],
+        "section": "Technical Communication"
+      },
+      {
+        "name": "Computing @ Carnegie Mellon (1 course)",
+        "choose": 1,
+        "options": [
+          "99-101"
+        ],
+        "section": "Computing @ Carnegie Mellon (1 course)"
+      }
+    ],
+    "notes": [
+      "[Computer Science] Two School of Computer Science electives: Units: These electives can be from any SCS department (Computer Science [15-], Computational Biology [02-], Human-Computer Interaction [05-], SCS Interdisciplinary [07-], Machine Learning [10-], Language Technologies [11-], Robotics [16-], or Software & Societal Systems [17-]). They must be 200-level or above and at least 9 units each, with the following exceptions: 18 ADDITIONS: 1) students who take two of the major-intro mini-courses ( 02-180 , 05-180 , 07-180 , or 16-180 ) during their first year may combine these two mini-courses together to count as one SCS elective; 2) 15-195 and 15-295 can be combined to count as one SCS elective. DELETIONS: 1)  the following courses do NOT count as SCS electives: 02-201 , 02-223 , 02-250 , 02-261 , 05-200 , 07-300 , 07-402 , 10-202 , 11-423 , 15-351 , 16-211 , 16-223 , 16-224 , 16-375 , 16-376 , 16-377 , 16-397 , 16-480 , 16-730 , 17-200 , 17-333 , 17-416 , 17-562 ; 2) some IDeATe courses and some SCS undergraduate and graduate courses might not be allowed based on course content. Always consult with a CS undergraduate advisor before registration to determine eligibility for this requirement.",
+      "[Mathematics] All of the following Mathematics courses:",
+      "[Mathematics] OR-alternates for 21-259: ['21-266']",
+      "[Mathematics] OR-alternates for 21-266: ['21-268']",
+      "[Mathematics] OR-alternates for 21-268: ['21-269']",
+      "[Mathematics] choice cue: Plus one of the following Probability choices:",
+      "Science/Engineering: minimum 36 units from MCS and/or CIT (see SCS General Education); not expanded to a finite course list",
+      "Humanities/Arts: minimum 63 units from Dietrich and/or CFA (see SCS General Education); finite lists only where the major page spells them out"
+    ],
+    "course_units": {
+      "07-128": 3,
+      "15-122": 12,
+      "15-150": 12,
+      "15-210": 12,
+      "15-213": 12,
+      "15-251": 12,
+      "15-451": 12,
+      "07-280": 12,
+      "10-301": 12,
+      "11-411": 12,
+      "11-485": 12,
+      "15-382": 9,
+      "15-386": 9,
+      "16-280": 12,
+      "16-384": 12,
+      "16-385": 12,
+      "02-251": 12,
+      "05-391": 12,
+      "11-324": 12,
+      "15-322": 9,
+      "15-330": 12,
+      "15-362": 12,
+      "15-455": 9,
+      "17-313": 12,
+      "15-311": 9,
+      "15-312": 12,
+      "15-316": 9,
+      "15-317": 9,
+      "15-414": 9,
+      "17-355": 12,
+      "17-363": 12,
+      "80-413": 9,
+      "15-410": 15,
+      "15-411": 15,
+      "15-418": 12,
+      "15-440": 12,
+      "15-441": 12,
+      "15-445": 12,
+      "15-151": 12,
+      "21-120": 10,
+      "21-122": 10,
+      "21-241": 11,
+      "21-259": 10,
+      "15-259": 12,
+      "21-325": 9,
+      "21-425": 9,
+      "36-218": 9,
+      "36-225": 18,
+      "36-226": 18,
+      "07-300": 9,
+      "17-200": 9,
+      "76-270": 9,
+      "99-101": 3
+    },
+    "course_titles": {
+      "07-128": "First Year Seminar",
+      "15-122": "Principles of Imperative Computation (students without credit or a waiver for 15-112 , Fundamentals of Programming and Computer Science, must take 15-112 before 15-122 )",
+      "15-150": "Principles of Functional Programming",
+      "15-210": "Parallel and Sequential Data Structures and Algorithms",
+      "15-213": "Introduction to Computer Systems",
+      "15-251": "Great Ideas in Theoretical Computer Science",
+      "15-451": "Algorithm Design and Analysis",
+      "07-280": "Artificial Intelligence and Machine Learning I",
+      "10-301": "Introduction to Machine Learning",
+      "11-411": "Natural Language Processing",
+      "11-485": "Introduction to Deep Learning",
+      "15-382": "Collective Intelligence (Note: 15-382 is ONLY offered at Carnegie Mellon in Qatar.)",
+      "15-386": "Neural Computation",
+      "16-280": "Intelligent Robot Systems",
+      "16-384": "Robot Kinematics and Dynamics",
+      "16-385": "Computer Vision",
+      "02-251": "Great Ideas in Computational Biology or 02-180 & 02-181",
+      "05-391": "Designing Human Centered Software or 05-180 & 05-431",
+      "11-324": "Human Language for Artificial Intelligence",
+      "15-322": "Introduction to Computer Music",
+      "15-330": "Introduction to Computer Security",
+      "15-362": "Computer Graphics",
+      "15-455": "Undergraduate Complexity Theory",
+      "17-313": "Foundations of Software Engineering",
+      "15-311": "Logic and Mechanized Reasoning",
+      "15-312": "Foundations of Programming Languages",
+      "15-316": "Software Foundations of Security and Privacy",
+      "15-317": "Constructive Logic",
+      "15-414": "Bug Catching: Automated Program Verification",
+      "17-355": "Program Analysis",
+      "17-363": "Programming Language Pragmatics",
+      "80-413": "Category Theory",
+      "15-410": "Operating System Design and Implementation",
+      "15-411": "Compiler Design",
+      "15-418": "Parallel Computer Architecture and Programming",
+      "15-440": "Distributed Systems",
+      "15-441": "Networking and the Internet",
+      "15-445": "Database Systems",
+      "15-151": "Mathematical Foundations for Computer Science (if not offered, substitute 21-127 or 21-128 )",
+      "21-120": "Differential and Integral Calculus",
+      "21-122": "Integration and Approximation",
+      "21-241": "Matrices and Linear Transformations",
+      "21-259": "Calculus in Three Dimensions",
+      "15-259": "Probability and Computing",
+      "21-325": "Probability",
+      "21-425": "Probability and Martingales",
+      "36-218": "Probability Theory for Computer Scientists",
+      "36-225": "Introduction to Probability Theory and Introduction to Statistical Inference (must take both courses in this sequence to satisfy requirement)",
+      "36-226": "Introduction to Probability Theory and Introduction to Statistical Inference (must take both courses in this sequence to satisfy requirement)",
+      "07-300": "Research and Innovation in Computer Science",
+      "17-200": "Ethics and Policy Issues in Computing",
+      "76-270": "Writing for the Professions",
+      "99-101": "Core@CMU"
+    },
+    "uncertain": [
+      "min_grade='C' / min_grade_applies_to=required is a heuristic from common SCS prereq rules"
+    ],
+    "stats": {
+      "n_required": 9,
+      "n_groups": 10,
+      "n_group_options": 51,
+      "n_notes": 8,
+      "n_open_ended_groups": 1,
+      "structural_capture_pct_approx": 84.5,
+      "offerings": {
+        "n_codes": 60,
+        "n_matched": 57,
+        "n_missing": 3,
+        "match_pct": 95.0,
+        "missing_sample": [
+          "02-251",
+          "15-382",
+          "17-363"
+        ]
+      }
+    }
+  },
+  "Statistics and Machine Learning": {
+    "degree": "B.S.",
+    "school": "Dietrich / Statistics & Machine Learning",
+    "source_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/departmentofstatistics/statistics-machine-learning-bs/",
+    "total_credits": 360,
+    "total_units": 360,
+    "min_grade": "C",
+    "min_grade_applies_to": [
+      "36-235",
+      "36-236",
+      "36-350",
+      "36-401",
+      "36-402",
+      "21-127",
+      "36-200",
+      "15-122",
+      "10-301",
+      "15-351"
+    ],
+    "required_courses": [
+      "36-235",
+      "36-236",
+      "36-350",
+      "36-401",
+      "36-402",
+      "21-127",
+      "36-200",
+      "15-122",
+      "10-301",
+      "15-351"
+    ],
+    "required_courses_detail": [
+      {
+        "code": "36-235",
+        "title": "Probability and Statistical Inference I *",
+        "units": 9,
+        "section": "3. Probability Theory and Statistical Theory 18 units"
+      },
+      {
+        "code": "36-236",
+        "title": "Probability and Statistical Inference II **",
+        "units": 9,
+        "section": "3. Probability Theory and Statistical Theory 18 units"
+      },
+      {
+        "code": "36-350",
+        "title": "Statistical Computing",
+        "units": 9,
+        "section": "4. Statistical Computing 9 units"
+      },
+      {
+        "code": "36-401",
+        "title": "Modern Regression",
+        "units": 9,
+        "section": "5. Modern Regression and Advanced Methodology 18 UNITS"
+      },
+      {
+        "code": "36-402",
+        "title": "Advanced Methods for Data Analysis",
+        "units": 9,
+        "section": "5. Modern Regression and Advanced Methodology 18 UNITS"
+      },
+      {
+        "code": "21-127",
+        "title": "Concepts of Mathematics",
+        "units": 12,
+        "section": "StatML core heuristic"
+      },
+      {
+        "code": "36-200",
+        "title": "Reasoning with Data",
+        "units": 9,
+        "section": "StatML core heuristic"
+      },
+      {
+        "code": "15-122",
+        "title": "Principles of Imperative Computation",
+        "units": 12,
+        "section": "StatML core heuristic"
+      },
+      {
+        "code": "10-301",
+        "title": "Introduction to Machine Learning",
+        "units": 12,
+        "section": "StatML core heuristic"
+      },
+      {
+        "code": "15-351",
+        "title": "Algorithms and Advanced Data Structures",
+        "units": 12,
+        "section": "StatML core heuristic"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Complete one of the following options:",
+        "choose": 1,
+        "options": [
+          "21-111",
+          "21-112",
+          "21-120"
+        ],
+        "section": "1. Mathematical Foundations (Prerequisites) 51-64 units"
+      },
+      {
+        "name": "And one of the following four courses:",
+        "choose": 1,
+        "options": [
+          "21-256",
+          "21-259",
+          "21-266",
+          "21-268"
+        ],
+        "section": "1. Mathematical Foundations (Prerequisites) 51-64 units"
+      },
+      {
+        "name": "And one of the following three courses:",
+        "choose": 1,
+        "options": [
+          "21-240",
+          "21-241",
+          "21-242",
+          "21-127"
+        ],
+        "section": "1. Mathematical Foundations (Prerequisites) 51-64 units"
+      },
+      {
+        "name": "Sequence 1",
+        "choose": 1,
+        "options": [
+          "36-202",
+          "36-290",
+          "36-303",
+          "36-309",
+          "36-315"
+        ],
+        "section": "Sequence 1",
+        "uncertain": true,
+        "note": "StatML elective/sequence table; choose-count is approximate — verify catalog prose"
+      },
+      {
+        "name": "Sequence 2 (For students beginning later in their college career)",
+        "choose": 1,
+        "options": [
+          "36-311",
+          "36-313",
+          "36-318",
+          "36-396",
+          "36-460",
+          "36-461",
+          "36-462",
+          "36-463",
+          "36-464",
+          "36-465",
+          "36-466",
+          "36-467",
+          "36-468",
+          "36-469",
+          "36-470",
+          "36-471",
+          "36-472",
+          "36-473",
+          "36-490",
+          "36-493",
+          "36-497"
+        ],
+        "section": "Sequence 2 (For students beginning later in their college career)",
+        "uncertain": true,
+        "note": "StatML elective/sequence table; choose-count is approximate — verify catalog prose"
+      },
+      {
+        "name": "6. Machine Learning/Computer Science 57-60 units",
+        "choose": 1,
+        "options": [
+          "15-112",
+          "02-120",
+          "15-451",
+          "07-280"
+        ],
+        "section": "6. Machine Learning/Computer Science 57-60 units",
+        "uncertain": true,
+        "note": "StatML elective/sequence table; choose-count is approximate — verify catalog prose"
+      }
+    ],
+    "notes": [
+      "[1. Mathematical Foundations (Prerequisites) 51-64 units] choice cue: Complete one of the following options:",
+      "[1. Mathematical Foundations (Prerequisites) 51-64 units] choice cue: And one of the following four courses:",
+      "[1. Mathematical Foundations (Prerequisites) 51-64 units] choice cue: And one of the following three courses:",
+      "[Sequence 1] *Must take prior to 36-401 or will need to take an additional Advanced Data Analysis Elective",
+      "[6. Machine Learning/Computer Science 57-60 units] OR-alternates for 15-351: ['15-451']",
+      "[6. Machine Learning/Computer Science 57-60 units] OR-alternates for 10-301: ['07-280']",
+      "[6. Machine Learning/Computer Science 57-60 units] *PhD level ML course as approved by Statistics advisor",
+      "[6. Machine Learning/Computer Science 57-60 units] ** Independent research with an ML faculty member as approved by Statistics Advisor",
+      "[6. Machine Learning/Computer Science 57-60 units] *** 07-380 is a requirement for Artificial Intelligence minors and additional majors. Please double check with your advisor if there are any double counting policy concerns before using this course for this curriculum requirement.",
+      "[6. Machine Learning/Computer Science 57-60 units] ****This is not an exhaustive list. Please contact your Academic Advisor if there is a course you are considering taking that is not on this list.",
+      "StatML Beginning Data Analysis: treat 36-200 as standard required; 36-220 is an alternate listed in catalog",
+      "21-090 Precalculus is conditional (only if needed)"
+    ],
+    "course_units": {
+      "21-090": 10,
+      "21-111": 10,
+      "21-112": 10,
+      "21-120": 10,
+      "21-256": 9,
+      "21-259": 10,
+      "21-266": 10,
+      "21-268": 11,
+      "21-240": 10,
+      "21-241": 11,
+      "21-242": 11,
+      "21-127": 12,
+      "36-200": 9,
+      "36-220": 9,
+      "36-202": 9,
+      "36-290": 9,
+      "36-303": 9,
+      "36-309": 9,
+      "36-315": 9,
+      "36-311": 9,
+      "36-313": 9,
+      "36-318": 9,
+      "36-396": 9,
+      "36-460": 9,
+      "36-461": 9,
+      "36-462": 9,
+      "36-463": 9,
+      "36-464": 9,
+      "36-465": 9,
+      "36-466": 9,
+      "36-467": 9,
+      "36-468": 9,
+      "36-469": 9,
+      "36-470": 9,
+      "36-471": 9,
+      "36-472": 9,
+      "36-473": 9,
+      "36-490": 9,
+      "36-493": 9,
+      "36-497": 9,
+      "36-235": 9,
+      "36-236": 9,
+      "36-350": 9,
+      "36-401": 9,
+      "36-402": 9,
+      "15-112": 12,
+      "15-122": 12,
+      "15-351": 12,
+      "10-301": 12,
+      "05-434": 12,
+      "07-380": 12,
+      "10-403": 12,
+      "10-703": 12,
+      "10-405": 12,
+      "10-605": 12,
+      "10-417": 12,
+      "10-418": 12,
+      "10-707": 12,
+      "11-344": 12,
+      "11-411": 12,
+      "11-441": 9,
+      "11-485": 12,
+      "11-661": 12,
+      "15-386": 9,
+      "15-387": 9,
+      "16-311": 12,
+      "16-385": 12,
+      "16-720": 12
+    },
+    "course_titles": {
+      "21-090": "Precalculus",
+      "21-111": "Differential Calculus",
+      "21-112": "Integral Calculus",
+      "21-120": "Differential and Integral Calculus",
+      "21-256": "Multivariate Analysis",
+      "21-259": "Calculus in Three Dimensions",
+      "21-266": "Vector Calculus using Matrix Algebra",
+      "21-268": "Multidimensional Calculus",
+      "21-240": "Matrix Algebra with Applications",
+      "21-241": "Matrices and Linear Transformations",
+      "21-242": "Matrix Theory",
+      "21-127": "Concepts of Mathematics",
+      "36-200": "Reasoning with Data",
+      "36-220": "Engineering Statistics and Quality Control",
+      "36-202": "Methods for Statistics & Data Science *",
+      "36-290": "Introduction to Statistical Research Methodology",
+      "36-303": "Sampling, Survey and Society",
+      "36-309": "Experimental Design for Behavioral & Social Sciences",
+      "36-315": "Statistical Graphics and Visualization",
+      "36-311": "Statistical Analysis of Networks",
+      "36-313": "Statistics of Inequality and Discrimination",
+      "36-318": "Introduction to Causal Inference",
+      "36-396": "Tartan Athletics Analytics",
+      "36-460": "Special Topics: Sports Analytics",
+      "36-461": "Special Topics: Statistical Methods in Epidemiology",
+      "36-462": "Special Topics: Statistical Machine Learning",
+      "36-463": "Special Topics: Multilevel and Hierarchical Models",
+      "36-464": "Special Topics: Psychometrics: A Statistical Modeling Approach",
+      "36-465": "Special Topics: Conceptual Foundations of Statistical Learning",
+      "36-466": "Special Topics: Statistical Methods in Finance",
+      "36-467": "Special Topics: Data over Space & Time",
+      "36-468": "Special Topics: Text Analysis",
+      "36-469": "Special Topics: Statistical Genomics and High Dimensional Inference",
+      "36-470": "Special Topics: Statistical Methods in Health Sciences",
+      "36-471": "Special Topics: Time Series",
+      "36-472": "Special Topics: Computational Statistical Methods in Life Sciences",
+      "36-473": "Special Topics: Statistical Principles of Generative AI",
+      "36-490": "Undergraduate Research",
+      "36-493": "Sports Analytics Capstone",
+      "36-497": "Corporate Capstone Project",
+      "36-235": "Probability and Statistical Inference I *",
+      "36-236": "Probability and Statistical Inference II **",
+      "36-350": "Statistical Computing",
+      "36-401": "Modern Regression",
+      "36-402": "Advanced Methods for Data Analysis",
+      "15-112": "Fundamentals of Programming and Computer Science",
+      "15-122": "Principles of Imperative Computation",
+      "15-351": "Algorithms and Advanced Data Structures",
+      "10-301": "Introduction to Machine Learning",
+      "05-434": "Machine Learning in Practice",
+      "07-380": "Artificial Intelligence and Machine Learning II ***",
+      "10-403": "Deep Reinforcement Learning & Control",
+      "10-703": "Deep Reinforcement Learning & Control *",
+      "10-405": "Machine Learning with Large Datasets (Undergraduate)",
+      "10-605": "Machine Learning with Large Datasets *",
+      "10-417": "Intermediate Deep Learning",
+      "10-418": "Machine Learning for Structured Data",
+      "10-707": "Advanced Deep Learning *",
+      "11-344": "Machine Learning in Practice",
+      "11-411": "Natural Language Processing",
+      "11-441": "Machine Learning with Graphs",
+      "11-485": "Introduction to Deep Learning",
+      "11-661": "Language and Statistics *",
+      "15-386": "Neural Computation",
+      "15-387": "Computational Perception",
+      "16-311": "Introduction to Robotics",
+      "16-385": "Computer Vision",
+      "16-720": "Computer Vision *"
+    },
+    "uncertain": [
+      "StatML: 21-127 added as core via heuristic; verify against catalog",
+      "StatML: 36-200 added as core via heuristic; verify against catalog",
+      "StatML: 15-122 added as core via heuristic; verify against catalog",
+      "StatML: 10-301 added as core via heuristic; verify against catalog",
+      "StatML: 15-351 added as core via heuristic; verify against catalog",
+      "StatML group 'Sequence 1': choose=1 heuristic",
+      "StatML group 'Sequence 2 (For students beginning later in their college career)': choose=1 heuristic",
+      "StatML group '6. Machine Learning/Computer Science 57-60 units': choose=1 heuristic"
+    ],
+    "stats": {
+      "n_required": 10,
+      "n_groups": 6,
+      "n_group_options": 41,
+      "n_notes": 12,
+      "n_open_ended_groups": 0,
+      "structural_capture_pct_approx": 81.0,
+      "offerings": {
+        "n_codes": 50,
+        "n_matched": 38,
+        "n_missing": 12,
+        "match_pct": 76.0,
+        "missing_sample": [
+          "36-290",
+          "36-303",
+          "36-313",
+          "36-318",
+          "36-463",
+          "36-464",
+          "36-465",
+          "36-467",
+          "36-470",
+          "36-472",
+          "36-473",
+          "36-493"
+        ]
+      }
+    }
+  },
+  "Information Systems": {
+    "degree": "B.S.",
+    "school": "Dietrich / Information Systems",
+    "source_url": "https://coursecatalog.web.cmu.edu/schools-colleges/dietrichcollegeofhumanitiesandsocialsciences/informationsystems/information-systems-bs/",
+    "total_credits": 360,
+    "total_units": 360,
+    "min_grade": "C",
+    "min_grade_applies_to": [
+      "67-100",
+      "67-200",
+      "67-250",
+      "67-262",
+      "67-272",
+      "67-373",
+      "17-313",
+      "95-422"
+    ],
+    "required_courses": [
+      "67-100",
+      "67-200",
+      "67-250",
+      "67-262",
+      "67-272",
+      "67-373",
+      "17-313",
+      "95-422"
+    ],
+    "required_courses_detail": [
+      {
+        "code": "67-100",
+        "title": "Information Systems First Year Colloquium",
+        "units": 1,
+        "section": "IS core"
+      },
+      {
+        "code": "67-200",
+        "title": "Information Systems Research Colloquium",
+        "units": 1,
+        "section": "IS core"
+      },
+      {
+        "code": "67-250",
+        "title": "The Information Systems Milieux (Spring Semester Only)",
+        "units": 9,
+        "section": "IS core"
+      },
+      {
+        "code": "67-262",
+        "title": "Database Design and Development (Fall Semester Only)",
+        "units": 9,
+        "section": "IS core"
+      },
+      {
+        "code": "67-272",
+        "title": "Application Design and Development (Spring Semester Only)",
+        "units": 12,
+        "section": "IS core"
+      },
+      {
+        "code": "67-373",
+        "title": "Information Systems Consulting Project (Spring Semester Only)",
+        "units": 12,
+        "section": "IS core"
+      },
+      {
+        "code": "17-313",
+        "title": "Foundations of Software Engineering",
+        "units": 12,
+        "section": "IS core"
+      },
+      {
+        "code": "95-422",
+        "title": "Managing Digital Transformation",
+        "units": 9,
+        "section": "IS core"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Mathematics prerequisite (choose one)",
+        "choose": 1,
+        "options": [
+          "21-112",
+          "21-111",
+          "21-120",
+          "21-090",
+          "21-127",
+          "21-240",
+          "80-210"
+        ],
+        "section": "Mathematics"
+      },
+      {
+        "name": "Computer Science prerequisites (see placement notes)",
+        "choose": 3,
+        "options": [
+          "15-110",
+          "15-112",
+          "02-120",
+          "15-121"
+        ],
+        "section": "Computer Science",
+        "uncertain": true,
+        "note": "IS CS prereqs depend on placement; 15-112 may be replaced by 02-120; 15-121 may be replaced by 15-122"
+      },
+      {
+        "name": "Human-centered design (choose one)",
+        "choose": 1,
+        "options": [
+          "05-391",
+          "05-410",
+          "05-452"
+        ],
+        "section": "Information Systems Core"
+      },
+      {
+        "name": "Professional Communications",
+        "choose": 1,
+        "options": [
+          "05-317",
+          "05-360",
+          "36-315",
+          "51-261",
+          "51-262",
+          "67-265",
+          "67-336",
+          "67-338",
+          "70-301",
+          "70-321",
+          "70-340",
+          "70-342",
+          "70-350",
+          "76-270",
+          "84-250",
+          "88-230",
+          "88-231",
+          "88-341",
+          "70-341"
+        ],
+        "section": "Professional Communications"
+      },
+      {
+        "name": "Quantitative Analysis and Research Methods",
+        "choose": 1,
+        "options": [
+          "21-325",
+          "36-202",
+          "36-219",
+          "36-225",
+          "36-235",
+          "36-303",
+          "36-309",
+          "36-315",
+          "36-350",
+          "36-401",
+          "36-402",
+          "67-285",
+          "67-364",
+          "73-265",
+          "80-305",
+          "80-306",
+          "88-223",
+          "88-251",
+          "88-252",
+          "88-275",
+          "88-300",
+          "94-216"
+        ],
+        "section": "Quantitative Analysis and Research Methods"
+      },
+      {
+        "name": "Innovation and Entrepreneurship",
+        "choose": 1,
+        "options": [
+          "05-470",
+          "17-356",
+          "67-428",
+          "67-443",
+          "94-491"
+        ],
+        "section": "Innovation and Entrepreneurship"
+      }
+    ],
+    "notes": [
+      "[Professional Communications] OR-alternates for 51-261: ['51-262']",
+      "[Professional Communications] OR-alternates for 88-341: ['70-341']",
+      "IS: rebuilt required/groups from section headings (math/breadth = choose-1; core = required; HCI block = choose-1). Concentrations may be incomplete."
+    ],
+    "course_units": {
+      "21-112": 10,
+      "21-120": 10,
+      "21-127": 12,
+      "21-240": 10,
+      "80-210": 9,
+      "15-110": 10,
+      "15-112": 12,
+      "15-121": 10,
+      "67-100": 1,
+      "67-200": 1,
+      "67-250": 9,
+      "67-262": 9,
+      "67-272": 12,
+      "67-373": 12,
+      "17-313": 12,
+      "95-422": 9,
+      "05-391": 12,
+      "05-410": 12,
+      "05-452": 12,
+      "05-317": 12,
+      "05-360": 12,
+      "36-315": 9,
+      "51-261": 9,
+      "67-265": 9,
+      "67-336": 9,
+      "67-338": 9,
+      "70-301": 9,
+      "70-321": 9,
+      "70-340": 9,
+      "70-342": 9,
+      "70-350": 9,
+      "76-270": 9,
+      "84-250": 9,
+      "88-230": 9,
+      "88-231": 9,
+      "88-341": 9,
+      "21-325": 9,
+      "36-202": 9,
+      "36-219": 9,
+      "36-225": 9,
+      "36-235": 9,
+      "36-303": 9,
+      "36-309": 9,
+      "36-350": 9,
+      "36-401": 9,
+      "36-402": 9,
+      "67-285": 9,
+      "67-364": 9,
+      "73-265": 9,
+      "80-305": 9,
+      "80-306": 9,
+      "88-223": 12,
+      "88-251": 9,
+      "88-252": 9,
+      "88-275": 9,
+      "88-300": 9,
+      "94-216": 6,
+      "05-470": 12,
+      "17-356": 12,
+      "67-428": 9,
+      "67-443": 12,
+      "94-491": 12
+    },
+    "course_titles": {
+      "21-112": "Integral Calculus Pre-requisite of 21-111",
+      "21-120": "Differential and Integral Calculus Pre-requisite of 21-090",
+      "21-127": "Concepts of Mathematics",
+      "21-240": "Matrix Algebra with Applications",
+      "80-210": "Logic and Proofs",
+      "15-110": "Principles of Computing",
+      "15-112": "Fundamentals of Programming and Computer Science",
+      "15-121": "Introduction to Data Structures",
+      "67-100": "Information Systems First Year Colloquium",
+      "67-200": "Information Systems Research Colloquium",
+      "67-250": "The Information Systems Milieux (Spring Semester Only)",
+      "67-262": "Database Design and Development (Fall Semester Only)",
+      "67-272": "Application Design and Development (Spring Semester Only)",
+      "67-373": "Information Systems Consulting Project (Spring Semester Only)",
+      "17-313": "Foundations of Software Engineering",
+      "95-422": "Managing Digital Transformation",
+      "05-391": "Designing Human Centered Software",
+      "05-410": "User-Centered Research and Evaluation Not open to first-year students.",
+      "05-452": "Service Design",
+      "05-317": "Design of Artificial Intelligence Products",
+      "05-360": "Interaction Design Fundamentals",
+      "36-315": "Statistical Graphics and Visualization",
+      "51-261": "Communication & Digital Design Fundamentals",
+      "67-265": "Design Fundamentals: Shaping Interactions and Experiences",
+      "67-336": "Building Data Visualizations in to Information Systems",
+      "67-338": "Information & Grid Design",
+      "70-301": "Transformational Leadership",
+      "70-321": "Negotiation and Conflict Resolution",
+      "70-340": "Business Communications",
+      "70-342": "Managing Across Cultures",
+      "70-350": "Acting for Business",
+      "76-270": "Writing for the Professions",
+      "84-250": "Writing for Political Science and Policy",
+      "88-230": "Human Intelligence and Human Stupidity",
+      "88-231": "Thinking in Person vs. Thinking Online",
+      "88-341": "Team Dynamics and Leadership",
+      "21-325": "Probability",
+      "36-202": "Methods for Statistics & Data Science",
+      "36-219": "Probability Theory and Random Processes",
+      "36-225": "Introduction to Probability Theory",
+      "36-235": "Probability and Statistical Inference I",
+      "36-303": "Sampling, Survey and Society",
+      "36-309": "Experimental Design for Behavioral & Social Sciences",
+      "36-350": "Statistical Computing",
+      "36-401": "Modern Regression",
+      "36-402": "Advanced Methods for Data Analysis",
+      "67-285": "Across the Universe from Intelligent Agents to Users",
+      "67-364": "Practical Data Science",
+      "73-265": "Economics and Data Science",
+      "80-305": "Game Theory",
+      "80-306": "Decision Theory",
+      "88-223": "Decision Analysis",
+      "88-251": "Empirical Research Methods",
+      "88-252": "Causal Inference: from Data to Decisions",
+      "88-275": "Bubbles: Data Science for Human Minds",
+      "88-300": "Programming and Data Analysis for Social Scientists",
+      "94-216": "Introduction to Decision Analytics and Systems",
+      "05-470": "Digital Service Innovation",
+      "17-356": "Software Engineering for Startups",
+      "67-428": "Innovation and Entrepreneurship: A Focus on Startups and Emerging Technologies",
+      "67-443": "Mobile Application Design and Development",
+      "94-491": "Lean Innovation Lab"
+    },
+    "uncertain": [
+      "IS Computer Science prerequisites are placement-dependent"
+    ],
+    "stats": {
+      "n_required": 8,
+      "n_groups": 6,
+      "n_group_options": 60,
+      "n_notes": 3,
+      "n_open_ended_groups": 0,
+      "structural_capture_pct_approx": 95.8,
+      "offerings": {
+        "n_codes": 67,
+        "n_matched": 62,
+        "n_missing": 5,
+        "match_pct": 92.5,
+        "missing_sample": [
+          "36-303",
+          "67-285",
+          "67-338",
+          "88-275",
+          "94-216"
+        ]
+      }
+    }
+  }
+}
