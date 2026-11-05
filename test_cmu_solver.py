@@ -51,6 +51,46 @@ class CmuSolverTests(unittest.TestCase):
         self.assertEqual(verdict["summary"]["unit_name"], "units")
         self.assertEqual(verdict["summary"]["units_required"], 360)
 
+    def test_medium_lightens_ai_sophomore_junior_spring(self):
+        """The live failure: 'lighter junior spring' stayed near 47 units. Medium reaches the floor."""
+        student = next(item for item in self.manifest["students"] if item["id"] == "syn_cmu_ai_soph")
+        transcript = da._read_transcript_csv(OUT_DIR / f"banner_{student['id']}.csv")
+        major = self.majors[student["major"]]
+        start = rules.planning_start_term(transcript)
+        fastest = solve_schedule(
+            transcript, major, self.catalog, self.offerings, start,
+            SolveOptions(num_plans=1, objective="fastest", time_limit_s=20),
+        )
+        self.assertTrue(fastest.feasible, fastest.diagnosis)
+        loads = {}
+        grads = {}
+        for strength in ("low", "medium", "high"):
+            result = solve_schedule(
+                transcript, major, self.catalog, self.offerings, start,
+                SolveOptions(
+                    num_plans=1, objective="preferences", time_limit_s=20,
+                    light_term="Spring 2028", light_strength=strength,
+                ),
+            )
+            self.assertTrue(result.feasible, result.diagnosis)
+            self.assertEqual(result.meta["graduation_delay_terms"], 0)
+            grads[strength] = result.plans[0][-1]["term"]
+            loads[strength] = sum(
+                int(course.get("units") or course.get("credits") or 0)
+                for term in result.plans[0] if term["term"] == "Spring 2028"
+                for course in term["courses"]
+            )
+            verdict = rules.validate_plan(
+                result.plans[0], transcript, major, self.catalog, self.offerings, start
+            )
+            self.assertTrue(verdict["valid"], verdict["errors"])
+        self.assertEqual(grads["medium"], fastest.plans[0][-1]["term"])
+        self.assertGreater(loads["low"], loads["medium"])
+        self.assertGreaterEqual(loads["medium"], loads["high"])
+        self.assertLessEqual(loads["medium"], 36)
+        self.assertLessEqual(loads["high"], 36)
+        self.assertGreaterEqual(loads["low"], 45)
+
     def test_synthetic_students_validate_in_units(self):
         for student in self.manifest["students"]:
             with self.subTest(student=student["id"]):

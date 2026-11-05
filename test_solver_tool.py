@@ -19,7 +19,11 @@ class PreferenceParseTests(unittest.TestCase):
     def test_examples(self):
         friday = preferences_from_text("Please no Friday classes")
         self.assertTrue(friday["avoid_friday"])
-        self.assertTrue(friday["friday_hard"])
+        self.assertFalse(friday.get("friday_hard", False))
+        self.assertEqual(friday["friday_strength"], "medium")
+        self.assertNotEqual(friday.get("friday_priority"), "above_graduation")
+        hard_friday = preferences_from_text("No Friday classes at all")
+        self.assertTrue(hard_friday["friday_hard"])
 
         early = preferences_from_text("I want to graduate early")
         self.assertEqual(early["objective"], "fastest")
@@ -58,6 +62,53 @@ class PreferenceParseTests(unittest.TestCase):
         props = solve_schedule_schema()["function"]["parameters"]["properties"]
         self.assertIn("term_caps", props)
         self.assertIn("junior spring", props["light_term"]["description"])
+        self.assertIn("above_graduation", json.dumps(solve_schedule_schema()))
+
+    def test_strength_and_explicit_tradeoff(self):
+        from solver_tool import finalize_preferences
+        transcript = [{"term": "Fall 2025", "course_code": "15-112"}]
+        low = preferences_from_text("Keep a bit lighter junior spring if possible", transcript, "Spring 2027")
+        plain = preferences_from_text("Keep a lighter junior spring", transcript, "Spring 2027")
+        high = preferences_from_text("I really need a lighter junior spring", transcript, "Spring 2027")
+        self.assertEqual(low["light_strength"], "low")
+        self.assertEqual(plain["light_strength"], "medium")
+        self.assertEqual(high["light_strength"], "high")
+        self.assertNotEqual(plain.get("light_priority"), "above_graduation")
+
+        guessed = finalize_preferences(
+            {
+                "light_priority": "above_graduation",
+                "allow_delay_terms": 1,
+                "preferences_text": "Keep a lighter junior spring",
+            },
+            transcript,
+            "Spring 2027",
+        )
+        self.assertEqual(guessed["light_term"], "Spring 2028")
+        self.assertNotEqual(guessed.get("light_priority"), "above_graduation")
+        self.assertFalse(guessed.get("allow_delay_terms"))
+
+        traded = finalize_preferences(
+            {"preferences_text": "I'd rather graduate a term later than have a heavy junior spring"},
+            transcript,
+            "Spring 2027",
+        )
+        self.assertEqual(traded["light_term"], "Spring 2028")
+        self.assertEqual(traded["light_priority"], "above_graduation")
+        self.assertEqual(traded["allow_delay_terms"], 1)
+
+        on_time = finalize_preferences(
+            {
+                "friday_priority": "above_graduation",
+                "allow_delay_terms": 1,
+                "preferences_text": "Graduating on time matters more than avoiding Fridays",
+            },
+            transcript,
+            "Spring 2027",
+        )
+        self.assertTrue(on_time["avoid_friday"])
+        self.assertNotEqual(on_time.get("friday_priority"), "above_graduation")
+        self.assertFalse(on_time.get("allow_delay_terms"))
 
 
 class SolverToolTests(unittest.TestCase):
@@ -120,6 +171,9 @@ class DatasetWordingTests(unittest.TestCase):
         self.assertIn("45 units", cmu)
         self.assertIn("term_caps", cmu)
         self.assertIn("junior spring", cmu)
+        self.assertIn("above_graduation", cmu)
+        self.assertIn("low", cmu)
+        self.assertLess(cmu.find("hard constraints"), cmu.find("on-time graduation"))
         self.assertLess(cmu.find("solve_schedule"), cmu.find("get_course_offerings"))
         self.assertIn("whole offerings table", cmu)
         with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):

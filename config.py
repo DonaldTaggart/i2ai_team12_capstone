@@ -148,3 +148,34 @@ def course_amount(course: dict) -> int:
     if uses_units() and course.get("units") is not None:
         return int(course["units"])
     return int(course["credits"])
+
+
+# Goal-programming weights. The model picks a strength (low, medium, high).
+# These integers stay in code. They apply to a credit-hour-normalized deviation:
+# mock credit deviations are multiplied by 3, so 3 CMU units and 1 mock credit match.
+#
+# The preferred-load baseline sits between low and medium. A low request therefore
+# will not push another term over the preferred load; medium and high will.
+# High does not buy a later graduation. Only an explicit student trade-off does,
+# and that costs at most the number of terms they allowed (default one).
+#
+# Chosen from the synthetic-student grid in SOLVER_README.md: medium reaches the
+# full-time floor on a controlled packing fixture and on the CMU AI sophomore
+# light-term case without delaying graduation, and low stays at the preferred load
+# when lightening would overload another term.
+def goal_strength_weights() -> dict:
+    return {"low": 1, "medium": 6, "high": 18}
+
+
+def goal_preferred_base_weight() -> int:
+    return 3
+
+
+def goal_friday_course_units() -> int:
+    """How many workload units one Friday-meeting course counts as, before dataset scale."""
+    return 12
+
+
+def goal_deviation_scale() -> int:
+    """3 CMU units == 1 mock credit, so mock deviations are scaled by 3."""
+    return 1 if uses_units() else 3

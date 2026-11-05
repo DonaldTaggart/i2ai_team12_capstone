@@ -256,6 +256,111 @@ def _tiny_two_plan_world():
     return catalog, offerings, major
 
 
+def _load(plan, term):
+    for item in plan:
+        if item["term"] == term:
+            return sum(int(course["credits"]) for course in item["courses"])
+    return 0
+
+
+class GoalProgrammingTests(unittest.TestCase):
+    def _pack(self, credits, count, total=None):
+        codes = [f"C{i}" for i in range(count)]
+        catalog = {
+            code: {"code": code, "title": code, "credits": credits, "prereqs": [], "description": ""}
+            for code in codes
+        }
+        offerings = {
+            code: {"title": code, "terms": ["Fall", "Spring"], "schedule": {}, "undated_ok": True}
+            for code in codes
+        }
+        major = {
+            "degree": "B.S.",
+            "total_credits": total if total is not None else credits * count,
+            "min_grade": "C",
+            "min_grade_applies_to": [],
+            "required_courses": codes,
+            "groups": [],
+        }
+        return catalog, offerings, major
+
+    def test_strengths_are_monotonic_when_lightening_has_a_cost(self):
+        """15/15/15 is preferred. Dropping the middle term to the 12-credit floor overloads a neighbor."""
+        catalog, offerings, major = self._pack(3, 15)
+        start = "Fall 2027"
+        loads = {}
+        grads = {}
+        for strength in ("low", "medium", "high"):
+            result = solve_schedule(
+                [], major, catalog, offerings, start,
+                SolveOptions(
+                    num_plans=1, objective="preferences", horizon_terms=3,
+                    light_term="Spring 2028", light_strength=strength, time_limit_s=5,
+                ),
+            )
+            self.assertTrue(result.feasible, result.diagnosis)
+            loads[strength] = _load(result.plans[0], "Spring 2028")
+            grads[strength] = result.plans[0][-1]["term"]
+            self.assertEqual(result.meta["graduation_delay_terms"], 0)
+        self.assertEqual(grads["low"], grads["medium"])
+        self.assertEqual(grads["medium"], grads["high"])
+        self.assertGreater(loads["low"], loads["medium"])
+        self.assertGreaterEqual(loads["medium"], loads["high"])
+        self.assertGreaterEqual(loads["low"], 15)
+        self.assertLessEqual(loads["medium"], 12)
+        self.assertLessEqual(loads["high"], 12)
+        weights = __import__("config").goal_strength_weights()
+        self.assertLess(weights["low"], __import__("config").goal_preferred_base_weight())
+        self.assertGreater(weights["medium"], __import__("config").goal_preferred_base_weight())
+        self.assertGreaterEqual(weights["high"], weights["medium"])
+
+    def test_tradeoff_phrase_is_required_to_spend_a_term(self):
+        catalog, offerings, major = self._pack(6, 3)
+        start = "Fall 2027"
+        held = solve_schedule(
+            [], major, catalog, offerings, start,
+            SolveOptions(
+                num_plans=1, objective="preferences", horizon_terms=2,
+                light_term="Fall 2027", light_strength="high", time_limit_s=5,
+            ),
+        )
+        self.assertTrue(held.feasible, held.diagnosis)
+        self.assertEqual(held.plans[0][-1]["term"], "Fall 2027")
+        self.assertEqual(_load(held.plans[0], "Fall 2027"), 18)
+        self.assertEqual(held.meta["graduation_delay_terms"], 0)
+        self.assertFalse(held.meta["goals"][0]["met"])
+        self.assertIn("extra term", held.meta["goals"][0]["reason"])
+
+        traded = solve_schedule(
+            [], major, catalog, offerings, start,
+            SolveOptions(
+                num_plans=1, objective="preferences", horizon_terms=2,
+                light_term="Fall 2027", light_strength="high",
+                light_priority="above_graduation", allow_delay_terms=1, time_limit_s=5,
+            ),
+        )
+        self.assertTrue(traded.feasible, traded.diagnosis)
+        self.assertEqual(traded.plans[0][-1]["term"], "Spring 2028")
+        self.assertLessEqual(_load(traded.plans[0], "Fall 2027"), 12)
+        self.assertEqual(traded.meta["graduation_delay_terms"], 1)
+        self.assertTrue(traded.meta["goals"][0]["met"])
+        self.assertIn("extra term", traded.meta["goals"][0]["note"])
+
+    def test_hard_cap_survives_a_high_soft_goal(self):
+        catalog, offerings, major = self._pack(9, 2)
+        capped = solve_schedule(
+            [], major, catalog, offerings, "Fall 2027",
+            SolveOptions(
+                num_plans=1, objective="preferences", horizon_terms=2,
+                light_term="Fall 2027", light_strength="high",
+                term_caps={"Fall 2027": 9}, time_limit_s=5,
+            ),
+        )
+        self.assertTrue(capped.feasible, capped.diagnosis)
+        self.assertLessEqual(_load(capped.plans[0], "Fall 2027"), 9)
+        self.assertTrue(any(item["kind"] == "term_cap" for item in capped.meta["hard_constraints"]))
+
+
 class TermCapTests(unittest.TestCase):
     def test_per_term_cap_is_hard(self):
         catalog = {

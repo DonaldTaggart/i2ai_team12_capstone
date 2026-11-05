@@ -41,6 +41,24 @@ class SolveOptions:
     light_max: int | None = None  # workload cap for light_term; default is the full-time minimum
     # Hard per-term maximums, absolute labels such as "Spring 2028". Tighter than the dataset cap.
     term_caps: dict | None = None
+    # Soft-goal strengths. Weights live in config; the model only picks a category.
+    light_strength: str = "medium"
+    friday_strength: str = "medium"
+    prefer_strength: str = "medium"
+    # "above_graduation" moves that one goal above on-time graduation.
+    # Ignored unless the student explicitly traded graduation off.
+    light_priority: str = "default"
+    friday_priority: str = "default"
+    prefer_priority: str = "default"
+    # Extra terms past the fastest finish. Honored only for goals with priority
+    # above_graduation. 0 with that priority means one term.
+    allow_delay_terms: int = 0
+    # Hard "must graduate by this term". Absolute label.
+    graduate_by: str | None = None
+    # Calibration overrides. None uses config.
+    strength_weights: dict | None = None
+    preferred_base_weight: int | None = None
+    friday_course_units: int | None = None
 
 
 @dataclass
@@ -406,6 +424,7 @@ def _solve_once(
     plans: list[list[dict]] = []
     times: list[float] = []
     forbidden_signatures: list[set[tuple]] = []
+    goal_reports: list[dict] = []
 
     target_k = max(1, min(options.num_plans, 3))
     diagnosis = None
@@ -680,67 +699,45 @@ def _solve_once(
             else:
                 model.Add(sum(diffs) >= remaining)
 
-        # Objectives
-        objective = options.objective
-        friday_penalties = []
-        if options.avoid_friday or options.friday_hard or objective == "preferences":
-            for t, label in enumerate(terms):
-                season = rules.parse_term(label)[1]
-                for c in pool:
-                    if (c, t) not in x:
-                        continue
-                    meeting = _meeting(offerings, c, season)
-                    if meeting and "Fri" in meeting[0]:
-                        friday_penalties.append(x[(c, t)])
+        # Objectives. Preferences use lexicographic goal programming.
+        # fastest and balanced stay a single weighted solve.
+        friday_bools = _friday_bools(x, pool, offerings, terms)
         if options.friday_hard:
-            for var in friday_penalties:
+            for var in friday_bools:
                 model.Add(var == 0)
-            friday_penalties = []
+        if options.graduate_by:
+            cutoff = _last_index_on_or_before(terms, options.graduate_by)
+            if cutoff is None:
+                model.Add(last_idx < 0)
+            else:
+                model.Add(last_idx <= cutoff)
 
-        light_penalties = []
-        if options.light_term:
-            light_cap = options.light_max if options.light_max is not None else limits["min_per_term"]
-            for t, label in enumerate(terms):
-                if label == options.light_term:
-                    over = model.NewIntVar(0, limits["max_per_term"], f"light_over_{t}")
-                    model.Add(over >= term_credit_vars[t] - light_cap)
-                    light_penalties.append(over)
-
-        obj_parts = []
-        if objective == "balanced":
-            max_load = model.NewIntVar(0, limits["max_per_term"], "max_load")
-            for t in range(len(terms)):
-                model.Add(max_load >= term_credit_vars[t])
-            obj_parts.extend([max_load * 100, last_idx, total_elective])
-        elif objective == "preferences":
-            prefer_cap = options.prefer_max_credits or limits["preferred_per_term"]
-            over_caps = []
-            for t in range(len(terms)):
-                over = model.NewIntVar(0, limits["max_per_term"], f"overpref_{t}")
-                model.Add(over >= term_credit_vars[t] - prefer_cap)
-                over_caps.append(over)
-            obj_parts.append(last_idx * 100)
-            obj_parts.append(sum(over_caps))
-            if friday_penalties:
-                obj_parts.append(10 * sum(friday_penalties))
-            if light_penalties:
-                obj_parts.append(sum(light_penalties))
-            obj_parts.append(total_elective)
-        else:  # fastest
-            obj_parts.append(last_idx * 1000)
-            obj_parts.append(total_elective)
-            if friday_penalties and options.avoid_friday:
-                obj_parts.append(5 * sum(friday_penalties))
-
-        if soft_min_penalties:
-            obj_parts.append(50 * sum(soft_min_penalties))
-
-        model.Minimize(sum(obj_parts) if obj_parts else last_idx)
-
-        solver = cp_model.CpSolver()
-        solver.parameters.max_time_in_seconds = options.time_limit_s
-        solver.parameters.num_search_workers = 4
-        status = solver.Solve(model)
+        goal_meta = None
+        if _uses_goal_program(options):
+            solver, status, goal_meta = _goal_program(
+                model, options, terms, limits, last_idx, term_credit_vars,
+                total_elective, soft_min_penalties, friday_bools, x,
+            )
+        else:
+            objective = options.objective
+            obj_parts = []
+            if objective == "balanced":
+                max_load = model.NewIntVar(0, limits["max_per_term"], "max_load")
+                for t in range(len(terms)):
+                    model.Add(max_load >= term_credit_vars[t])
+                obj_parts.extend([max_load * 100, last_idx, total_elective])
+            else:  # fastest
+                obj_parts.append(last_idx * 1000)
+                obj_parts.append(total_elective)
+                if friday_bools and options.avoid_friday and not options.friday_hard:
+                    obj_parts.append(5 * sum(friday_bools))
+            if soft_min_penalties:
+                obj_parts.append(50 * sum(soft_min_penalties))
+            model.Minimize(sum(obj_parts) if obj_parts else last_idx)
+            solver = cp_model.CpSolver()
+            solver.parameters.max_time_in_seconds = options.time_limit_s
+            solver.parameters.num_search_workers = 4
+            status = solver.Solve(model)
         elapsed = time.perf_counter() - t0
         times.append(elapsed)
 
@@ -762,6 +759,8 @@ def _solve_once(
         plan, sig = _extract_plan(solver, x, elective, terms, pool, catalog)
         plans.append(plan)
         forbidden_signatures.append(sig)
+        if goal_meta:
+            goal_reports.append(goal_meta)
 
     distances = [
         assignment_distance(plans[i], plans[j])
@@ -775,10 +774,348 @@ def _solve_once(
         "pairwise_assignment_distances": distances,
         "relaxed_prereqs": relaxed_prereqs if plans else [],
     }
+    if goal_reports:
+        meta["goal_reports"] = goal_reports
+        meta["goals"] = goal_reports[0].get("goals") or []
+        meta["hard_constraints"] = goal_reports[0].get("hard_constraints") or []
+        meta["fastest_finish_term"] = goal_reports[0].get("fastest_finish_term")
+        meta["graduation_delay_terms"] = goal_reports[0].get("graduation_delay_terms")
     if not plans:
         return SolveResult(False, [], options.objective,
                            diagnosis or "No plan extracted", times, meta)
     return SolveResult(True, plans, options.objective, diagnosis, times, meta)
+
+
+def _uses_goal_program(options: SolveOptions) -> bool:
+    """Preferences, and any explicit soft goal, are solved lexicographically.
+
+    `balanced` and plain `fastest` stay a single weighted objective so those
+    paths keep their current plans. A light term or a soft Friday request still
+    uses goal programming when it is set on top of fastest.
+    """
+    has_soft = bool(options.light_term) or (
+        options.avoid_friday and not options.friday_hard
+    ) or options.prefer_max_credits is not None
+    if options.objective == "preferences":
+        return True
+    return has_soft and options.objective != "balanced"
+
+
+def _friday_bools(x, pool, offerings, terms) -> list:
+    found = []
+    for t, label in enumerate(terms):
+        season = rules.parse_term(label)[1]
+        for code in pool:
+            if (code, t) not in x:
+                continue
+            meeting = _meeting(offerings, code, season)
+            if meeting and "Fri" in meeting[0]:
+                found.append(x[(code, t)])
+    return found
+
+
+def _last_index_on_or_before(terms: list[str], label: str) -> int | None:
+    try:
+        cutoff = rules.term_key(label)
+    except (ValueError, TypeError):
+        return None
+    chosen = None
+    for index, term in enumerate(terms):
+        try:
+            if rules.term_key(term) <= cutoff:
+                chosen = index
+        except ValueError:
+            continue
+    return chosen
+
+
+def _light_cost(options: SolveOptions, span, over_pref, base_w: int, scale: int):
+    """Cost of a light term. The band above the floor uses the requested strength.
+
+    Units above the preferred load cost base + strength, which is strictly more
+    than the same unit on any other term (those cost `base_w`). A low request
+    therefore sheds overload but does not push other terms past the preferred load.
+    """
+    strength = _strength_weight(options, options.light_strength)
+    return span * strength * scale + over_pref * (int(base_w) + strength) * scale
+
+
+def _strength_weight(options: SolveOptions, name: str | None) -> int:
+    weights = options.strength_weights or config.goal_strength_weights()
+    key = name if name in weights else "medium"
+    return int(weights.get(key, weights.get("medium", 6)))
+
+
+def _run_phase(model, seconds: float, hint_solver=None, hint_vars=None):
+    if hint_solver is not None and hint_vars:
+        model.Proto().clear_solution_hint()
+        for var in hint_vars:
+            model.AddHint(var, int(hint_solver.Value(var)))
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = max(0.1, float(seconds))
+    solver.parameters.num_search_workers = 4
+    status = solver.Solve(model)
+    return solver, status
+
+
+def _phase_ok(status) -> bool:
+    return status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
+
+
+def _goal_program(
+    model, options, terms, limits, last_idx, term_credit_vars, total_elective,
+    soft_min_penalties, friday_bools, x,
+):
+    """Lexicographic solve: on-time graduation, then soft goals, then tie-breakers.
+
+    Hard constraints are already posted on `model`. A goal with priority
+    `above_graduation` may use up to `allow_delay_terms` extra terms (default 1)
+    and is optimized before graduation is pulled back in.
+    """
+    scale = config.goal_deviation_scale()
+    base_w = config.goal_preferred_base_weight() if options.preferred_base_weight is None else int(options.preferred_base_weight)
+    friday_units = config.goal_friday_course_units() if options.friday_course_units is None else int(options.friday_course_units)
+    limit = options.time_limit_s
+    hint_vars = list(x.values())
+
+    light_index = None
+    light_dev = None
+    light_span = None
+    light_over_pref = None
+    light_under = None
+    light_target = None
+    light_pref_target = int(limits["preferred_per_term"] if options.prefer_max_credits is None else options.prefer_max_credits)
+    if options.light_term:
+        light_target = limits["min_per_term"] if options.light_max is None else int(options.light_max)
+        for index, label in enumerate(terms):
+            if label != options.light_term:
+                continue
+            light_index = index
+            # Split the miss: units between the floor and the preferred load, and units
+            # above the preferred load. Above-preferred is always more expensive on the
+            # light term than on any other term, so a low request cannot turn that term
+            # into the overflow bin. The floor-to-preferred band is what strength trades
+            # against the preferred-load baseline.
+            band = max(0, light_pref_target - int(light_target))
+            light_span = model.NewIntVar(0, max(band, limits["max_per_term"]), f"light_span_{index}")
+            light_over_pref = model.NewIntVar(0, limits["max_per_term"], f"light_over_pref_{index}")
+            light_dev = model.NewIntVar(0, limits["max_per_term"], f"light_dev_{index}")
+            model.Add(light_over_pref >= term_credit_vars[index] - light_pref_target)
+            model.Add(light_span + light_over_pref >= term_credit_vars[index] - int(light_target))
+            model.Add(light_dev == light_span + light_over_pref)
+            light_under = model.NewIntVar(0, max(int(light_target), 0), f"light_under_{index}")
+            model.Add(light_under >= int(light_target) - term_credit_vars[index])
+            break
+
+    track_friday = bool(friday_bools) and options.avoid_friday and not options.friday_hard
+    pref_target = limits["preferred_per_term"] if options.prefer_max_credits is None else int(options.prefer_max_credits)
+    pref_over_vars = []
+    for index in range(len(terms)):
+        if index == light_index:
+            continue
+        over = model.NewIntVar(0, limits["max_per_term"], f"pref_over_{index}")
+        model.Add(over >= term_credit_vars[index] - int(pref_target))
+        pref_over_vars.append(over)
+
+    phase1 = last_idx * 1000
+    if soft_min_penalties:
+        phase1 = phase1 + 50 * sum(soft_min_penalties)
+    model.Minimize(phase1)
+    solver, status = _run_phase(model, limit)
+    if not _phase_ok(status):
+        return solver, status, None
+    fastest_idx = int(solver.Value(last_idx))
+    best = solver
+
+    def _above(priority: str | None) -> bool:
+        return priority == "above_graduation"
+
+    above_light = light_dev is not None and _above(options.light_priority)
+    above_friday = track_friday and _above(options.friday_priority)
+    above_pref = bool(pref_over_vars) and options.prefer_max_credits is not None and _above(options.prefer_priority)
+    delay = 0
+    if above_light or above_friday or above_pref:
+        delay = int(options.allow_delay_terms) if int(options.allow_delay_terms or 0) > 0 else 1
+    delay = max(0, min(delay, max(0, len(terms) - 1 - fastest_idx)))
+    model.Add(last_idx <= fastest_idx + delay)
+
+    if above_light or above_friday or above_pref:
+        parts = []
+        if above_light:
+            parts.append(_light_cost(options, light_span, light_over_pref, base_w, scale))
+        if above_friday:
+            parts.append(sum(friday_bools) * _strength_weight(options, options.friday_strength) * scale * friday_units)
+        if above_pref:
+            parts.append(sum(pref_over_vars) * _strength_weight(options, options.prefer_strength) * scale)
+        model.Minimize(sum(parts))
+        solver, status = _run_phase(model, limit, best, hint_vars)
+        if _phase_ok(status):
+            best = solver
+            if above_light:
+                model.Add(light_dev <= int(best.Value(light_dev)))
+            if above_friday:
+                model.Add(sum(friday_bools) <= sum(int(best.Value(var)) for var in friday_bools))
+            if above_pref:
+                model.Add(sum(pref_over_vars) <= int(best.Value(sum(pref_over_vars))))
+        model.Minimize(last_idx)
+        solver, status = _run_phase(model, limit, best, hint_vars)
+        if _phase_ok(status):
+            best = solver
+        model.Add(last_idx == int(best.Value(last_idx)))
+
+    soft_parts = []
+    if light_dev is not None and not above_light:
+        soft_parts.append(_light_cost(options, light_span, light_over_pref, base_w, scale))
+    if track_friday and not above_friday:
+        soft_parts.append(sum(friday_bools) * _strength_weight(options, options.friday_strength) * scale * friday_units)
+    if pref_over_vars and not above_pref:
+        weight = _strength_weight(options, options.prefer_strength) if options.prefer_max_credits is not None else int(base_w)
+        soft_parts.append(sum(pref_over_vars) * weight * scale)
+    if soft_parts:
+        model.Minimize(sum(soft_parts))
+        solver, status = _run_phase(model, limit, best, hint_vars)
+        if _phase_ok(status):
+            best = solver
+            model.Add(sum(soft_parts) <= int(round(best.ObjectiveValue())))
+
+    tie = total_elective * 1000
+    if light_under is not None:
+        tie = tie + light_under
+    if soft_min_penalties:
+        tie = tie + sum(soft_min_penalties) * 5000
+    model.Minimize(tie)
+    solver, status = _run_phase(model, limit, best, hint_vars)
+    if _phase_ok(status):
+        best = solver
+
+    report = _goal_report(
+        best, options, terms, limits, last_idx, term_credit_vars, fastest_idx,
+        light_index, light_target, friday_bools, track_friday, pref_target, pref_over_vars, delay,
+    )
+    return best, cp_model.FEASIBLE, report
+
+
+def _goal_report(
+    solver, options, terms, limits, last_idx, term_credit_vars, fastest_idx,
+    light_index, light_target, friday_bools, track_friday, pref_target, pref_over_vars, delay,
+) -> dict:
+    unit = limits["name"]
+    final_idx = int(solver.Value(last_idx))
+    delay_used = max(0, final_idx - fastest_idx)
+    hard = []
+    if options.term_caps:
+        for term, cap in options.term_caps.items():
+            hard.append({"kind": "term_cap", "term": term, "max": int(cap), "unit": unit})
+    if options.friday_hard:
+        hard.append({"kind": "avoid_friday", "hard": True})
+    if options.graduate_by:
+        hard.append({"kind": "graduate_by", "term": options.graduate_by})
+
+    goals = []
+    if options.light_term:
+        strength = options.light_strength or "medium"
+        priority = "above_graduation" if options.light_priority == "above_graduation" else "default"
+        if light_index is None:
+            goals.append({
+                "kind": "light_term",
+                "term": options.light_term,
+                "strength": strength,
+                "priority": priority,
+                "target": light_target,
+                "achieved": None,
+                "deviation": None,
+                "unit": unit,
+                "met": False,
+                "reason": "That term is outside the planning horizon.",
+            })
+        else:
+            achieved = int(solver.Value(term_credit_vars[light_index]))
+            deviation = max(0, achieved - int(light_target))
+            reason = None
+            note = None
+            if deviation > 0 and delay == 0:
+                if (options.light_strength or "medium") == "high":
+                    reason = "lighter would require an extra term"
+                else:
+                    reason = (
+                        "Not met at this strength. Reaching the target would push other terms "
+                        "over the preferred load."
+                    )
+            elif deviation > 0:
+                reason = "Not met even with the allowed extra term (prerequisites, offerings, or a hard cap)."
+            elif delay_used > 0:
+                note = (
+                    f"Used {delay_used} extra term(s) past the fastest finish, "
+                    "which the request explicitly allowed."
+                )
+            entry = {
+                "kind": "light_term",
+                "term": options.light_term,
+                "strength": strength,
+                "priority": priority,
+                "target": int(light_target),
+                "achieved": achieved,
+                "deviation": deviation,
+                "unit": unit,
+                "met": deviation == 0,
+                "reason": reason,
+            }
+            if note:
+                entry["note"] = note
+            goals.append(entry)
+
+    if track_friday or (options.avoid_friday and not options.friday_hard):
+        achieved = sum(int(solver.Value(var)) for var in friday_bools) if friday_bools else 0
+        reason = None
+        note = None
+        if achieved > 0 and delay == 0:
+            reason = "Avoiding the remaining Friday meetings would require an extra term or a section that is not offered."
+        elif achieved > 0:
+            reason = "Not met even with the allowed extra term."
+        elif delay_used > 0 and options.friday_priority == "above_graduation":
+            note = (
+                f"Used {delay_used} extra term(s) past the fastest finish, "
+                "which the request explicitly allowed."
+            )
+        entry = {
+            "kind": "avoid_friday",
+            "strength": options.friday_strength or "medium",
+            "priority": "above_graduation" if options.friday_priority == "above_graduation" else "default",
+            "target": 0,
+            "achieved": achieved,
+            "deviation": achieved,
+            "unit": "friday_courses",
+            "met": achieved == 0,
+            "reason": reason,
+        }
+        if note:
+            entry["note"] = note
+        goals.append(entry)
+
+    if options.prefer_max_credits is not None:
+        achieved = int(solver.Value(sum(pref_over_vars))) if pref_over_vars else 0
+        goals.append({
+            "kind": "preferred_load",
+            "strength": options.prefer_strength or "medium",
+            "priority": "above_graduation" if options.prefer_priority == "above_graduation" else "default",
+            "target": int(pref_target),
+            "achieved": achieved,
+            "deviation": achieved,
+            "unit": unit,
+            "met": achieved == 0,
+            "reason": None if achieved == 0 else "Some terms stay above the preferred load so a higher-priority goal can be met.",
+        })
+
+    return {
+        "goals": goals,
+        "hard_constraints": hard,
+        "fastest_term_index": fastest_idx,
+        "fastest_finish_term": terms[fastest_idx],
+        "finish_term_index": final_idx,
+        "finish_term": terms[final_idx],
+        "graduation_delay_terms": delay_used,
+        "delay_allowed": delay,
+    }
 
 
 def _extract_plan(solver, x, elective, terms, pool, catalog):
