@@ -784,7 +784,14 @@ def _extract_plan(solver, x, elective, terms, pool, catalog):
         courses = []
         for c in pool:
             if (c, t) in x and solver.Value(x[(c, t)]) == 1:
-                courses.append({"code": c})
+                info = catalog.get(c) or {}
+                amount = config.course_amount(info) if info else 0
+                item = {"code": c, "credits": amount}
+                if config.uses_units() and info.get("units") is not None:
+                    item["units"] = int(info["units"])
+                elif config.uses_units():
+                    item["units"] = amount
+                courses.append(item)
                 sig.add((c, t))
         for amount in elective[t]:
             value = int(solver.Value(amount))

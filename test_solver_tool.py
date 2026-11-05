@@ -1,6 +1,7 @@
 """Solver tool and gateway client settings. No live API key is used."""
 from __future__ import annotations
 
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -48,7 +49,8 @@ class SolverToolTests(unittest.TestCase):
         )
         self.assertTrue(result["feasible"], result["diagnosis"])
         self.assertEqual(result["objective"], "fastest")
-        self.assertTrue(result["schedules"][0]["validation"]["valid"])
+        self.assertTrue(result["schedules"][0]["valid"])
+        self.assertLess(len(json.dumps(result)), 20000)
 
     def test_agent_can_call_solver_with_mocked_client(self):
         client = FakeClient([
@@ -80,6 +82,53 @@ class SolverToolTests(unittest.TestCase):
         kwargs = ctor.call_args.kwargs
         self.assertEqual(kwargs["base_url"], "https://ai-gateway.andrew.cmu.edu")
         self.assertEqual(kwargs["api_key"], "sk-test-not-real")
+
+
+class DatasetWordingTests(unittest.TestCase):
+    def test_prompt_is_solver_first_and_dataset_aware(self):
+        with patch.dict(os.environ, {"PLANNER_DATASET": "cmu"}):
+            cmu = agent.system_prompt()
+        self.assertNotIn("15 credits", cmu)
+        self.assertIn("45 units", cmu)
+        self.assertLess(cmu.find("solve_schedule"), cmu.find("get_course_offerings"))
+        self.assertIn("whole offerings table", cmu)
+        with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
+            mock = agent.system_prompt()
+        self.assertIn("15 credits", mock)
+        self.assertLess(mock.find("solve_schedule"), mock.find("get_course_offerings"))
+
+    def test_normalize_keeps_units_and_solver_elective_size(self):
+        catalog = {
+            "15-122": {"title": "Principles of Imperative Computation", "credits": 12, "units": 12},
+        }
+        raw = {
+            "terms": [{"term": "Fall 2027", "courses": [{"code": "15-122"}, {"code": "ELECTIVE"}]}],
+            "notes": [],
+        }
+        stored = [[{
+            "term": "Fall 2027",
+            "courses": [
+                {"code": "15-122", "credits": 12, "units": 12},
+                {"code": "ELECTIVE", "credits": 12, "units": 12},
+            ],
+        }]]
+        with patch.dict(os.environ, {"PLANNER_DATASET": "cmu"}):
+            plan = agent.normalize_plan(raw, catalog, stored)
+            bare = agent.normalize_plan(
+                {"terms": [{"term": "Fall 2027", "courses": [{"code": "ELECTIVE"}]}], "notes": []},
+                {},
+            )
+        self.assertEqual(plan["terms"][0]["courses"][0]["units"], 12)
+        self.assertEqual(plan["terms"][0]["courses"][1]["units"], 12)
+        self.assertEqual(plan["terms"][0]["units"], 24)
+        self.assertEqual(bare["terms"][0]["courses"][0]["units"], 9)
+        with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
+            mock_plan = agent.normalize_plan(
+                {"terms": [{"term": "Fall 2027", "courses": [{"code": "ELECTIVE", "credits": 3}]}], "notes": []},
+                {},
+            )
+        self.assertEqual(mock_plan["terms"][0]["courses"][0]["credits"], 3)
+        self.assertNotIn("units", mock_plan["terms"][0]["courses"][0])
 
 
 if __name__ == "__main__":

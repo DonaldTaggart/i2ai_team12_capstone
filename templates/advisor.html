@@ -109,7 +109,8 @@
       const grid = el('div', '', 'terms');
       plan.terms.forEach(t => {
         const card = el('div', '', 'term');
-        const h = el('h3'); h.append(el('span', t.term), el('span', t.credits + ' ' + UNIT_SHORT));
+        const amount = t.units != null ? t.units : t.credits;
+        const h = el('h3'); h.append(el('span', t.term), el('span', amount + ' ' + UNIT_SHORT));
         card.appendChild(h);
         const ul = el('ul');
         t.courses.forEach(c => {

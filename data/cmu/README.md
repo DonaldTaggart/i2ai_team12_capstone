@@ -59,4 +59,4 @@ All eight are invented. The credit-hours column stores units. Nobody in this fol
 | `syn_cmu_ai_retake` | Artificial Intelligence | D in 15-122 |
 | `syn_cmu_ai_behind` | Artificial Intelligence | 15-122 withdrawn in Spring 2026 |
 
-Regenerate with `python gen_cmu_students.py`.
+Regenerate with `python gen_cmu_students.py`. `python seed_data.py` copies each file to `data/banner_<id>.csv` and creates a login (`demo-pass-cmu-1` through `demo-pass-cmu-8`, in the order above). Those accounts are in the same SQLite database as the mock students. Sign in with `PLANNER_DATASET=cmu` so the page and the solver use units.

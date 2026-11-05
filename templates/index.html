@@ -114,6 +114,7 @@
 
     <section class="card">
       <h2>Build your plan</h2>
+      <p class="hint" id="workload-hint">Workload is measured in {{ unit_name }}: {{ workload.min_per_term }}–{{ workload.max_per_term }} per Fall or Spring term (preferred {{ workload.preferred_per_term }}; summer up to {{ workload.max_summer }}).</p>
       <form id="plan-form">
         <div class="field">
           <label for="major">Major</label>
@@ -191,7 +192,8 @@
       const grid = el('div', '', 'terms');
       plan.terms.forEach(t => {
         const card = el('div', '', 'term');
-        const h = el('h3'); h.append(el('span', t.term), el('span', t.credits + ' ' + UNIT_SHORT));
+        const amount = t.units != null ? t.units : t.credits;
+        const h = el('h3'); h.append(el('span', t.term), el('span', amount + ' ' + UNIT_SHORT));
         card.appendChild(h);
         const ul = el('ul');
         t.courses.forEach(c => {

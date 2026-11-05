@@ -18,13 +18,21 @@ python app.py                       # http://127.0.0.1:5000
 python -m unittest discover -v      # tests need no API key
 ```
 
-Demo logins (all passwords are demo values):
+Demo logins (all passwords are demo values). The first three use the mock credit-hour catalog, which is the default. The eight `syn_cmu_*` accounts are fictional CMU students; run with `PLANNER_DATASET=cmu` so their page, solver, and checks use units. `python seed_data.py` creates every account and copies each CMU transcript to `data/banner_<username>.csv`.
 
 | Username | Password | Scenario |
 |---|---|---|
 | `alex.rivera` | `demo-pass-1` | Current CS student, ~81 credits earned/in progress |
 | `jamie.chen` | `demo-pass-2` | Incoming student, AP credit only, Mathematics |
 | `sam.okafor` | `demo-pass-3` | Current CS student who earned a D+ in CS102 and must retake it |
+| `syn_cmu_cs_fresh` | `demo-pass-cmu-1` | CMU CS freshman, empty transcript, starts Fall 2027 |
+| `syn_cmu_cs_soph` | `demo-pass-cmu-2` | CMU CS sophomore on track |
+| `syn_cmu_cs_retake` | `demo-pass-cmu-3` | CMU CS student who must retake 15-122 |
+| `syn_cmu_cs_behind` | `demo-pass-cmu-4` | CMU CS student behind pace |
+| `syn_cmu_ai_fresh` | `demo-pass-cmu-5` | CMU AI freshman, AP credit for 21-120 |
+| `syn_cmu_ai_soph` | `demo-pass-cmu-6` | CMU AI sophomore on track |
+| `syn_cmu_ai_retake` | `demo-pass-cmu-7` | CMU AI student who must retake 15-122 |
+| `syn_cmu_ai_behind` | `demo-pass-cmu-8` | CMU AI student behind pace |
 
 Advisor logins (use the **Advisor** tab on the sign-in page; caseload is decided by student last name):
 
@@ -45,13 +53,14 @@ login page ──► Flask session (student_id) ──► /api/plan ──► ag
                                                    catalog.json · majors.json · offerings.html
 ```
 
-The five tools:
+The tools:
 
-1. `get_student_transcript` – courses, grades, credits, retakes needed, first plannable term
-2. `get_major_requirements` – requirements for the selected major, plus the student's progress
-3. `get_course_offerings` – which semesters each course runs (parsed from `data/offerings.html`)
-4. `get_course_details` – title, credits, prerequisites
-5. `validate_plan` – checks prerequisites, offerings, meeting-time conflicts, credit limits, completed courses, degree requirements, and total credits
+1. `solve_schedule` – builds the alternatives. The agent is told to call this first with the logged-in student id and the student's preferences. The solver reads the transcript, major, catalog, and offerings itself.
+2. `get_student_transcript` – courses, grades, workload, retakes needed, first plannable term
+3. `get_major_requirements` – a compact view of the selected major and the student's progress
+4. `get_course_offerings` – meetings for specific course codes or one term, paged. Omitting both returns a short error, not the offerings table.
+5. `get_course_details` – title, workload, and prerequisites for up to 20 courses
+6. `validate_plan` – checks prerequisites, offerings, meeting-time conflicts, workload limits, completed courses, degree requirements, and the degree total
 
 Design choices worth knowing:
 
@@ -62,9 +71,9 @@ Design choices worth knowing:
 - **Tentative plan.** Each alternative that passes validation has an "Approve this alternative as my tentative plan" button (`POST /api/plan/approve`). The server saves the selected alternative (the client sends the conversation id, turn, and alternative index) in a `tentative_plan` SQLite table with one row per student, so approving again replaces the previous one. `GET /api/plan/tentative` returns it and the page shows it on load.
 - **The model never chooses the student.** The student id and major come from the server session, so a prompt can't pull up someone else's transcript.
 - **Plans are verified in code, not trusted.** After the agent replies, the server re-runs `validate_plan` independently for every alternative; if there are errors they go back to the model for up to 2 repairs. Alternatives that still fail are shown with their failures listed.
-- **Titles and credits shown in the UI come from the catalog**, not from the model's output.
+- **Titles and workload shown in the UI come from the catalog** (and, for ELECTIVE placeholders, from the solver plan). The model does not choose those numbers. Mock mode says credits; `PLANNER_DATASET=cmu` says units, including the 36–54 unit term range.
 - **Rules live in `rules.py`** (pure functions, fully unit-tested). Limits such as 12–18 credits per term are in `config.py`.
-- **A deterministic solver is also available.** `solve_schedule` (OR-Tools CP-SAT) builds plans the same `validate_plan` checks. The agent can call it as a sixth tool. See `SOLVER_README.md`.
+- **The planner calls the solver first.** `solve_schedule` (OR-Tools CP-SAT) builds plans the same `validate_plan` checks. The model explains that result and looks up a course only when it needs one code or one term. See `SOLVER_README.md`.
 
 ## Datasets
 

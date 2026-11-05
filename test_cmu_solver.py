@@ -1,6 +1,7 @@
 """CMU dataset: units, offerings normalization, and synthetic AI/CS students."""
 from __future__ import annotations
 
+import json
 import os
 import unittest
 
@@ -100,6 +101,83 @@ class CmuSolverTests(unittest.TestCase):
                 self.assertTrue(verdict["valid"], verdict["errors"])
         else:
             self.assertIn("distinct", (result.diagnosis or "").lower())
+
+
+class CmuToolPayloadTests(unittest.TestCase):
+    """A solver-first CMU turn must stay well under ~50k tokens."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._prev = os.environ.get("PLANNER_DATASET")
+        os.environ["PLANNER_DATASET"] = "cmu"
+        import seed_data
+        seed_data.seed()
+        cls.student_id = da.authenticate("syn_cmu_cs_fresh", "demo-pass-cmu-1")["id"]
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls._prev is None:
+            os.environ.pop("PLANNER_DATASET", None)
+        else:
+            os.environ["PLANNER_DATASET"] = cls._prev
+
+    def test_lookups_and_solver_result_are_bounded(self):
+        import agent
+        from tools import ToolContext, execute_tool
+
+        ctx = ToolContext(self.student_id, "Computer Science")
+        full_offerings = json.dumps(da.load_offerings())
+        self.assertGreater(len(full_offerings), 100_000)
+
+        bare = execute_tool("get_course_offerings", {}, ctx)
+        self.assertIn("error", bare)
+        self.assertLess(len(json.dumps(bare)), 2_000)
+
+        page = execute_tool("get_course_offerings", {"term": "Fall", "limit": 20}, ctx)
+        self.assertLessEqual(page["returned"], 20)
+        self.assertGreater(page["total_matches"], 20)
+        self.assertTrue(page["truncated"])
+        self.assertLess(len(json.dumps(page)), 12_000)
+        self.assertNotIn("schedule", json.dumps(page["offerings"]))
+
+        one = execute_tool("get_course_offerings", {"course_codes": ["15-122"]}, ctx)
+        self.assertIn("meetings", one["offerings"]["15-122"])
+
+        details = execute_tool(
+            "get_course_details",
+            {"course_codes": ["15-122"] + [f"00-{i:03d}" for i in range(25)]},
+            ctx,
+        )
+        self.assertEqual(details["courses"]["15-122"]["units"], 12)
+        self.assertTrue(details["truncated"])
+        self.assertLessEqual(len(details["courses"]), 20)
+        self.assertLess(len(json.dumps(details)), 8_000)
+
+        major = execute_tool("get_major_requirements", {}, ctx)
+        self.assertLess(len(json.dumps(major)), 20_000)
+
+        with self.assertRaises(ValueError):
+            execute_tool(
+                "solve_schedule",
+                {"student_id": self.student_id + 99, "preferences_text": "graduate early"},
+                ctx,
+            )
+
+        result = execute_tool(
+            "solve_schedule",
+            {"student_id": self.student_id, "num_plans": 2, "preferences_text": "graduate early"},
+            ctx,
+        )
+        encoded = json.dumps(result)
+        self.assertTrue(result["feasible"], result.get("diagnosis"))
+        self.assertNotIn("validation", result["schedules"][0])
+        self.assertLess(len(encoded), 20_000)
+        self.assertTrue(ctx.solver_plans)
+        self.assertIn("units", ctx.solver_plans[0][0]["courses"][0])
+
+        prompt = agent.system_prompt()
+        opening = agent._opening_message("Computer Science", "graduate early", 2, self.student_id)
+        self.assertLess(len(prompt + opening + encoded) // 4, 50_000)
 
 
 if __name__ == "__main__":

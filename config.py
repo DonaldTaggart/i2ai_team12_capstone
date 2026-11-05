@@ -114,6 +114,7 @@ def workload() -> dict:
             "preferred_per_term": int(os.environ.get("PREFERRED_UNITS_PER_TERM", "45")),
             "elective_min": 1,
             "elective_max": int(os.environ.get("MAX_ELECTIVE_PLACEHOLDER_UNITS", "12")),
+            "elective_default": 9,
             "overage_warn": int(os.environ.get("UNITS_OVERAGE_WARN", "12")),
             "placeholders_per_term": 4,
         }
@@ -125,6 +126,7 @@ def workload() -> dict:
         "preferred_per_term": int(os.environ.get("PREFERRED_CREDITS_PER_TERM", "15")),
         "elective_min": 1,
         "elective_max": int(os.environ.get("MAX_ELECTIVE_PLACEHOLDER_CREDITS", "6")),
+        "elective_default": 3,
         "overage_warn": 4,
         "placeholders_per_term": 2,
     }

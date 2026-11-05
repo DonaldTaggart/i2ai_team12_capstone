@@ -324,7 +324,8 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
             if code in ELECTIVE_CODES:
                 raw_amount = units_override if limits["name"] == "units" and units_override is not None else credits_override
                 try:
-                    cr = int(raw_amount if raw_amount not in (None, "") else (9 if unit == "units" else 3))
+                    fallback = limits.get("elective_default", 9 if unit == "units" else 3)
+                    cr = int(raw_amount if raw_amount not in (None, "") else fallback)
                 except (TypeError, ValueError):
                     cr = 0
                 if not limits["elective_min"] <= cr <= limits["elective_max"]:
@@ -419,7 +420,14 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
         errors.append(f"Requirement not met: {code} {title} is required but not completed or scheduled".replace("  ", " "))
     for g in progress["groups"]:
         if g["still_needed"] > 0:
-            errors.append(f"Requirement not met: {g['name']} needs {g['still_needed']} more course(s) from {', '.join(g['options_remaining'])}")
+            remaining = g["options_remaining"]
+            shown = remaining[:12]
+            extra = len(remaining) - len(shown)
+            suffix = f" (+{extra} more)" if extra else ""
+            errors.append(
+                f"Requirement not met: {g['name']} needs {g['still_needed']} more course(s) "
+                f"from {', '.join(shown)}{suffix}"
+            )
 
     credit_by_code = {c: s["credits"] for c, s in states.items()}
     for code in planned_in:

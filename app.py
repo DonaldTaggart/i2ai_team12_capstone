@@ -170,8 +170,9 @@ def index():
 
     transcript = [dict(r, title=catalog.get(r["course_code"], {}).get("title") or r.get("title", ""))
                   for r in sorted(da.get_transcript(student["id"]), key=sort_key)]
+    workload = config.workload()
     return render_template("index.html", student=student, majors=sorted(da.load_majors()), transcript=transcript,
-                           unit_name=config.workload()["name"])
+                           unit_name=workload["name"], workload=workload)
 
 
 @app.post("/api/plan")

@@ -304,6 +304,10 @@ def check_all(data_dir: Path | None = None,
     demo = list(data_dir.glob("banner_*.csv"))
     # exclude the unassigned export example from "demo student" realism checks partially
     for path in sorted(demo):
+        if path.name.startswith("banner_syn_cmu_"):
+            report.add("info", "transcripts",
+                       f"{path.name}: CMU demo transcript; not checked against the mock catalog")
+            continue
         check_transcript_file(path, catalog, offerings, report, area="transcripts")
 
     if extra_transcripts:

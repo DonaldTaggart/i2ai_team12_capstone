@@ -1,5 +1,6 @@
 """Run:  python -m unittest tests -v     (no API key needed)"""
 import json
+import os
 import tempfile
 import unittest
 from contextlib import closing
@@ -137,9 +138,13 @@ class ToolTests(unittest.TestCase):
         r = self.run_tool("alex.rivera", "Computer Science", "get_course_offerings", {"course_codes": ["cs402", "NOPE1"]})
         self.assertEqual(r["offerings"]["CS402"]["terms"], ["Spring"])
         self.assertEqual(r["not_found"], ["NOPE1"])
+        self.assertIn("meetings", r["offerings"]["CS402"])
+        self.assertNotIn("schedule", r["offerings"]["CS402"])
         d = self.run_tool("alex.rivera", "Computer Science", "get_course_details", {"course_codes": ["CS301"]})
         self.assertEqual(d["courses"]["CS301"]["prerequisites"], ["CS201", "CS102"])
-        self.assertIn("schedule", r["offerings"]["CS402"])
+        dumped = self.run_tool("alex.rivera", "Computer Science", "get_course_offerings", {})
+        self.assertIn("error", dumped)
+        self.assertNotIn("CS101", dumped)
 
     def test_unknown_tool_and_major(self):
         with self.assertRaises(ValueError):
@@ -479,6 +484,21 @@ class WebTests(unittest.TestCase):
         self.assertIn("Computer Science", html)
         self.assertIn("Data Structures", html)  # a course from Alex's transcript
         self.assertNotIn("Jamie Chen", html)
+        self.assertIn(">Credits<", html)
+        self.assertIn('const UNIT_NAME = "credits"', html)
+        self.assertIn("12–18", html)
+
+    def test_cmu_demo_login_shows_units(self):
+        with patch.dict(os.environ, {"PLANNER_DATASET": "cmu"}):
+            self.assertEqual(self.login("syn_cmu_cs_soph", "demo-pass-cmu-2").status_code, 302)
+            html = self.c.get("/").get_data(as_text=True)
+        self.assertIn("Avery Shah", html)
+        self.assertIn("15-122", html)
+        self.assertIn(">Units<", html)
+        self.assertIn('const UNIT_NAME = "units"', html)
+        self.assertIn("36–54", html)
+        self.assertNotIn(">Credits<", html)
+        self.assertIn("Artificial Intelligence", html)
 
     def test_api_plan_validates_major_and_uses_session_student(self):
         self.login("jamie.chen", "demo-pass-2")
@@ -591,7 +611,9 @@ class WebTests(unittest.TestCase):
         sam, jamie = self._sid("sam.okafor"), self._sid("jamie.chen")
         brooks = self._advisor_client()
         names = [s["full_name"] for s in brooks.get("/api/advisor/students").get_json()["students"]]
-        self.assertEqual(names, ["Sam Okafor", "Alex Rivera"])
+        self.assertEqual(names, [
+            "Sam Okafor", "Reese Patel", "Riley Quinn", "Alex Rivera", "Avery Shah",
+        ])
         self.assertEqual(brooks.get(f"/api/advisor/students/{jamie}/plan").status_code, 404)  # Chen is A–L
         self.assertEqual(brooks.post(f"/api/advisor/students/{jamie}/review", json={"decision": "approve"}).status_code, 404)
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import config
 import data_access as da
 import rules
 from solver import SolveOptions, solve_schedule
@@ -22,54 +23,61 @@ _RELATIVE_TERM_RE = re.compile(
 )
 _STANDING_OFFSET = {"freshman": 0, "first-year": 0, "first year": 0, "sophomore": 1, "junior": 2, "senior": 3}
 
-SOLVE_SCHEDULE_SCHEMA = {
-    "type": "function",
-    "function": {
-        "name": "solve_schedule",
-        "description": (
-            "Deterministically build 1–3 degree-plan alternatives with a constraint solver. "
-            "Encodes prerequisites (including and/or trees), offerings, meeting conflicts, "
-            "workload caps, major requirements, and retakes. Use it when the student asks "
-            "for a plan, including preferences such as no Friday classes, a lighter term, "
-            "or graduating early. Returns plans shaped for validate_plan plus any open "
-            "unit-budget notes. Preferences never override validation."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "objective": {
-                    "type": "string",
-                    "enum": ["fastest", "balanced", "preferences"],
-                    "description": "fastest graduates sooner; balanced evens the load; preferences honors the fields below",
+def solve_schedule_schema() -> dict:
+    """Schema for one model call. The student id is checked against the session."""
+    unit = config.workload()["name"]
+    return {
+        "type": "function",
+        "function": {
+            "name": "solve_schedule",
+            "description": (
+                "Build the degree-plan alternatives with the constraint solver. Call this first, "
+                "with the logged-in student id and the student's preferences. The solver already "
+                "reads the transcript, major, catalog, and offerings. Returns a short summary of "
+                "each plan (course codes, workload, graduation term, validity). Preferences never "
+                "override validation."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "student_id": {
+                        "type": "integer",
+                        "description": "Logged-in student id from the user message. A different id is rejected.",
+                    },
+                    "objective": {
+                        "type": "string",
+                        "enum": ["fastest", "balanced", "preferences"],
+                        "description": "fastest graduates sooner; balanced evens the load; preferences honors the fields below",
+                    },
+                    "num_plans": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3,
+                        "description": "How many distinct alternatives to return",
+                    },
+                    "include_summer": {"type": "boolean"},
+                    "avoid_friday": {"type": "boolean", "description": "Prefer sections that do not meet on Friday"},
+                    "friday_hard": {
+                        "type": "boolean",
+                        "description": "Forbid Friday meetings. If that is infeasible, Friday meetings are minimized instead.",
+                    },
+                    "light_term": {
+                        "type": "string",
+                        "description": "Term label to keep light, e.g. 'Spring 2028'",
+                    },
+                    "prefer_max_credits": {
+                        "type": "integer",
+                        "description": f"Preferred max workload per term under the preferences objective, in {unit}",
+                    },
+                    "preferences_text": {
+                        "type": "string",
+                        "description": "The student's preferences in their own words. Explicit fields above win if both are set.",
+                    },
                 },
-                "num_plans": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 3,
-                    "description": "How many distinct alternatives to return",
-                },
-                "include_summer": {"type": "boolean"},
-                "avoid_friday": {"type": "boolean", "description": "Prefer sections that do not meet on Friday"},
-                "friday_hard": {
-                    "type": "boolean",
-                    "description": "Forbid Friday meetings. If that is infeasible, Friday meetings are minimized instead.",
-                },
-                "light_term": {
-                    "type": "string",
-                    "description": "Term label to keep light, e.g. 'Spring 2028'",
-                },
-                "prefer_max_credits": {
-                    "type": "integer",
-                    "description": "Preferred max workload per term under the preferences objective (credits or units)",
-                },
-                "preferences_text": {
-                    "type": "string",
-                    "description": "Optional natural-language preferences. Explicit fields above win if both are set.",
-                },
+                "required": ["preferences_text"],
             },
         },
-    },
-}
+    }
 
 
 def _entry_year(transcript: list[dict], start_term: str) -> int:
@@ -186,4 +194,68 @@ def solve_schedule_tool(ctx, preferences: dict | None = None) -> dict[str, Any]:
             )
             if key in result.meta
         },
+    }
+
+
+def _course_amount(course: dict, unit_name: str) -> int:
+    if unit_name == "units" and course.get("units") is not None:
+        return int(course["units"])
+    return int(course.get("credits") or 0)
+
+
+def compact_for_model(full: dict) -> dict:
+    """Short solver payload for the model. Full term lists stay on ToolContext."""
+    unit = full.get("unit_name") or config.workload()["name"]
+    limits = config.workload()
+    schedules = []
+    for item in full.get("schedules") or []:
+        validation = item.get("validation") or {}
+        summary = validation.get("summary") or {}
+        terms = []
+        for term in item.get("terms") or []:
+            courses = []
+            for course in term.get("courses") or []:
+                amount = _course_amount(course, unit)
+                courses.append({"code": course.get("code"), unit: amount})
+            terms.append({
+                "term": term.get("term"),
+                unit: sum(course[unit] for course in courses),
+                "courses": courses,
+            })
+        warnings = list(validation.get("warnings") or [])
+        errors = list(validation.get("errors") or [])
+        schedules.append({
+            "valid": bool(validation.get("valid")),
+            "graduation": summary.get("projected_graduation_term"),
+            "workload_after_plan": summary.get("units_after_plan", summary.get("credits_after_plan")),
+            "workload_required": summary.get("units_required", summary.get("credits_required")),
+            "errors": errors[:6],
+            "warnings": warnings[:6],
+            "warning_count": len(warnings),
+            "terms": terms,
+        })
+    notes = []
+    for note in full.get("planner_notes") or []:
+        text = str(note).strip()
+        if text:
+            notes.append(text[:320])
+        if len(notes) >= 4:
+            break
+    diagnosis = full.get("diagnosis")
+    return {
+        "feasible": full.get("feasible"),
+        "objective": full.get("objective"),
+        "unit_name": unit,
+        "workload_limits": {
+            "min_per_term": limits["min_per_term"],
+            "max_per_term": limits["max_per_term"],
+            "max_summer": limits["max_summer"],
+            "preferred_per_term": limits["preferred_per_term"],
+        },
+        "requested_plans": full.get("requested_plans"),
+        "returned_plans": full.get("returned_plans"),
+        "diagnosis": None if diagnosis is None else str(diagnosis)[:500],
+        "distinct_note": full.get("distinct_note"),
+        "planner_notes": notes,
+        "schedules": schedules,
     }

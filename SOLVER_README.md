@@ -2,7 +2,7 @@
 
 `solver.py` builds semester plans with OR-Tools CP-SAT. Every returned plan is shaped for `rules.validate_plan`: a list of `{term, courses: [{code, credits, units?}]}`.
 
-`solver_tool.py` wraps that for the agent. `solve_schedule` turns a short preference sentence into solver options, solves, and attaches the validator's verdict.
+`solver_tool.py` wraps that for the agent. The system prompt tells the model to call `solve_schedule` first with the logged-in student id and the preference text, then explain the result. Catalog and offerings lookups require course codes or a term and return a page, not the whole table. The tool result sent back to the model is a short summary; the full term lists stay on the server so plan normalization can restore units.
 
 ## What it optimizes
 
