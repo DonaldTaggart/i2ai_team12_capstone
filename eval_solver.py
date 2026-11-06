@@ -22,6 +22,8 @@ def _load_demo_cases():
     with da._connect() as conn:
         rows = conn.execute("SELECT id, username, intended_major FROM students").fetchall()
     for row in rows:
+        if row["username"].startswith("syn_cmu_"):
+            continue  # CMU demo logins are evaluated by eval_cmu.py
         transcript = da.get_transcript(row["id"])
         cases.append({
             "id": row["username"],

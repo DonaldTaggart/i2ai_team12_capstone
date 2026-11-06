@@ -135,6 +135,8 @@ if __name__ == "__main__":
     with da._connect() as conn:
         demo_rows = conn.execute("SELECT id, username, intended_major FROM students").fetchall()
     for row in demo_rows:
+        if row["username"].startswith("syn_cmu_"):
+            continue  # CMU demo logins are covered by the CMU section above
         transcript = da.get_transcript(row["id"])
         mock_cases.append({
             "label": row["username"],
