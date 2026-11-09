@@ -8,6 +8,89 @@ import re
 
 import config
 
+# ---------------------------------------------------------------- prerequisites
+def prereqs_as_tree(prereqs):
+    """Normalize a flat list (= AND), a leaf string, or an and/or tree.
+
+    Operators are `and` and `or`. Leaves are course-code strings.
+    """
+    if prereqs is None or prereqs == [] or prereqs == {}:
+        return None
+    if isinstance(prereqs, str):
+        return prereqs
+    if isinstance(prereqs, list):
+        if len(prereqs) == 1:
+            item = prereqs[0]
+            return item if isinstance(item, dict) else {"and": [item]}
+        return {"and": list(prereqs)}
+    if isinstance(prereqs, dict):
+        return prereqs
+    raise TypeError(f"Unsupported prereqs shape: {type(prereqs)!r}")
+
+
+def iter_prereq_leaves(tree) -> list[str]:
+    if tree is None:
+        return []
+    if isinstance(tree, str):
+        return [tree]
+    if isinstance(tree, list):
+        out: list[str] = []
+        for item in tree:
+            out.extend(iter_prereq_leaves(item))
+        return out
+    if isinstance(tree, dict):
+        out = []
+        for key in ("and", "or"):
+            if key in tree:
+                out.extend(iter_prereq_leaves(tree[key]))
+        return out
+    return []
+
+
+def format_prereq(tree) -> str:
+    if isinstance(tree, str):
+        return tree
+    if isinstance(tree, list):
+        return " AND ".join(format_prereq(item) for item in tree)
+    if isinstance(tree, dict) and "and" in tree:
+        inner = " AND ".join(format_prereq(item) for item in tree["and"])
+        return f"({inner})" if len(tree["and"]) > 1 else inner
+    if isinstance(tree, dict) and "or" in tree:
+        inner = " OR ".join(format_prereq(item) for item in tree["or"])
+        return f"({inner})" if len(tree["or"]) > 1 else inner
+    return str(tree)
+
+
+def prereq_met(tree, is_met) -> bool:
+    """True when `is_met(code)` satisfies the tree. Unknown structure is treated as met."""
+    if tree is None:
+        return True
+    if isinstance(tree, str):
+        return bool(is_met(tree))
+    if isinstance(tree, list):
+        return all(prereq_met(item, is_met) for item in tree)
+    if isinstance(tree, dict) and "and" in tree:
+        return all(prereq_met(item, is_met) for item in tree["and"])
+    if isinstance(tree, dict) and "or" in tree:
+        return any(prereq_met(item, is_met) for item in tree["or"])
+    return True
+
+
+def prereq_failure_labels(tree, is_met) -> list[str]:
+    """Labels for an unmet tree. A flat AND lists each missing course (mock messages)."""
+    if tree is None or prereq_met(tree, is_met):
+        return []
+    if isinstance(tree, str):
+        return [tree]
+    if isinstance(tree, list) or (isinstance(tree, dict) and "and" in tree and "or" not in tree):
+        children = tree if isinstance(tree, list) else tree["and"]
+        labels: list[str] = []
+        for item in children:
+            labels.extend(prereq_failure_labels(item, is_met))
+        return labels or [format_prereq(tree)]
+    return [format_prereq(tree)]
+
+
 # ---------------------------------------------------------------- terms
 SEASONS = ["Spring", "Summer", "Fall"]  # chronological order within a calendar year
 _TERM_RE = re.compile(r"^\s*(Spring|Summer|Fall)\s+(\d{4})\s*$", re.I)
@@ -186,6 +269,8 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
     the major's requirements. Returns {valid, errors, warnings, summary}."""
     errors: list[str] = []
     warnings: list[str] = []
+    limits = config.workload()
+    unit = limits["name"]
     strict = set(major.get("min_grade_applies_to", []))
     states = course_states(transcript, strict, major.get("min_grade", "C"))
 
@@ -197,7 +282,7 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
 
     # ---- pass 1: term structure, and when each course is scheduled
     start_key = term_key(start_term)
-    parsed = []  # (label, key, season, [(code, credits_override)])
+    parsed = []  # (label, key, season, [(code, credits_override, units_override)])
     prev_key = None
     planned_in: dict[str, tuple] = {}
     for t in plan_terms:
@@ -216,7 +301,7 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
         items = []
         for c in t.get("courses") or []:
             code = str(c.get("code", "")).strip().upper()
-            items.append((code, c.get("credits")))
+            items.append((code, c.get("credits"), c.get("units")))
             if code not in ELECTIVE_CODES:
                 if code in planned_in:
                     errors.append(f"{label}: {code} is scheduled more than once")
@@ -235,14 +320,19 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
         scheduled_meetings = []
         if not items:
             warnings.append(f"{label}: term has no courses")
-        for code, credits_override in items:
+        for code, credits_override, units_override in items:
             if code in ELECTIVE_CODES:
+                raw_amount = units_override if limits["name"] == "units" and units_override is not None else credits_override
                 try:
-                    cr = int(credits_override or 3)
+                    fallback = limits.get("elective_default", 9 if unit == "units" else 3)
+                    cr = int(raw_amount if raw_amount not in (None, "") else fallback)
                 except (TypeError, ValueError):
                     cr = 0
-                if not 1 <= cr <= 6:
-                    errors.append(f"{label}: ELECTIVE placeholder needs credits between 1 and 6")
+                if not limits["elective_min"] <= cr <= limits["elective_max"]:
+                    errors.append(
+                        f"{label}: ELECTIVE placeholder needs {unit} between "
+                        f"{limits['elective_min']} and {limits['elective_max']}"
+                    )
                     continue
                 elective_credits += cr
                 total += cr
@@ -251,7 +341,7 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
             if course is None:
                 errors.append(f"{label}: unknown course {code}")
                 continue
-            total += course["credits"]
+            total += config.course_amount(course)
             state = states.get(code, {}).get("state")
             if state in SATISFIED_STATES:
                 label_state = "already completed" if state == "satisfied" else "currently in progress"
@@ -265,7 +355,12 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
                 schedule = offered.get("schedule", {}).get(season)
                 meeting = _meeting_interval(schedule) if isinstance(schedule, dict) else None
                 if meeting is None:
-                    errors.append(f"{label}: no valid {season} meeting days and time for {code}")
+                    if offered.get("undated_ok"):
+                        warnings.append(
+                            f"{label}: {code} is offered in {season} but has no dated meeting; overlap was not checked"
+                        )
+                    else:
+                        errors.append(f"{label}: no valid {season} meeting days and time for {code}")
                 else:
                     days, start, end = meeting
                     for other_code, other_days, other_start, other_end in scheduled_meetings:
@@ -275,18 +370,47 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
                                 f"({', '.join(sorted(days & other_days))})"
                             )
                     scheduled_meetings.append((code, days, start, end))
-            for prereq in course.get("prereqs", []):
-                scheduled_earlier = prereq in planned_in and planned_in[prereq] < key
-                if not (done(prereq) or scheduled_earlier):
-                    errors.append(f"{label}: {code} requires {prereq}, which is not completed or scheduled in an earlier term")
+            tree = prereqs_as_tree(course.get("prereqs"))
+            unknown_prereqs: list[str] = []
+
+            def _prereq_done(pre: str, _unknown=unknown_prereqs) -> bool:
+                if pre not in catalog and not done(pre) and not (pre in planned_in and planned_in[pre] < key):
+                    if pre not in _unknown:
+                        _unknown.append(pre)
+                    return True  # not in this catalog; do not block the plan
+                scheduled_earlier = pre in planned_in and planned_in[pre] < key
+                return done(pre) or scheduled_earlier
+
+            for prereq in prereq_failure_labels(tree, _prereq_done):
+                errors.append(
+                    f"{label}: {code} requires {prereq}, which is not completed or scheduled in an earlier term"
+                )
+            for pre in unknown_prereqs:
+                warnings.append(
+                    f"{label}: {code} lists prerequisite {pre}, which is not in the catalog; not enforced"
+                )
         term_credits[label] = total
-        if total > config.MAX_CREDITS_PER_TERM:
-            errors.append(f"{label}: {total} credits exceeds the {config.MAX_CREDITS_PER_TERM}-credit limit")
-        if season == "Summer" and total > config.MAX_SUMMER_CREDITS:
-            errors.append(f"{label}: {total} credits exceeds the {config.MAX_SUMMER_CREDITS}-credit summer limit")
+        if total > limits["max_per_term"]:
+            if unit == "credits":
+                errors.append(f"{label}: {total} credits exceeds the {limits['max_per_term']}-credit limit")
+            else:
+                errors.append(f"{label}: {total} units exceeds the {limits['max_per_term']}-unit limit")
+        if season == "Summer" and total > limits["max_summer"]:
+            if unit == "credits":
+                errors.append(f"{label}: {total} credits exceeds the {limits['max_summer']}-credit summer limit")
+            else:
+                errors.append(f"{label}: {total} units exceeds the {limits['max_summer']}-unit summer limit")
         is_last = idx == len(parsed) - 1
-        if season != "Summer" and items and total < config.MIN_CREDITS_PER_TERM and not is_last:
-            warnings.append(f"{label}: {total} credits is below full-time ({config.MIN_CREDITS_PER_TERM})")
+        if season != "Summer" and items and total < limits["min_per_term"]:
+            if not is_last:
+                warnings.append(f"{label}: {total} {unit} is below full-time ({limits['min_per_term']})")
+            elif unit == "units":
+                # CMU expects associate-dean permission to drop below 36. The planner
+                # allows a short final term and surfaces that as a warning.
+                warnings.append(
+                    f"{label}: {total} units is below the full-time minimum ({limits['min_per_term']}); "
+                    "a short final term needs associate dean permission"
+                )
 
     # ---- degree requirements after the plan
     satisfied_after = {c for c in states if done(c)} | set(planned_in)
@@ -296,27 +420,65 @@ def validate_plan(plan_terms, transcript, major, catalog, offerings, start_term)
         errors.append(f"Requirement not met: {code} {title} is required but not completed or scheduled".replace("  ", " "))
     for g in progress["groups"]:
         if g["still_needed"] > 0:
-            errors.append(f"Requirement not met: {g['name']} needs {g['still_needed']} more course(s) from {', '.join(g['options_remaining'])}")
+            remaining = g["options_remaining"]
+            shown = remaining[:12]
+            extra = len(remaining) - len(shown)
+            suffix = f" (+{extra} more)" if extra else ""
+            errors.append(
+                f"Requirement not met: {g['name']} needs {g['still_needed']} more course(s) "
+                f"from {', '.join(shown)}{suffix}"
+            )
 
     credit_by_code = {c: s["credits"] for c, s in states.items()}
     for code in planned_in:
         if code in catalog:
-            credit_by_code[code] = max(credit_by_code.get(code, 0), catalog[code]["credits"])
+            credit_by_code[code] = max(credit_by_code.get(code, 0), config.course_amount(catalog[code]))
     total_after = sum(credit_by_code.values()) + elective_credits
-    needed = major["total_credits"]
+    needed = config.graduation_total(major)
+    budget_units = sum(int(b.get("units") or 0) for b in major.get("unit_budgets") or [])
+    if budget_units and elective_credits < budget_units:
+        errors.append(
+            f"Open unit budgets need {budget_units} {unit} of ELECTIVE placeholders "
+            f"({elective_credits} scheduled)"
+        )
     if total_after < needed:
-        errors.append(f"Total credits would be {total_after}, but {needed} are required ({needed - total_after} short); add courses or ELECTIVE placeholders")
-    elif total_after - needed >= 4:
-        warnings.append(f"Plan reaches {total_after} credits, {total_after - needed} more than the {needed} required")
+        if unit == "credits":
+            errors.append(
+                f"Total credits would be {total_after}, but {needed} are required "
+                f"({needed - total_after} short); add courses or ELECTIVE placeholders"
+            )
+        else:
+            errors.append(
+                f"Total units would be {total_after}, but {needed} are required "
+                f"({needed - total_after} short); add courses or ELECTIVE placeholders"
+            )
+    elif total_after - needed >= limits["overage_warn"]:
+        warnings.append(
+            f"Plan reaches {total_after} {unit}, {total_after - needed} more than the {needed} required"
+        )
 
     non_empty = [label for label, _, _, items in parsed if items]
     summary = {
-        "credits_after_plan": total_after,
-        "credits_required": needed,
-        "credits_by_term": term_credits,
+        "unit_name": unit,
+        "workload_after_plan": total_after,
+        "workload_required": needed,
+        "workload_by_term": term_credits,
         "projected_graduation_term": non_empty[-1] if non_empty and not errors else None,
         "assumes_in_progress_passed": sorted(c for c, s in states.items() if s["state"] == "in_progress"),
+        "open_unit_budgets": [
+            {"name": b.get("name", ""), "units": int(b.get("units") or 0)}
+            for b in major.get("unit_budgets") or []
+        ],
+        "planner_notes": list(major.get("planner_notes") or []),
     }
+    if unit == "units":
+        summary["units_after_plan"] = total_after
+        summary["units_required"] = needed
+        summary["units_by_term"] = term_credits
+    else:
+        summary["credits_after_plan"] = total_after
+        summary["credits_required"] = needed
+        summary["credits_by_term"] = term_credits
     return _result(errors, warnings, summary)
 
 

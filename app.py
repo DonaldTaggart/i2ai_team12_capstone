@@ -12,6 +12,7 @@ from functools import wraps
 import openai
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
+import config
 import data_access as da
 import rules
 from agent import PlanError, revise_plan, start_conversation
@@ -118,7 +119,8 @@ def _caseload_student(student_id):
 @app.get("/advisor")
 @advisor_required
 def advisor_page():
-    return render_template("advisor.html", advisor=da.get_advisor(session["advisor_id"]))
+    return render_template("advisor.html", advisor=da.get_advisor(session["advisor_id"]),
+                           unit_name=config.workload()["name"])
 
 
 @app.get("/api/advisor/students")
@@ -168,7 +170,9 @@ def index():
 
     transcript = [dict(r, title=catalog.get(r["course_code"], {}).get("title") or r.get("title", ""))
                   for r in sorted(da.get_transcript(student["id"]), key=sort_key)]
-    return render_template("index.html", student=student, majors=sorted(da.load_majors()), transcript=transcript)
+    workload = config.workload()
+    return render_template("index.html", student=student, majors=sorted(da.load_majors()), transcript=transcript,
+                           unit_name=workload["name"], workload=workload)
 
 
 @app.post("/api/plan")

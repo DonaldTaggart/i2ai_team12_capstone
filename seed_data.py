@@ -3,6 +3,7 @@
 Run:  python seed_data.py      (safe to re-run; it rebuilds everything)
 """
 import json
+import shutil
 import sqlite3
 from contextlib import closing
 
@@ -101,11 +102,39 @@ MAJORS = {
 }
 
 # username, password, full name, type, intended major, entry term
-STUDENTS = [
+MOCK_STUDENTS = [
     ("alex.rivera", "demo-pass-1", "Alex Rivera", "current", "Computer Science", "Fall 2024"),
     ("jamie.chen", "demo-pass-2", "Jamie Chen", "incoming", "Mathematics", "Fall 2027"),
     ("sam.okafor", "demo-pass-3", "Sam Okafor", "current", "Computer Science", "Fall 2025"),
 ]
+
+
+def cmu_demo_students() -> list[tuple]:
+    """Fictional CMU logins. Transcripts live in data/cmu/synthetic and are copied to data/banner_<user>.csv."""
+    from gen_cmu_students import _STUDENTS
+    accounts = []
+    for index, student in enumerate(_STUDENTS, start=1):
+        kind = "incoming" if student["scenario"] == "freshman" else "current"
+        accounts.append((
+            student["id"],
+            f"demo-pass-cmu-{index}",
+            student["name"],
+            kind,
+            student["major"],
+            student["entry_term"],
+        ))
+    return accounts
+
+
+STUDENTS = MOCK_STUDENTS + cmu_demo_students()
+
+
+def _install_cmu_transcripts() -> None:
+    from gen_cmu_students import OUT_DIR, generate
+    generate()
+    for username, *_ in cmu_demo_students():
+        source = OUT_DIR / f"banner_{username}.csv"
+        shutil.copyfile(source, config.DATA_DIR / f"banner_{username}.csv")
 
 # username, password, full name, caseload first letter, caseload last letter (by student last name)
 ADVISORS = [
@@ -170,6 +199,7 @@ def _offerings_html() -> str:
 
 def seed() -> None:
     config.DATA_DIR.mkdir(exist_ok=True)
+    _install_cmu_transcripts()
     catalog = {code: {"code": code, "title": title, "credits": cr, "prereqs": pre, "description": desc}
                for code, title, cr, pre, _off, desc in COURSES}
     config.CATALOG_PATH.write_text(json.dumps(catalog, indent=2), encoding="utf-8")
@@ -200,6 +230,6 @@ def seed() -> None:
 if __name__ == "__main__":
     seed()
     print(f"Seeded {len(COURSES)} courses, {len(MAJORS)} majors, {len(STUDENTS)} students into {config.DATA_DIR}")
-    print("Demo logins:")
+    print("Demo logins (mock catalog is the default; CMU logins need PLANNER_DATASET=cmu):")
     for username, password, name, *_ in STUDENTS:
         print(f"  {username} / {password}   ({name})")

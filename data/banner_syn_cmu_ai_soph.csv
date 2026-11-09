@@ -1,0 +1,14 @@
+SHACRSE_TERM_CODE,SHACRSE_SUBJ_CODE,SHACRSE_CRSE_NUMB,SHACRSE_CRN,SHACRSE_TITLE,SHACRSE_GRDE_CODE,SHACRSE_CREDIT_HOURS,SHACRSE_RPT_IND
+202580,15,112,,Fundamentals of Programming and Computer Science,A-,12.00,I
+202580,21,120,,Differential and Integral Calculus,A,10.00,I
+202580,07,128,,First Year Seminar,A,3.00,I
+202580,99,101,,Core@CMU,A,3.00,I
+202580,85,110,,Cognitive Psychology,A-,9.00,I
+202610,15,122,,Principles of Imperative Computation,A-,12.00,I
+202610,21,122,,Integration and Approximation,A-,10.00,I
+202610,21,127,,Concepts of Mathematics,B+,12.00,I
+202610,17,200,,Ethics and Policy Issues in Computing,A,9.00,I
+202680,15,150,,Principles of Functional Programming,IP,12.00,I
+202680,21,241,,Matrices and Linear Transformations,IP,11.00,I
+202680,15,213,,Introduction to Computer Systems,IP,12.00,I
+202680,36,218,,Probability Theory for Computer Scientists,IP,9.00,I

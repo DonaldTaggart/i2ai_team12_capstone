@@ -1,0 +1,18 @@
+SHACRSE_TERM_CODE,SHACRSE_SUBJ_CODE,SHACRSE_CRSE_NUMB,SHACRSE_CRN,SHACRSE_TITLE,SHACRSE_GRDE_CODE,SHACRSE_CREDIT_HOURS,SHACRSE_RPT_IND
+202580,MATH,230,,Probability and Statistics,B-,3.00,I
+202580,MATH,101,,Calculus I,A-,4.00,I
+202580,ENG,101,,Composition,A,3.00,I
+202580,CS,101,,Introduction to Programming,B-,4.00,I
+202580,ANTH,101,,Cultural Anthropology,C+,3.00,I
+202610,ENG,102,,Writing and Rhetoric,C+,3.00,I
+202610,MATH,102,,Calculus II,B,4.00,I
+202610,CS,102,,Data Structures,B+,4.00,I
+202610,MATH,210,,Discrete Mathematics,B-,3.00,I
+202610,COMM,101,,Public Speaking,B,3.00,I
+202610,HIST,101,,World History,A-,3.00,I
+202680,CS,310,,Database Systems,IP,3.00,I
+202680,CS,201,,Computer Organization,IP,3.00,I
+202680,CS,220,,Software Engineering,IP,3.00,I
+202680,PHYS,101,,General Physics I,IP,4.00,I
+202680,SOC,101,,Introduction to Sociology,IP,3.00,I
+202680,ECON,101,,Principles of Microeconomics,IP,3.00,I

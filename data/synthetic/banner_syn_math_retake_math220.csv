@@ -1,0 +1,24 @@
+SHACRSE_TERM_CODE,SHACRSE_SUBJ_CODE,SHACRSE_CRSE_NUMB,SHACRSE_CRN,SHACRSE_TITLE,SHACRSE_GRDE_CODE,SHACRSE_CREDIT_HOURS,SHACRSE_RPT_IND
+000000,MATH,101,,Calculus I,T,4.00,I
+202480,CS,101,,Introduction to Programming,A,4.00,I
+202480,MATH,210,,Discrete Mathematics,B+,3.00,I
+202480,COMM,101,,Public Speaking,C,3.00,I
+202480,MATH,220,,Linear Algebra,D,3.00,I
+202510,MATH,102,,Calculus II,B,4.00,I
+202510,MATH,230,,Probability and Statistics,B-,3.00,I
+202510,MATH,302,,Abstract Algebra,B+,3.00,I
+202510,ENG,101,,Composition,C,3.00,I
+202510,SOC,101,,Introduction to Sociology,B+,3.00,I
+202580,ENG,102,,Writing and Rhetoric,B+,3.00,I
+202580,MATH,201,,Calculus III,B+,4.00,I
+202580,CHEM,101,,General Chemistry I,B-,4.00,I
+202580,MATH,350,,Graph Theory,A-,3.00,I
+202610,MATH,310,,Differential Equations,C+,3.00,I
+202610,POLS,101,,American Government,B+,3.00,I
+202610,BIOL,101,,General Biology I,A-,4.00,I
+202610,MATH,330,,Numerical Analysis,B+,3.00,I
+202680,MATH,301,,Real Analysis I,IP,3.00,I
+202680,MATH,320,,Mathematical Probability,IP,3.00,I
+202680,PHYS,101,,General Physics I,IP,4.00,I
+202680,ART,101,,Art Appreciation,IP,3.00,I
+202680,LANG,101,,Elementary Spanish I,IP,3.00,I

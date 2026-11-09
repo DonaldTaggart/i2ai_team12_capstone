@@ -1,0 +1,25 @@
+SHACRSE_TERM_CODE,SHACRSE_SUBJ_CODE,SHACRSE_CRSE_NUMB,SHACRSE_CRN,SHACRSE_TITLE,SHACRSE_GRDE_CODE,SHACRSE_CREDIT_HOURS,SHACRSE_RPT_IND
+202480,MATH,230,,Probability and Statistics,B-,3.00,I
+202480,ENG,101,,Composition,C,3.00,I
+202480,CS,101,,Introduction to Programming,B-,4.00,I
+202480,MATH,101,,Calculus I,C,4.00,I
+202480,SOC,101,,Introduction to Sociology,A,3.00,I
+202510,MATH,210,,Discrete Mathematics,B,3.00,I
+202510,ENG,102,,Writing and Rhetoric,A,3.00,I
+202510,COMM,101,,Public Speaking,C+,3.00,I
+202510,CS,102,,Data Structures,A-,4.00,I
+202510,MATH,102,,Calculus II,A-,4.00,I
+202580,CS,201,,Computer Organization,C+,3.00,I
+202580,CS,220,,Software Engineering,B,3.00,I
+202580,CS,310,,Database Systems,C,3.00,I
+202580,BIOL,101,,General Biology I,A,4.00,I
+202610,CS,210,,Algorithms,B+,3.00,I
+202610,CS,301,,Operating Systems,C+,3.00,I
+202610,ECON,101,,Principles of Microeconomics,B+,3.00,I
+202610,ART,101,,Art Appreciation,A-,3.00,I
+202610,PSY,101,,Introduction to Psychology,A-,3.00,I
+202680,CS,401,,Senior Capstone I,IP,3.00,I
+202680,CS,330,,Computer Networks,IP,3.00,I
+202680,POLS,101,,American Government,IP,3.00,I
+202680,PHIL,101,,Introduction to Philosophy,IP,3.00,I
+202680,LANG,101,,Elementary Spanish I,IP,3.00,I

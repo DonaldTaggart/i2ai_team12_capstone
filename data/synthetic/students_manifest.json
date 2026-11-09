@@ -1,0 +1,463 @@
+{
+  "seed": 89112,
+  "students": [
+    {
+      "id": "syn_fresh_cs_empty",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "freshman",
+        "empty"
+      ],
+      "n_rows": 0,
+      "planning_start_term": "Fall 2027",
+      "expected_notes": [
+        "empty_transcript",
+        "earned_or_ip\u22480",
+        "planning_start=Fall 2027"
+      ],
+      "path": "data/synthetic/banner_syn_fresh_cs_empty.csv"
+    },
+    {
+      "id": "syn_fresh_math_ap",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "freshman",
+        "ap_only"
+      ],
+      "n_rows": 2,
+      "planning_start_term": "Fall 2027",
+      "expected_notes": [
+        "earned_or_ip\u22487",
+        "planning_start=Fall 2027"
+      ],
+      "path": "data/synthetic/banner_syn_fresh_math_ap.csv"
+    },
+    {
+      "id": "syn_fresh_cs_ap",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "freshman",
+        "ap_only"
+      ],
+      "n_rows": 3,
+      "planning_start_term": "Fall 2027",
+      "expected_notes": [
+        "earned_or_ip\u224811",
+        "planning_start=Fall 2027"
+      ],
+      "path": "data/synthetic/banner_syn_fresh_cs_ap.csv"
+    },
+    {
+      "id": "syn_soph_cs_ontrack",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "sophomore",
+        "on_track"
+      ],
+      "n_rows": 13,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224843",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_soph_cs_ontrack.csv"
+    },
+    {
+      "id": "syn_soph_math_ontrack",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "sophomore",
+        "on_track"
+      ],
+      "n_rows": 13,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224843",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_soph_math_ontrack.csv"
+    },
+    {
+      "id": "syn_junior_cs_ontrack",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "junior",
+        "on_track"
+      ],
+      "n_rows": 24,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224877",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_junior_cs_ontrack.csv"
+    },
+    {
+      "id": "syn_junior_math_ontrack",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "junior",
+        "on_track"
+      ],
+      "n_rows": 22,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224871",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_junior_math_ontrack.csv"
+    },
+    {
+      "id": "syn_cs_retake_cs102",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "retake",
+        "below_min"
+      ],
+      "n_rows": 13,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "has_retake",
+        "earned_or_ip\u224843",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_retake_cs102.csv"
+    },
+    {
+      "id": "syn_cs_retake_cs210",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "retake",
+        "below_min"
+      ],
+      "n_rows": 24,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "has_retake",
+        "earned_or_ip\u224878",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_retake_cs210.csv"
+    },
+    {
+      "id": "syn_math_retake_math220",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "retake",
+        "below_min",
+        "junior"
+      ],
+      "n_rows": 23,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "has_retake",
+        "earned_or_ip\u224876",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_retake_math220.csv"
+    },
+    {
+      "id": "syn_cs_behind",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "behind_pace",
+        "light_load"
+      ],
+      "n_rows": 12,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224840",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_behind.csv"
+    },
+    {
+      "id": "syn_math_behind",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "behind_pace",
+        "light_load"
+      ],
+      "n_rows": 13,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224844",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_behind.csv"
+    },
+    {
+      "id": "syn_cs_heavy",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "heavy_load",
+        "sophomore"
+      ],
+      "n_rows": 17,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224856",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_heavy.csv"
+    },
+    {
+      "id": "syn_math_heavy",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "heavy_load",
+        "sophomore"
+      ],
+      "n_rows": 17,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224856",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_heavy.csv"
+    },
+    {
+      "id": "syn_cs_transferish",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "transfer",
+        "ap_heavy"
+      ],
+      "n_rows": 11,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224837",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_transferish.csv"
+    },
+    {
+      "id": "syn_math_transferish",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "transfer",
+        "ap_heavy"
+      ],
+      "n_rows": 11,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224837",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_transferish.csv"
+    },
+    {
+      "id": "syn_cs_near_grad",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "senior",
+        "near_graduation"
+      ],
+      "n_rows": 33,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u2248106",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_near_grad.csv"
+    },
+    {
+      "id": "syn_math_near_grad",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "senior",
+        "near_graduation"
+      ],
+      "n_rows": 33,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u2248105",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_near_grad.csv"
+    },
+    {
+      "id": "syn_cs_tight",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "tight_horizon",
+        "junior"
+      ],
+      "n_rows": 12,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224840",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_tight.csv"
+    },
+    {
+      "id": "syn_math_tight",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "tight_horizon",
+        "junior"
+      ],
+      "n_rows": 15,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224851",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_tight.csv"
+    },
+    {
+      "id": "syn_cs_soph_ap",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "sophomore",
+        "ap_only_start"
+      ],
+      "n_rows": 16,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224853",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_soph_ap.csv"
+    },
+    {
+      "id": "syn_cs_fail_then_ok",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "retake",
+        "not_passed_then_progress"
+      ],
+      "n_rows": 14,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "has_retake",
+        "earned_or_ip\u224848",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_fail_then_ok.csv"
+    },
+    {
+      "id": "syn_math_soph_emptyish",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "sophomore",
+        "behind_pace"
+      ],
+      "n_rows": 7,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224823",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_soph_emptyish.csv"
+    },
+    {
+      "id": "syn_cs_junior_heavy",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "junior",
+        "heavy_load"
+      ],
+      "n_rows": 28,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224890",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_junior_heavy.csv"
+    },
+    {
+      "id": "syn_math_junior_ontrack2",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "junior",
+        "on_track"
+      ],
+      "n_rows": 23,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224875",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_junior_ontrack2.csv"
+    },
+    {
+      "id": "syn_cs_senior_almost",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "senior",
+        "near_graduation"
+      ],
+      "n_rows": 30,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224896",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_senior_almost.csv"
+    },
+    {
+      "id": "syn_cs_incoming_summer",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "freshman",
+        "empty"
+      ],
+      "n_rows": 0,
+      "planning_start_term": "Fall 2027",
+      "expected_notes": [
+        "empty_transcript",
+        "earned_or_ip\u22480",
+        "planning_start=Fall 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_incoming_summer.csv"
+    },
+    {
+      "id": "syn_math_fresh_transfer_p",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "freshman",
+        "transfer"
+      ],
+      "n_rows": 4,
+      "planning_start_term": "Fall 2027",
+      "expected_notes": [
+        "earned_or_ip\u224814",
+        "planning_start=Fall 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_fresh_transfer_p.csv"
+    },
+    {
+      "id": "syn_cs_mid_retake",
+      "major": "Computer Science",
+      "scenario_tags": [
+        "retake",
+        "sophomore"
+      ],
+      "n_rows": 12,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "has_retake",
+        "earned_or_ip\u224840",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_cs_mid_retake.csv"
+    },
+    {
+      "id": "syn_math_near_tight",
+      "major": "Mathematics",
+      "scenario_tags": [
+        "senior",
+        "tight_horizon"
+      ],
+      "n_rows": 22,
+      "planning_start_term": "Spring 2027",
+      "expected_notes": [
+        "earned_or_ip\u224871",
+        "planning_start=Spring 2027"
+      ],
+      "path": "data/synthetic/banner_syn_math_near_tight.csv"
+    }
+  ]
+}

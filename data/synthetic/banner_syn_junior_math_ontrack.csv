@@ -1,0 +1,23 @@
+SHACRSE_TERM_CODE,SHACRSE_SUBJ_CODE,SHACRSE_CRSE_NUMB,SHACRSE_CRN,SHACRSE_TITLE,SHACRSE_GRDE_CODE,SHACRSE_CREDIT_HOURS,SHACRSE_RPT_IND
+202480,CS,101,,Introduction to Programming,C,4.00,I
+202480,MATH,230,,Probability and Statistics,B,3.00,I
+202480,MATH,101,,Calculus I,C,4.00,I
+202480,ENG,101,,Composition,B+,3.00,I
+202510,MATH,220,,Linear Algebra,A,3.00,I
+202510,COMM,101,,Public Speaking,C,3.00,I
+202510,MATH,210,,Discrete Mathematics,C,3.00,I
+202510,MATH,102,,Calculus II,B-,4.00,I
+202580,MATH,201,,Calculus III,B-,4.00,I
+202580,ENG,102,,Writing and Rhetoric,B-,3.00,I
+202580,PHIL,101,,Introduction to Philosophy,B+,3.00,I
+202580,THEA,101,,Introduction to Theatre,C+,3.00,I
+202580,ANTH,101,,Cultural Anthropology,C+,3.00,I
+202610,MATH,310,,Differential Equations,A,3.00,I
+202610,MATH,302,,Abstract Algebra,B+,3.00,I
+202610,LANG,101,,Elementary Spanish I,B+,3.00,I
+202610,MATH,330,,Numerical Analysis,A-,3.00,I
+202610,BIOL,101,,General Biology I,B-,4.00,I
+202680,MATH,301,,Real Analysis I,IP,3.00,I
+202680,MATH,320,,Mathematical Probability,IP,3.00,I
+202680,MATH,350,,Graph Theory,IP,3.00,I
+202680,ECON,101,,Principles of Microeconomics,IP,3.00,I
