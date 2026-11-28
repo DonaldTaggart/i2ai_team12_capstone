@@ -133,9 +133,55 @@ def short_prereqs(text: str | None) -> str:
     return ", ".join(seen)
 
 
+_PREFIX_SUBJECT = {
+    "02": "computational biology",
+    "05": "human-computer interaction",
+    "07": "artificial intelligence",
+    "10": "machine learning",
+    "11": "language technologies",
+    "15": "computer science",
+    "16": "robotics",
+    "17": "software and societal systems",
+    "21": "mathematics",
+    "36": "statistics",
+    "80": "philosophy",
+    "85": "psychology",
+}
+_SUBSTITUTE_SUBJECT = {
+    "21-259": "calculus",
+    "21-241": "linear algebra",
+    "21-127": "discrete mathematics",
+    "15-151": "mathematical foundations for computer science",
+    "15-122": "imperative programming",
+}
+
+
+def _subject_for_code(code: str) -> str:
+    normalized = str(code or "").upper()
+    if normalized in _SUBSTITUTE_SUBJECT:
+        return _SUBSTITUTE_SUBJECT[normalized]
+    prefix = normalized.split("-", 1)[0]
+    return _PREFIX_SUBJECT.get(prefix, "this area")
+
+
+def _title_topic(info: dict | None, code: str) -> str:
+    """A short topic from the course title, or the department when the title is missing."""
+    title = re.sub(r"\s+", " ", str((info or {}).get("title") or "")).strip(" .")
+    title = re.sub(r"^(?:\d{2}-\d{3,4}|[A-Z]{2,}\d{3})\s*[:\-]\s*", "", title)
+    if title and not is_prereq_like(title, info):
+        if len(title) > 80:
+            title = title[:79].rsplit(" ", 1)[0]
+        topic = title.lower()
+        return re.sub(r"\b(i{1,3}|iv|vi{0,3}|ix|xi{0,3}|x)$", lambda match: match.group(1).upper(), topic)
+    return _subject_for_code(code)
+
+
 def honest_learning_value(info: dict | None, major_name: str, code: str = "") -> str:
-    """No catalog description means no learning-value sentence."""
-    return ""
+    """One generic line from the title or department. Never a prerequisite formula."""
+    topic = _title_topic(info, code)
+    if not topic or topic == "this area":
+        return ""
+    return f"Builds skills in {topic}."
 
 
 def is_boilerplate_copy(text: str | None) -> bool:
@@ -168,6 +214,13 @@ def placement_reason(requirement: dict | None, code: str, major_name: str = "") 
         return "Open elective for a course that fits this plan."
     if "prerequisite" in label.lower():
         return "Needed before a later required course."
+    substitute = re.search(r"substitutes for\s+([A-Z0-9-]+)", label, re.I)
+    if substitute and status == "required":
+        target = substitute.group(1).upper()
+        return (
+            f"Counts toward your {_subject_for_code(target)} requirement "
+            f"(substitute for {target})."
+        )
     pretty = short_chip_label(label)
     if status == "required" and ":" in label and pretty.lower() not in {"major requirement", "university requirement", "department requirement"}:
         return f"Chosen to fill your {pretty} requirement."
@@ -305,13 +358,19 @@ def _dedupe_rows(rows: list[dict]) -> list[dict]:
             if current.get("items"):
                 incoming["items"] = current["items"]
             if current.get("done"):
-                incoming["note"] = f"{current['done']} listed course already finished. The rest is an open unit budget."
+                incoming["note"] = (
+                    f"{current['done']} listed course already finished. "
+                    "The rest is an open slot: pick any course that fits this requirement."
+                )
             kept[key] = incoming
         elif current.get("unit") == "units" and incoming.get("unit") != "units":
             if incoming.get("items"):
                 current["items"] = incoming["items"]
             if incoming.get("done"):
-                current["note"] = f"{incoming['done']} listed course already finished. The rest is an open unit budget."
+                current["note"] = (
+                    f"{incoming['done']} listed course already finished. "
+                    "The rest is an open slot: pick any course that fits this requirement."
+                )
     return [kept[key] for key in order]
 
 
@@ -409,7 +468,7 @@ def progress_cards(checklist: dict, major: dict | None) -> list[dict]:
             "total": units,
             "unit": "units",
             "count_text": _count_text(0, units, "units"),
-            "note": "Not a specific course yet.",
+            "note": "Open slot: pick any course that fits this requirement.",
             "items": [],
             "tone": "empty",
         })

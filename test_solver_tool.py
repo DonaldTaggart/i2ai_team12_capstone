@@ -372,8 +372,11 @@ class DatasetWordingTests(unittest.TestCase):
         with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
             plan = agent.normalize_plan(raw, catalog, major={"required_courses": ["15-210"]}, major_name="Artificial Intelligence")
         course = plan["terms"][0]["courses"][0]
-        self.assertNotIn("Min. grade", course["rationale"]["learning_value"])
-        self.assertNotIn("catalog has no", course["rationale"]["learning_value"].lower())
+        value = course["rationale"]["learning_value"].lower()
+        self.assertTrue(value.startswith("builds skills in "))
+        self.assertIn("data structures", value)
+        self.assertNotIn("min. grade", value)
+        self.assertNotIn("catalog has no", value)
         self.assertIn("Required for the Artificial Intelligence core", course["rationale"]["why"])
         self.assertEqual(course["prerequisites"], "15-150, 15-122")
         self.assertNotIn("Min. grade", course["prerequisites"])
@@ -403,6 +406,31 @@ class DatasetWordingTests(unittest.TestCase):
         self.assertEqual(
             short_prereqs("(15-112 Min. grade C or 15-121 Min. grade C) and 21-127 Min. grade C"),
             "15-112 or 15-121, 21-127",
+        )
+        from student_copy import honest_learning_value, placement_reason
+        self.assertEqual(
+            placement_reason(
+                {"status": "required", "label": "Major requirement: Choose one (title substitutes for 21-259)"},
+                "21-268",
+                "Artificial Intelligence",
+            ),
+            "Counts toward your calculus requirement (substitute for 21-259).",
+        )
+        generic = honest_learning_value(
+            {"title": "Parallel and Sequential Data Structures and Algorithms",
+             "prereq_text": "15-150 Min. grade C"},
+            "Artificial Intelligence",
+            "15-210",
+        )
+        self.assertEqual(generic, "Builds skills in parallel and sequential data structures and algorithms.")
+        self.assertNotIn("Min. grade", generic)
+        self.assertEqual(
+            honest_learning_value(
+                {"title": "Artificial Intelligence and Machine Learning I"},
+                "Artificial Intelligence",
+                "07-280",
+            ),
+            "Builds skills in artificial intelligence and machine learning I.",
         )
 
     def test_friday_message_claims_a_reduction_only_when_the_count_falls(self):

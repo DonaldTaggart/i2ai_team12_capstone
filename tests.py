@@ -804,6 +804,9 @@ class WebTests(unittest.TestCase):
         self.assertEqual(humanities, ["Humanities and Arts"])
         self.assertTrue(by_title["General education"]["count_label"].endswith("units")
                         or "units" in by_title["General education"]["count_label"])
+        notes = " ".join(row.get("note") or "" for card in data["cards"] for row in card["rows"])
+        self.assertIn("Open slot: pick any course that fits this requirement.", notes)
+        self.assertNotIn("Not a specific course yet.", notes)
 
     def test_logout(self):
         self.login()

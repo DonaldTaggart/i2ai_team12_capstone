@@ -56,8 +56,13 @@
     .bar > span { display:block; height:100%; background:var(--brand); border-radius:999px; }
     .tone-complete .bar > span { background:var(--ok); }
     .tone-partial .bar > span, .tone-attention .bar > span { background:#c47b00; }
-    .row-label { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:.65rem; align-items:start; font-size:.88rem; margin-top:.45rem; }
+    .req-group { margin-top:.55rem; padding-bottom:.35rem; border-bottom:1px solid #eef0f2; }
+    .req-group:last-child { border-bottom:0; padding-bottom:0; }
+    .row-label { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:.65rem; align-items:start; font-size:.88rem; margin:0; }
     .row-label .name { min-width:0; }
+    details.course-toggle { margin:.15rem 0 0; }
+    details.course-toggle > summary { width:fit-content; margin-left:auto; text-align:right; font-size:.8rem; font-weight:600; color:var(--brand); cursor:pointer; list-style:none; }
+    details.course-toggle > summary::-webkit-details-marker { display:none; }
     ul.clean { list-style:none; margin:.4rem 0 0; padding:0; }
     ul.clean li { padding:.28rem 0; border-bottom:1px solid #eef0f2; font-size:.9rem; }
     .solver-note { margin:0 0 .8rem; }
@@ -405,6 +410,7 @@
         header.append(el('h3', card.title), el('span', card.count_label || (card.total ? card.done + '/' + card.total : '—'), 'count'));
         article.append(header, el('p', card.blurb || '', 'hint'));
         (card.rows || []).forEach(row => {
+          const group = el('div', '', 'req-group');
           const width = row.total ? Math.min(100, Math.round((row.done / row.total) * 100)) : 0;
           const label = el('div', '', 'row-label');
           const name = el('span', row.label, 'name');
@@ -414,15 +420,17 @@
           const fill = el('span');
           fill.style.width = width + '%';
           bar.appendChild(fill);
-          article.append(label, bar, el('p', row.note || '', 'hint'));
+          group.append(label, bar);
+          if (row.note) group.appendChild(el('p', row.note, 'hint'));
           if (row.items && row.items.length) {
-            const more = el('details');
+            const more = el('details', '', 'course-toggle');
             more.appendChild(el('summary', 'Show ' + row.items.length + ' courses'));
             const list = el('ul', '', 'clean');
             row.items.forEach(item => list.appendChild(courseLine(item)));
             more.appendChild(list);
-            article.appendChild(more);
+            group.appendChild(more);
           }
+          article.appendChild(group);
         });
         box.appendChild(article);
       });
