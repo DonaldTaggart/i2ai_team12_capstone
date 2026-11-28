@@ -525,7 +525,7 @@ def _attach_plan_notes(result: SolveResult, major: dict) -> None:
     result.meta["planner_notes"] = notes
     result.meta["unit_name"] = config.workload()["name"]
     result.meta["unit_budgets"] = list(major.get("unit_budgets") or [])
-    marker = "These units hold a place for a requirement that is not one specific course. Confirm the classes with your advisor."
+    marker = "These units stand in for a requirement that is not one specific course."
     for plan in result.plans:
         labeled = False
         budgets = [

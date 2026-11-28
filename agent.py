@@ -12,7 +12,8 @@ import config
 import data_access as da
 import rules
 from student_copy import (
-    honest_learning_value, is_prereq_like, placement_reason, sanitize_prose,
+    honest_learning_value, is_boilerplate_copy, is_prereq_like, placement_reason,
+    present_requirement, sanitize_prose, short_prereqs,
     student_notes, student_warnings,
 )
 from tools import ToolContext, execute_tool, tool_schemas, validate_for_context
@@ -307,15 +308,7 @@ def _learning_value(course: dict, info: dict, major_name: str, requirement: dict
     if supplied and not is_prereq_like(supplied, info):
         return supplied[:400]
     if str(course.get("code", "")).upper() in rules.ELECTIVE_CODES:
-        if requirement.get("status") == "required":
-            return (
-                f"Provides required degree breadth for the {major_name} program through the "
-                f"{requirement.get('label', 'open course requirement')}."
-            )[:400]
-        return (
-            f"Allows the student to explore an interest or develop complementary skills "
-            f"alongside their {major_name} curriculum."
-        )[:400]
+        return ""
     description = str(info.get("description") or "").strip()
     if description and not is_prereq_like(description, info):
         description = re.sub(r"\s+", " ", description).rstrip(".")
@@ -339,10 +332,7 @@ def _meets_friday(offerings: dict, code: str, term_label: str) -> bool:
 
 
 def _prereq_label(info: dict) -> str:
-    text = str(info.get("prereq_text") or "").strip()
-    if not text:
-        return ""
-    return re.sub(r"\s+", " ", text)[:300]
+    return short_prereqs(info.get("prereq_text"))
 
 
 def enrich_plan_rationales(plan: dict, catalog: dict, major: dict | None,
@@ -359,17 +349,18 @@ def enrich_plan_rationales(plan: dict, catalog: dict, major: dict | None,
             code = str(course.get("code", "")).strip().upper()
             info = catalog.get(code) or {}
             if not isinstance(course.get("rationale"), dict):
-                requirement = _course_requirement(code, major, major_name, course)
+                requirement = present_requirement(_course_requirement(code, major, major_name, course))
                 course["rationale"] = {
                     "requirement": requirement,
                     "learning_value": _learning_value(course, info, major_name, requirement),
-                    "why": placement_reason(requirement, code),
+                    "why": placement_reason(requirement, code, major_name),
                 }
             else:
-                requirement = course["rationale"].get("requirement") or {}
-                course["rationale"].setdefault("why", placement_reason(requirement, code))
+                requirement = present_requirement(course["rationale"].get("requirement") or {})
+                course["rationale"]["requirement"] = requirement
+                course["rationale"]["why"] = placement_reason(requirement, code, major_name)
                 value = course["rationale"].get("learning_value")
-                if is_prereq_like(value, info):
+                if is_prereq_like(value, info) or is_boilerplate_copy(value):
                     course["rationale"]["learning_value"] = _learning_value(
                         {"code": code}, info, major_name, requirement,
                     )
@@ -440,11 +431,11 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None,
                     raw_amount = raw_course.get("credits") if unit == "units" else None
                 amount = int(raw_amount) if raw_amount not in (None, "") else limits["elective_default"]
             note = sanitize_prose(str(raw_course.get("note", "")))[:200]
-            requirement = _course_requirement(code, major, major_name, stored_course)
+            requirement = present_requirement(_course_requirement(code, major, major_name, stored_course))
             rationale = {
                 "requirement": requirement,
                 "learning_value": _learning_value(raw_course, info or {}, major_name, requirement),
-                "why": placement_reason(requirement, code),
+                "why": placement_reason(requirement, code, major_name),
             }
             course = {"code": code, "title": title, "note": note, "rationale": rationale}
             if unit == "units":

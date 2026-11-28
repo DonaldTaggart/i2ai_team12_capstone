@@ -43,52 +43,137 @@ def is_prereq_like(text: str | None, info: dict | None = None) -> bool:
     return False
 
 
+_CODE_RE = re.compile(r"\b(?:\d{2}-\d{3,4}|[A-Z]{2,}\d{3})\b")
+_SCOPE_PREFIX_RE = re.compile(
+    r"^(?:Major|University|Department)(?:\s+requirement)?\s*:\s*",
+    re.I,
+)
+
+
+def clean_requirement_label(label: str | None) -> str:
+    """Drop scrape leftovers such as a trailing ': Units'."""
+    text = re.sub(r"\s+", " ", str(label or "")).strip()
+    text = re.sub(r":\s*units\b", "", text, flags=re.I)
+    text = re.sub(r"\s+", " ", text).strip(" :")
+    return text
+
+
+def short_chip_label(label: str | None) -> str:
+    """A chip that fits one line. The full label stays in the tooltip."""
+    full = clean_requirement_label(label)
+    if not full:
+        return "Requirement"
+    substitute = re.search(r"substitutes for\s+([A-Z0-9-]+)", full, re.I)
+    if substitute:
+        return f"Substitute for {substitute.group(1)}"
+    name = _SCOPE_PREFIX_RE.sub("", full).strip()
+    if not name or name.lower() in {"major", "university", "department", "requirement"}:
+        scope = re.match(r"^(Major|University|Department)", full, re.I)
+        return f"{scope.group(1).title()} requirement" if scope else "Requirement"
+    name = re.sub(r"\s*\(min\.?\s*\d+\s*units?\)", "", name, flags=re.I)
+    name = re.sub(r"\s*\([^)]*\)", "", name)
+    name = re.sub(r"\s+from the following\b.*$", "", name, flags=re.I)
+    name = re.sub(r"^(?:plus\s+)?(?:one|two|three|choose one)\s+(?:of\s+the\s+following\s+)?", "", name, flags=re.I)
+    name = re.sub(r"\s+courses?$", "", name, flags=re.I)
+    name = re.sub(r"general computer science electives", "CS electives", name, flags=re.I)
+    name = name.strip(" :.-")
+    if not name or name.lower() in {"course", "courses", "requirement"}:
+        return "Required choice"
+    if len(name) > 32:
+        name = name[:31].rstrip() + "…"
+    return name
+
+
+def present_requirement(requirement: dict | None) -> dict:
+    """Add a short chip label. The original label is kept for the tooltip."""
+    requirement = requirement or {}
+    requirement["full_label"] = clean_requirement_label(requirement.get("label"))
+    requirement["short_label"] = short_chip_label(requirement.get("label"))
+    parts = requirement.get("parts")
+    if isinstance(parts, list):
+        for part in parts:
+            if not isinstance(part, dict):
+                continue
+            part["full_label"] = clean_requirement_label(part.get("label"))
+            part["short_label"] = short_chip_label(part.get("label"))
+    return requirement
+
+
+def short_prereqs(text: str | None) -> str:
+    """Turn a catalog prerequisite formula into a short code list."""
+    raw = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not raw:
+        return ""
+    tokens = re.findall(r"\b(?:\d{2}-\d{3,4}|[A-Z]{2,}\d{3})\b|\bor\b|\band\b", raw, re.I)
+    groups: list[str] = []
+    current: list[str] = []
+    joining = "and"
+    for token in tokens:
+        lowered = token.lower()
+        if lowered == "or":
+            joining = "or"
+            continue
+        if lowered == "and":
+            if current:
+                groups.append(" or ".join(dict.fromkeys(current)) if joining == "or" else current[0])
+                if joining != "or":
+                    groups.extend(current[1:])
+            current = []
+            joining = "and"
+            continue
+        current.append(token)
+    if current:
+        groups.append(" or ".join(dict.fromkeys(current)) if joining == "or" else current[0])
+        if joining != "or":
+            groups.extend(current[1:])
+    seen = []
+    for group in groups:
+        if group and group not in seen:
+            seen.append(group)
+    return ", ".join(seen)
+
+
 def honest_learning_value(info: dict | None, major_name: str, code: str = "") -> str:
-    """Short fallback when the catalog has no real description."""
-    title = str((info or {}).get("title") or code or "This course").strip()
+    """No catalog description means no learning-value sentence."""
+    return ""
+
+
+def is_boilerplate_copy(text: str | None) -> bool:
+    raw = (text or "").lower()
     return (
-        f"Builds on {title} for the {major_name} major. "
-        "The catalog has no separate description, so this is not a detailed learning outcome."
-    )[:400]
+        "catalog has no separate description" in raw
+        or "you don't have a choice" in raw
+        or "confirm the classes with your advisor" in raw
+        or "confirm the classes with an advisor" in raw
+    )
 
 
-def placement_reason(requirement: dict | None, code: str) -> str:
-    """Why this course is in the plan, in the words a student or advisor can scan."""
+def placement_reason(requirement: dict | None, code: str, major_name: str = "") -> str:
+    """One specific sentence for why this course is in the plan."""
     requirement = requirement or {}
     status = requirement.get("status")
     label = str(requirement.get("label") or "")
     parts = requirement.get("parts") if isinstance(requirement.get("parts"), list) else []
+    major = (major_name or "this major").strip()
     if str(code).upper() in rules.ELECTIVE_CODES:
-        if len(parts) > 1:
-            names = ", ".join(
-                str(part.get("label") or part.get("name") or "").strip()
-                for part in parts if part.get("label") or part.get("name")
-            )
-            return (
-                f"These units cover {names}. The solver reserved them and did not pick specific courses."
-            )
-        if status == "required":
-            return (
-                "This is a requirement, but not one specific course. "
-                "The solver reserved these units; confirm the classes with your advisor."
-            )
-        return (
-            "This is an elective left open for you. "
-            "Use it for a course that fits your transcript and preferences."
-        )
+        source = parts[0] if parts else {"label": label}
+        pretty = short_chip_label(source.get("label") or label)
+        if status == "required" or parts:
+            sentence = f"Elective units reserved for your {pretty} requirement."
+            if len(parts) > 1:
+                also = short_chip_label(parts[1].get("label") or "")
+                if also and also != pretty:
+                    sentence += f" Part of the block also covers {also}."
+            return sentence
+        return "Open elective for a course that fits this plan."
     if "prerequisite" in label.lower():
-        return (
-            "This is a requirement. You don't have a choice about taking it, "
-            "because a later course depends on it."
-        )
-    if status == "required" and ":" in label:
-        return (
-            "This is one option in a required choice. "
-            "The solver chose it for you because of your transcript and preferences."
-        )
+        return "Needed before a later required course."
+    pretty = short_chip_label(label)
+    if status == "required" and ":" in label and pretty.lower() not in {"major requirement", "university requirement", "department requirement"}:
+        return f"Chosen to fill your {pretty} requirement."
     if status == "required":
-        return "This is a requirement. You don't have a choice about taking it."
-    return "This is an elective the solver chose for you because of your transcript and preferences."
+        return f"Required for the {major} core."
+    return f"Chosen because it fits the {major} plan."
 
 
 def sanitize_prose(text: str | None) -> str:
@@ -187,9 +272,62 @@ def _tone(done: int, total: int, attention: bool = False) -> str:
 
 
 def _clean_name(name: str) -> str:
-    text = re.sub(r":\s*units\s*$", "", str(name or ""), flags=re.I).strip()
-    text = re.sub(r"\s+", " ", text)
-    return text[:80] or "Requirement"
+    text = clean_requirement_label(name)
+    text = re.sub(r"\s*\([^)]*\)", "", text).strip()
+    text = re.sub(r"\s+from the following\b.*$", "", text, flags=re.I)
+    text = text.strip(" :.-")
+    return text[:90] or "Requirement"
+
+
+def _norm_label(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
+
+
+def _count_text(done: int, total: int, unit: str | None) -> str:
+    if unit == "units":
+        return f"{done}/{total} units"
+    return f"{done}/{total} courses"
+
+
+def _dedupe_rows(rows: list[dict]) -> list[dict]:
+    """One row per requirement name. A unit budget wins over a same-named course list."""
+    kept: dict[str, dict] = {}
+    order: list[str] = []
+    for row in rows:
+        key = _norm_label(row.get("detail") or row.get("label") or "")
+        if key not in kept:
+            kept[key] = row
+            order.append(key)
+            continue
+        current = kept[key]
+        incoming = row
+        if incoming.get("unit") == "units" and current.get("unit") != "units":
+            if current.get("items"):
+                incoming["items"] = current["items"]
+            if current.get("done"):
+                incoming["note"] = f"{current['done']} listed course already finished. The rest is an open unit budget."
+            kept[key] = incoming
+        elif current.get("unit") == "units" and incoming.get("unit") != "units":
+            if incoming.get("items"):
+                current["items"] = incoming["items"]
+            if incoming.get("done"):
+                current["note"] = f"{incoming['done']} listed course already finished. The rest is an open unit budget."
+    return [kept[key] for key in order]
+
+
+def _header_count(rows: list[dict]) -> str:
+    if not rows:
+        return "—"
+    kinds = {(row.get("unit") or "courses") for row in rows}
+    if len(kinds) == 1:
+        kind = next(iter(kinds))
+        return _count_text(sum(row["done"] for row in rows), sum(row["total"] for row in rows), kind if kind == "units" else None)
+    course = [row for row in rows if row.get("unit") != "units"]
+    units = [row for row in rows if row.get("unit") == "units"]
+    return (
+        f"{_count_text(sum(row['done'] for row in course), sum(row['total'] for row in course), None)}"
+        f" · {_count_text(sum(row['done'] for row in units), sum(row['total'] for row in units), 'units')}"
+    )
 
 
 def progress_cards(checklist: dict, major: dict | None) -> list[dict]:
@@ -230,6 +368,7 @@ def progress_cards(checklist: dict, major: dict | None) -> list[dict]:
         "done": done,
         "in_progress": in_progress,
         "total": len(required),
+        "count_text": _count_text(done, len(required), None),
         "note": f"{len(required) - done - in_progress} not started" if required else "None listed",
         "items": required,
         "tone": _tone(done, len(required), attention),
@@ -241,11 +380,15 @@ def progress_cards(checklist: dict, major: dict | None) -> list[dict]:
         choose = int(group.get("choose") or 0)
         option_count = len(group.get("items") or [])
         retake = any(item.get("retake_needed") for item in group.get("items") or [])
+        raw_name = group.get("name") or "Choice"
+        label = short_chip_label(raw_name)
         cards[bucket]["rows"].append({
-            "label": _clean_name(group.get("name") or "Choice"),
+            "label": label,
+            "detail": clean_requirement_label(raw_name),
             "done": fulfilled,
             "in_progress": started,
             "total": choose,
+            "count_text": _count_text(fulfilled, choose, None),
             "note": f"Choose {choose} of {option_count}" if option_count else f"Choose {choose}",
             "items": group.get("items") or [],
             "tone": _tone(fulfilled, choose, retake),
@@ -254,33 +397,37 @@ def progress_cards(checklist: dict, major: dict | None) -> list[dict]:
         units = int(budget.get("units") or 0)
         if units <= 0:
             continue
-        name = _clean_name(budget.get("name") or "Open units")
+        name = short_chip_label(budget.get("name") or "Open units")
         bucket = _bucket_for(name, budget.get("section") or "")
         if bucket == "major" and "elective" in name.lower():
             bucket = "electives"
         cards[bucket]["rows"].append({
             "label": name,
+            "detail": clean_requirement_label(budget.get("name") or name),
             "done": 0,
             "in_progress": 0,
             "total": units,
             "unit": "units",
-            "note": f"{units} units reserved when a plan is built. Not a specific course.",
+            "count_text": _count_text(0, units, "units"),
+            "note": "Not a specific course yet.",
             "items": [],
             "tone": "empty",
         })
     ordered = []
     for key in ("core", "major", "electives", "gen_ed"):
         card = cards[key]
-        rows = card["rows"]
+        rows = _dedupe_rows(card["rows"])
+        card["rows"] = rows
         course_rows = [row for row in rows if row.get("unit") != "units"]
         if course_rows:
             done_sum = sum(row["done"] for row in course_rows)
             total_sum = sum(row["total"] for row in course_rows)
         else:
-            done_sum = 0
+            done_sum = sum(row["done"] for row in rows)
             total_sum = sum(row["total"] for row in rows)
         card["done"] = done_sum
         card["total"] = total_sum
+        card["count_label"] = _header_count(rows)
         card["tone"] = _tone(
             done_sum, total_sum,
             any(row.get("tone") == "attention" for row in rows),

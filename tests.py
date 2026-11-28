@@ -93,9 +93,17 @@ class PaceTests(unittest.TestCase):
         self.assertEqual(on_track["next_term"], "Spring 2027")
         self.assertIn("8 Fall/Spring", on_track["rule"])
         self.assertIn("in progress", on_track["rule"])
+        self.assertEqual(
+            on_track["summary"],
+            "Expected ~90 units after 2 semesters; you have 80 earned and 44 in progress.",
+        )
 
         behind = rules.degree_pace("Fall 2025", "Fall 2026", earned=22, degree_total=360, in_progress=0)
         self.assertEqual(behind["status"], "behind")
+        self.assertEqual(
+            behind["summary"],
+            "Expected ~90 units after 2 semesters; you have 22.",
+        )
         self.assertGreater(behind["extra_terms"], 0)
         self.assertNotEqual(behind["expected_graduation"], "Spring 2029")
 
@@ -785,6 +793,17 @@ class WebTests(unittest.TestCase):
         self.assertEqual(data["pace"]["expected_graduation"], "Spring 2029")
         titles = [card["title"] for card in data["cards"]]
         self.assertEqual(titles, ["Required core", "Major choices", "Electives", "General education"])
+        by_title = {card["title"]: card for card in data["cards"]}
+        self.assertIn("courses", by_title["Required core"]["count_label"])
+        self.assertIn("units", by_title["Electives"]["count_label"])
+        self.assertNotIn("courses", by_title["Electives"]["count_label"])
+        humanities = [
+            row["label"] for row in by_title["General education"]["rows"]
+            if "humanities" in row["label"].lower()
+        ]
+        self.assertEqual(humanities, ["Humanities and Arts"])
+        self.assertTrue(by_title["General education"]["count_label"].endswith("units")
+                        or "units" in by_title["General education"]["count_label"])
 
     def test_logout(self):
         self.login()

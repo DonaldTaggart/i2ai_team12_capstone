@@ -203,7 +203,8 @@ def workload_totals(states: dict) -> dict:
 
 
 def degree_pace(entry_term: str, current_term: str, earned: int, degree_total: int,
-                in_progress: int = 0, standard_terms: int = STANDARD_DEGREE_TERMS) -> dict:
+                in_progress: int = 0, standard_terms: int = STANDARD_DEGREE_TERMS,
+                unit_name: str = "units") -> dict:
     """Say whether earned + in-progress workload is keeping a standard 8-semester pace.
 
     The current term is still open, so its own 1/8 share is not due yet. In-progress
@@ -236,6 +237,16 @@ def degree_pace(entry_term: str, current_term: str, earned: int, degree_total: i
         nxt = entry_term
     elif _valid_term(current_term):
         nxt = next_term(current_term, include_summer=False)
+    unit = unit_name or "units"
+    if completed <= 0:
+        summary = f"No completed semester yet, so the first term starts the {standard_terms}-semester plan."
+    elif in_progress:
+        summary = (
+            f"Expected ~{expected} {unit} after {completed} semesters; "
+            f"you have {earned} earned and {in_progress} in progress."
+        )
+    else:
+        summary = f"Expected ~{expected} {unit} after {completed} semesters; you have {earned}."
     return {
         "status": status,
         "label": labels[status],
@@ -251,6 +262,7 @@ def degree_pace(entry_term: str, current_term: str, earned: int, degree_total: i
         "expected_graduation": graduation,
         "next_term": nxt,
         "rule": PACE_RULE,
+        "summary": summary,
     }
 
 

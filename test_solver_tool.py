@@ -302,7 +302,9 @@ class DatasetWordingTests(unittest.TestCase):
         rationale = plan["terms"][0]["courses"][0]["rationale"]
         self.assertEqual(rationale["requirement"]["status"], "required")
         self.assertEqual(rationale["requirement"]["scope"], "university")
-        self.assertIn("Humanities and Arts", rationale["learning_value"])
+        self.assertIn("Humanities and Arts", rationale["why"])
+        self.assertNotIn("catalog has no separate description", rationale["learning_value"].lower())
+        self.assertNotIn("don't have a choice", rationale["why"].lower())
 
     def test_solver_labels_open_budget_placeholders_at_runtime(self):
         from solver import SolveResult, _attach_plan_notes
@@ -371,10 +373,37 @@ class DatasetWordingTests(unittest.TestCase):
             plan = agent.normalize_plan(raw, catalog, major={"required_courses": ["15-210"]}, major_name="Artificial Intelligence")
         course = plan["terms"][0]["courses"][0]
         self.assertNotIn("Min. grade", course["rationale"]["learning_value"])
-        self.assertIn("don't have a choice", course["rationale"]["why"])
-        self.assertIn("15-150", course["prerequisites"])
+        self.assertNotIn("catalog has no", course["rationale"]["learning_value"].lower())
+        self.assertIn("Required for the Artificial Intelligence core", course["rationale"]["why"])
+        self.assertEqual(course["prerequisites"], "15-150, 15-122")
+        self.assertNotIn("Min. grade", course["prerequisites"])
         self.assertNotIn("choice cue", " ".join(plan["notes"]).lower())
         self.assertNotIn("diagnosis is null", (plan["summary"] + plan["reasoning"]).lower())
+
+    def test_chip_and_prereq_copy_stay_short(self):
+        from student_copy import present_requirement, short_chip_label, short_prereqs
+        self.assertEqual(
+            short_chip_label("Major requirement: One Human-AI Interaction course from the following (min. 12 units):"),
+            "Human-AI Interaction",
+        )
+        self.assertEqual(
+            short_chip_label("Choose one (title substitutes for 21-259)"),
+            "Substitute for 21-259",
+        )
+        self.assertNotIn("Units", short_chip_label("One of the following courses: Units"))
+        shown = present_requirement({
+            "label": "Major: Two general computer science electives",
+            "parts": [
+                {"label": "Major: Two general computer science electives"},
+                {"label": "University: Science and Engineering"},
+            ],
+        })
+        self.assertEqual(shown["short_label"], "CS electives")
+        self.assertEqual(shown["parts"][1]["short_label"], "Science and Engineering")
+        self.assertEqual(
+            short_prereqs("(15-112 Min. grade C or 15-121 Min. grade C) and 21-127 Min. grade C"),
+            "15-112 or 15-121, 21-127",
+        )
 
     def test_friday_message_claims_a_reduction_only_when_the_count_falls(self):
         from solver import friday_status_message

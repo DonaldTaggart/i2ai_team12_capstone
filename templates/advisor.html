@@ -43,11 +43,14 @@
     .meter { height:6px; background:#e6ebf0; border-radius:999px; margin:.15rem .85rem .35rem; }
     .meter-fill { display:block; height:100%; background:var(--brand); border-radius:999px; }
     .meter-fill.over { background:var(--bad); }
-    .why { display:block; margin-top:.28rem; font-size:.84rem; }
+    .why { display:block; margin-top:.28rem; font-size:.84rem; text-wrap:pretty; }
     .learn, .prereq, .note { display:block; color:var(--muted); font-size:.8rem; margin-top:.15rem; }
     .fri-badge { display:inline-block; margin-left:.35rem; padding:.02rem .42rem; border-radius:999px;
                  background:#fff4d6; color:#7a5200; font-size:.72rem; font-weight:700; }
-    .chip-tag { display:inline-block; margin:.35rem .3rem 0 0; padding:.1rem .48rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+    .chip-tag { display:inline-block; max-width:12rem; margin:.35rem .3rem 0 0; padding:.1rem .48rem; border-radius:999px; font-size:.72rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+    details.prereq { margin-top:.25rem; }
+    details.prereq summary { cursor:pointer; font-size:.78rem; font-weight:600; color:var(--muted); }
+    details.prereq p { margin:.15rem 0 0; font-size:.78rem; color:var(--muted); }
     .chip-university { background:#efe7fb; color:#5b2c83; }
     .chip-major { background:#e7f0fb; color:#1d4e89; }
     .chip-department { background:#e7f6f4; color:#0f6e6e; }
@@ -165,10 +168,14 @@
     function requirementChips(requirement) {
       const wrap = el('span');
       const parts = requirement && requirement.parts && requirement.parts.length ? requirement.parts : [requirement || {}];
-      parts.forEach(part => {
-        const scope = part.scope || 'elective';
-        wrap.appendChild(el('span', part.label || (scope === 'elective' ? 'Elective' : 'Requirement'), 'chip-tag chip-' + scope));
-      });
+      const part = parts[0] || {};
+      const scope = part.scope || requirement.scope || 'elective';
+      const short = part.short_label || requirement.short_label || part.label || (scope === 'elective' ? 'Elective' : 'Requirement');
+      const full = part.full_label || requirement.full_label || part.label || short;
+      const chip = el('span', short, 'chip-tag chip-' + scope);
+      const also = parts.slice(1).map(item => item.short_label || item.label).filter(Boolean);
+      chip.title = also.length ? full + '. Also counts toward ' + also.join(', ') + '.' : full;
+      wrap.appendChild(chip);
       return wrap;
     }
 
@@ -203,9 +210,10 @@
           if (course.rationale && course.rationale.why) item.appendChild(el('span', course.rationale.why, 'why'));
           if (course.rationale && course.rationale.learning_value) item.appendChild(el('span', course.rationale.learning_value, 'learn'));
           if (course.prerequisites) {
-            const line = el('span', '', 'prereq');
-            line.append(el('strong', 'Prerequisites: '), document.createTextNode(course.prerequisites));
-            item.appendChild(line);
+            const more = el('details', '', 'prereq');
+            more.appendChild(el('summary', 'Prereqs'));
+            more.appendChild(el('p', course.prerequisites));
+            item.appendChild(more);
           }
           if (course.note) item.appendChild(el('span', course.note, 'note'));
           list.appendChild(item);
@@ -340,7 +348,7 @@
         text.appendChild(el('span', student.full_name, 'who'));
         text.appendChild(el('span', (student.intended_major || '') + ' · ' + (student.review_status || 'no plan submitted'), 'hint'));
         const pace = student.pace;
-        const pill = el('span', pace ? pace.label : 'No pace', 'pace-pill tone-' + ((pace && pace.status) || 'empty'));
+        const pill = el('span', pace ? pace.label : 'Pace unavailable', 'pace-pill tone-' + ((pace && pace.status) || 'empty'));
         if (pace && pace.rule) pill.title = pace.rule;
         button.append(text, pill);
         button.addEventListener('click', () => loadStudent(student.id));
@@ -373,7 +381,7 @@
       }
     }
 
-    loadList().then(students => { if (students.length) loadStudent(selectEl.value); });
+    loadList();
     setInterval(() => loadList(currentId), 30000);
   </script>
 </body>

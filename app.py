@@ -143,6 +143,7 @@ def _pace_for_student(student: dict) -> dict | None:
     return rules.degree_pace(
         student["entry_term"], config.CURRENT_TERM,
         totals["earned"], config.graduation_total(major), totals["in_progress"],
+        unit_name=config.workload()["name"],
     )
 
 
@@ -168,11 +169,18 @@ def advisor_page():
                            unit_name=workload["name"], workload=workload)
 
 
+def _in_active_catalog(student: dict) -> bool:
+    """In the units dataset, hide leftover demo accounts from the other catalog."""
+    if not config.uses_units():
+        return True
+    return (student.get("intended_major") or "") in da.load_majors()
+
+
 @app.get("/api/advisor/students")
 @advisor_required
 def api_advisor_students():
     advisor_id = session["advisor_id"]
-    students = da.list_caseload(advisor_id)
+    students = [student for student in da.list_caseload(advisor_id) if _in_active_catalog(student)]
     for student in students:
         pace = _pace_for_student(student)
         student["pace"] = None if pace is None else {
@@ -186,7 +194,10 @@ def api_advisor_students():
         }
     return jsonify(
         students=students,
-        pending_alerts=da.list_pending_advisor_plans(advisor_id),
+        pending_alerts=[
+            student for student in da.list_pending_advisor_plans(advisor_id)
+            if _in_active_catalog(student)
+        ],
     )
 
 
@@ -315,6 +326,7 @@ def api_checklist():
     pace = rules.degree_pace(
         student.get("entry_term") or "", config.CURRENT_TERM,
         totals["earned"], config.graduation_total(major), totals["in_progress"],
+        unit_name=config.workload()["name"],
     )
     return jsonify(
         major=major_name,

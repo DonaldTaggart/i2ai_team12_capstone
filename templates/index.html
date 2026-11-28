@@ -38,6 +38,7 @@
     .summary-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:.9rem 1rem; min-height:7.5rem; }
     .summary-card h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 .35rem; }
     .summary-card .figure { font-size:1.35rem; font-weight:700; margin:0; line-height:1.2; }
+    .summary-card .hint { text-wrap:pretty; }
     .pace-pill, .tone-pill { display:inline-block; border-radius:999px; padding:.15rem .65rem; font-weight:700; font-size:.95rem; }
     .tone-on_track, .tone-ahead, .tone-complete { background:var(--okbg); color:var(--ok); }
     .tone-behind, .tone-attention { background:var(--badbg); color:var(--bad); }
@@ -49,13 +50,14 @@
     .rule summary { font-weight:600; color:var(--brand); }
     .progress-grid { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
     .progress-card { border:1px solid var(--line); border-radius:10px; padding:.8rem .9rem; background:#fbfcfd; }
-    .progress-card header { display:flex; justify-content:space-between; gap:.5rem; align-items:baseline; margin-bottom:.35rem; }
-    .count { font-variant-numeric:tabular-nums; font-weight:700; }
+    .progress-card header { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:.5rem; align-items:baseline; margin-bottom:.35rem; }
+    .count { font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; }
     .bar { height:8px; background:#e6ebf0; border-radius:999px; overflow:hidden; margin:.25rem 0 .45rem; }
     .bar > span { display:block; height:100%; background:var(--brand); border-radius:999px; }
     .tone-complete .bar > span { background:var(--ok); }
     .tone-partial .bar > span, .tone-attention .bar > span { background:#c47b00; }
-    .row-label { display:flex; justify-content:space-between; gap:.5rem; font-size:.88rem; margin-top:.45rem; }
+    .row-label { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:.65rem; align-items:start; font-size:.88rem; margin-top:.45rem; }
+    .row-label .name { min-width:0; }
     ul.clean { list-style:none; margin:.4rem 0 0; padding:0; }
     ul.clean li { padding:.28rem 0; border-bottom:1px solid #eef0f2; font-size:.9rem; }
     .solver-note { margin:0 0 .8rem; }
@@ -95,11 +97,14 @@
     .meter { height:6px; background:#e6ebf0; border-radius:999px; margin:.15rem .85rem .35rem; }
     .meter-fill { display:block; height:100%; background:var(--brand); border-radius:999px; }
     .meter-fill.over { background:var(--bad); }
-    .why { display:block; margin-top:.28rem; font-size:.84rem; }
+    .why { display:block; margin-top:.28rem; font-size:.84rem; text-wrap:pretty; }
     .learn, .prereq, .note { display:block; color:var(--muted); font-size:.8rem; margin-top:.15rem; }
     .fri-badge { display:inline-block; margin-left:.35rem; padding:.02rem .42rem; border-radius:999px;
                  background:#fff4d6; color:#7a5200; font-size:.72rem; font-weight:700; }
-    .chip-tag { display:inline-block; margin:.35rem .3rem 0 0; padding:.1rem .48rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+    .chip-tag { display:inline-block; max-width:12rem; margin:.35rem .3rem 0 0; padding:.1rem .48rem; border-radius:999px; font-size:.72rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+    details.prereq { margin-top:.25rem; }
+    details.prereq summary { cursor:pointer; font-size:.78rem; font-weight:600; color:var(--muted); }
+    details.prereq p { margin:.15rem 0 0; font-size:.78rem; color:var(--muted); }
     .chip-university { background:#efe7fb; color:#5b2c83; }
     .chip-major { background:#e7f0fb; color:#1d4e89; }
     .chip-department { background:#e7f6f4; color:#0f6e6e; }
@@ -164,7 +169,7 @@
 
     <section class="card" id="plan-entry">
       <h2>Plan my next terms</h2>
-      <p class="solver-note"><span class="solver-pill">Verified by solver</span> The optimizer builds the schedule. The server then checks prerequisites, offerings, meeting times, unit limits, and degree requirements. A plan that passes shows this mark again. It is a planning aid, not an official registration.</p>
+      <p class="hint">The optimizer builds the schedule, then the server checks prerequisites, offerings, meeting times, unit limits, and degree requirements. A plan that passes is marked on the result. This is a planning aid, not an official registration.</p>
       <p class="hint" id="workload-hint">Workload is measured in {{ unit_name }}: {{ workload.min_per_term }}–{{ workload.max_per_term }} per Fall or Spring term (preferred {{ workload.preferred_per_term }}; summer up to {{ workload.max_summer }}).</p>
       <div class="example-chips" role="group" aria-label="Example requests">
         <button type="button" class="chip" data-request="Cap at {{ workload.preferred_per_term }} {{ unit_name }} in Spring 2028">Cap one term</button>
@@ -318,10 +323,14 @@
     function requirementChips(requirement) {
       const wrap = el('span', '', 'tag-row');
       const parts = requirement && requirement.parts && requirement.parts.length ? requirement.parts : [requirement || {}];
-      parts.forEach(part => {
-        const scope = part.scope || 'elective';
-        wrap.appendChild(el('span', part.label || (scope === 'elective' ? 'Elective' : 'Requirement'), 'chip-tag chip-' + scope));
-      });
+      const part = parts[0] || {};
+      const scope = part.scope || requirement.scope || 'elective';
+      const short = part.short_label || requirement.short_label || part.label || (scope === 'elective' ? 'Elective' : 'Requirement');
+      const full = part.full_label || requirement.full_label || part.label || short;
+      const chip = el('span', short, 'chip-tag chip-' + scope);
+      const also = parts.slice(1).map(item => item.short_label || item.label).filter(Boolean);
+      chip.title = also.length ? full + '. Also counts toward ' + also.join(', ') + '.' : full;
+      wrap.appendChild(chip);
       return wrap;
     }
 
@@ -361,9 +370,10 @@
           if (course.rationale && course.rationale.why) item.appendChild(el('span', course.rationale.why, 'why'));
           if (course.rationale && course.rationale.learning_value) item.appendChild(el('span', course.rationale.learning_value, 'learn'));
           if (course.prerequisites) {
-            const line = el('span', '', 'prereq');
-            line.append(el('strong', 'Prerequisites: '), document.createTextNode(course.prerequisites));
-            item.appendChild(line);
+            const more = el('details', '', 'prereq');
+            more.appendChild(el('summary', 'Prereqs'));
+            more.appendChild(el('p', course.prerequisites));
+            item.appendChild(more);
           }
           if (course.note) item.appendChild(el('span', course.note, 'note'));
           list.appendChild(item);
@@ -392,12 +402,14 @@
       (cards || []).forEach(card => {
         const article = el('article', '', 'progress-card tone-' + (card.tone || 'empty'));
         const header = el('header');
-        header.append(el('h3', card.title), el('span', (card.total ? card.done + '/' + card.total : '—'), 'count'));
+        header.append(el('h3', card.title), el('span', card.count_label || (card.total ? card.done + '/' + card.total : '—'), 'count'));
         article.append(header, el('p', card.blurb || '', 'hint'));
         (card.rows || []).forEach(row => {
           const width = row.total ? Math.min(100, Math.round((row.done / row.total) * 100)) : 0;
           const label = el('div', '', 'row-label');
-          label.append(el('span', row.label), el('span', row.done + '/' + row.total, 'count'));
+          const name = el('span', row.label, 'name');
+          if (row.detail && row.detail !== row.label) name.title = row.detail;
+          label.append(name, el('span', row.count_text || (row.done + '/' + row.total), 'count'));
           const bar = el('div', '', 'bar');
           const fill = el('span');
           fill.style.width = width + '%';
@@ -433,18 +445,14 @@
       statusCard.replaceChildren(heading);
       const pill = el('p', pace.label || 'Unavailable', 'pace-pill tone-' + (pace.status || 'empty'));
       statusCard.appendChild(pill);
-      if (pace.completed_terms != null) {
-        statusCard.appendChild(el('p', pace.completed_terms + ' of ' + pace.standard_terms + ' semesters completed', 'hint'));
-      }
+      if (pace.summary) statusCard.appendChild(el('p', pace.summary, 'hint'));
       const rule = el('details', '', 'rule');
       rule.append(el('summary', 'How this is decided'), el('p', pace.rule || ''));
       statusCard.appendChild(rule);
 
       const unitCard = fillSummary('summary-units', (pace.earned != null ? pace.earned : '—') + ' / ' + (pace.degree_total || '—'));
-      const extra = [];
-      if (pace.in_progress) extra.push(pace.in_progress + ' in progress');
-      if (pace.expected != null) extra.push(pace.expected + ' expected so far');
-      if (extra.length) unitCard.appendChild(el('p', extra.join(' · '), 'hint'));
+      if (pace.in_progress) unitCard.appendChild(el('p', pace.in_progress + ' in progress', 'hint'));
+      if (pace.expected != null) unitCard.appendChild(el('p', 'Expected ' + pace.expected, 'hint'));
 
       fillSummary('summary-grad', pace.expected_graduation || '—',
         el('p', pace.extra_terms ? pace.extra_terms + ' term(s) later than a standard plan' : 'Standard 8-semester plan', 'hint'));
