@@ -48,6 +48,8 @@
     .code { font-weight:700; }
     .cr { color:var(--muted); float:right; }
     .note { display:block; color:var(--muted); font-size:.82rem; }
+    .requirement-tag { display:inline-block; margin-top:.3rem; padding:.12rem .4rem; border-radius:4px;
+                       background:#eef4fb; color:var(--brand); font-size:.72rem; font-weight:600; }
     .notes { margin:1rem 0 0 1.1rem; padding:0; color:var(--muted); }
     details.turn { border:1px solid var(--line); border-radius:10px; padding:.75rem 1rem; margin-bottom:1rem; }
     details.turn > summary { font-size:1.05rem; margin-bottom:.5rem; }
@@ -204,6 +206,12 @@
           const courseAmount = c.units != null ? c.units : c.credits;
           li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
           if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title));
+          if (c.rationale) {
+            const requirement = c.rationale.requirement || {};
+            li.appendChild(el('span', requirement.label || (requirement.status === 'elective' ? 'Elective' : 'Required'),
+                              'requirement-tag'));
+            if (c.rationale.learning_value) li.appendChild(el('span', c.rationale.learning_value, 'note'));
+          }
           if (c.note) li.appendChild(el('span', c.note, 'note'));
           ul.appendChild(li);
         });

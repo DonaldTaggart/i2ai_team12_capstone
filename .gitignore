@@ -219,3 +219,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local reset marker used to invalidate Flask sessions after an administrative reset.
+.planner-session-reset-token

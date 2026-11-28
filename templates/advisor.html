@@ -38,10 +38,18 @@
     .code { font-weight:700; }
     .cr { color:var(--muted); float:right; }
     .note { display:block; color:var(--muted); font-size:.82rem; }
+    .requirement-tag { display:inline-block; margin-top:.3rem; padding:.12rem .4rem; border-radius:4px;
+                       background:#eef4fb; color:var(--brand); font-size:.72rem; font-weight:600; }
     .actions { display:flex; gap:.75rem; margin-top:1rem; }
     .reject-box { margin-top:1rem; display:none; }
     .reject-box.on { display:block; }
     .reject-box .row { display:flex; gap:.75rem; margin-top:.75rem; }
+    .alerts { display:grid; gap:.65rem; }
+    .alert { display:flex; justify-content:space-between; align-items:center; gap:1rem;
+             padding:.75rem .85rem; border:1px solid #efd89b; border-radius:8px; background:var(--warnbg); }
+    .alert p { margin:0; }
+    .alert .submitted { color:var(--muted); font-size:.82rem; }
+    .alert button { flex:0 0 auto; background:var(--warn); }
   </style>
 </head>
 <body>
@@ -55,6 +63,11 @@
     </div>
   </header>
   <main>
+    <section class="card" aria-labelledby="alerts-title">
+      <h2 id="alerts-title">Pending approvals</h2>
+      <div id="alerts" class="alerts" aria-live="polite"><div class="hint">Loading…</div></div>
+    </section>
+
     <section class="card">
       <h2>Your caseload</h2>
       <label for="student-select">Student</label>
@@ -94,6 +107,7 @@
     const rejectBox = document.getElementById('reject-box');
     const reasonEl = document.getElementById('reason');
     const msgEl = document.getElementById('msg');
+    const alertsEl = document.getElementById('alerts');
     let currentId = null;
 
     function el(tag, text, cls) {
@@ -118,6 +132,12 @@
           const courseAmount = c.units != null ? c.units : c.credits;
           li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
           if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title || ''));
+          if (c.rationale) {
+            const requirement = c.rationale.requirement || {};
+            li.appendChild(el('span', requirement.label || (requirement.status === 'elective' ? 'Elective' : 'Required'),
+                              'requirement-tag'));
+            if (c.rationale.learning_value) li.appendChild(el('span', c.rationale.learning_value, 'note'));
+          }
           if (c.note) li.appendChild(el('span', c.note, 'note'));
           ul.appendChild(li);
         });
@@ -159,6 +179,7 @@
     async function loadStudent(id) {
       currentId = id; showError('');
       try {
+        selectEl.value = String(id);
         const data = await api('/api/advisor/students/' + id + '/plan');
         reviewEl.style.display = 'block';
         renderReview(data.student, data.tentative);
@@ -184,9 +205,33 @@
     });
     selectEl.addEventListener('change', () => loadStudent(selectEl.value));
 
+    function renderAlerts(pending) {
+      alertsEl.replaceChildren();
+      if (!pending.length) {
+        alertsEl.appendChild(el('div', 'No schedules are awaiting your review.', 'hint'));
+        return;
+      }
+      pending.forEach(student => {
+        const alert = el('div', '', 'alert');
+        const detail = el('div');
+        detail.appendChild(el('p', student.full_name + ' · ' + (student.plan_major || student.intended_major || '')));
+        detail.appendChild(el(
+          'div',
+          'Submitted ' + new Date(student.approved_at).toLocaleString(),
+          'submitted'
+        ));
+        const button = el('button', 'Review schedule');
+        button.type = 'button';
+        button.addEventListener('click', () => loadStudent(student.id));
+        alert.append(detail, button);
+        alertsEl.appendChild(alert);
+      });
+    }
+
     async function loadList(keepId) {
       try {
         const data = await api('/api/advisor/students');
+        renderAlerts(data.pending_alerts || []);
         selectEl.replaceChildren();
         data.students.forEach(s => {
           const o = el('option', s.full_name + ' — ' + (s.review_status ? s.review_status : 'no plan submitted'));
@@ -196,10 +241,15 @@
         });
         listHint.textContent = data.students.length ? data.students.length + ' student(s) in your caseload.' : 'No students in your caseload.';
         return data.students;
-      } catch (e) { listHint.textContent = e.message; return []; }
+      } catch (e) {
+        listHint.textContent = e.message;
+        alertsEl.replaceChildren(el('div', 'Could not load pending approvals.', 'hint'));
+        return [];
+      }
     }
 
     loadList().then(students => { if (students.length) loadStudent(selectEl.value); });
+    setInterval(() => loadList(currentId), 30000);
   </script>
 </body>
 </html>

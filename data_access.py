@@ -205,6 +205,24 @@ def list_caseload(advisor_id: int) -> list[dict]:
     return [dict(s, review_status=reviews.get(s["id"])) for s in mine]
 
 
+def list_pending_advisor_plans(advisor_id: int) -> list[dict]:
+    """Latest pending tentative plans for students in an advisor's caseload."""
+    advisor = get_advisor(advisor_id)
+    with closing(_connect()) as conn, conn:
+        _ensure_tentative_table(conn)
+        rows = conn.execute(
+            "SELECT s.id, s.username, s.full_name, s.student_type, s.intended_major, s.entry_term,"
+            " t.major, t.approved_at"
+            " FROM tentative_plan t"
+            " JOIN students s ON s.id = t.student_id"
+            " WHERE t.review_status = 'pending'"
+            " ORDER BY t.approved_at DESC"
+        ).fetchall()
+    students = [_student_dict(row) | {"plan_major": row["major"], "approved_at": row["approved_at"]}
+                for row in rows]
+    return [student for student in students if in_caseload(advisor, student)]
+
+
 def review_tentative_plan(student_id: int, advisor_id: int, decision: str, reason: str = "") -> bool:
     """Record an advisor's decision ('approved' or 'rejected') on the student's tentative plan.
 

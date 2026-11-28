@@ -388,16 +388,52 @@ def _attach_plan_notes(result: SolveResult, major: dict) -> None:
     result.meta["planner_notes"] = notes
     result.meta["unit_name"] = config.workload()["name"]
     result.meta["unit_budgets"] = list(major.get("unit_budgets") or [])
-    if not notes:
-        return
     marker = "Placeholder for open unit budgets; see planner notes for which rules these units stand in for."
     for plan in result.plans:
         labeled = False
+        budgets = [
+            {
+                **budget,
+                "remaining": int(budget.get("units") or 0),
+            }
+            for budget in major.get("unit_budgets") or []
+        ]
         for term in plan:
             for course in term.get("courses") or []:
-                if course.get("code") in rules.ELECTIVE_CODES and not labeled:
+                if course.get("code") not in rules.ELECTIVE_CODES:
+                    continue
+                if notes and not labeled:
                     course["note"] = marker
                     labeled = True
+                amount = int(course.get("units") or course.get("credits") or 0)
+                labels = []
+                for budget in budgets:
+                    if amount <= 0 or budget["remaining"] <= 0:
+                        continue
+                    labels.append((
+                        str(budget["name"]),
+                        str(budget.get("section") or budget.get("name") or ""),
+                    ))
+                    used = min(amount, budget["remaining"])
+                    amount -= used
+                    budget["remaining"] -= used
+                if labels:
+                    sections = [section.lower() for _, section in labels]
+                    is_university_budget = any(
+                        any(term in section for term in (
+                            "humanities", "social science", "natural science",
+                            "science and engineering", "general education", "university",
+                        ))
+                        for section in sections
+                    )
+                    course["requirement"] = {
+                        "status": "required",
+                        "scope": "university" if is_university_budget else "major",
+                        "label": (
+                            "University requirement: " if is_university_budget
+                            else "Major requirement: "
+                        ) + ", ".join(label for label, _ in labels),
+                    }
 
 
 def _solve_once(

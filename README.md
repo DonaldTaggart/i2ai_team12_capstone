@@ -9,14 +9,15 @@ python -m venv venv
 source venv/bin/activate # or for Windows: .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python seed_data.py                 # builds catalog, majors, offerings, and demo accounts in ./data
-# macOS/Linux: export OPENAI_API_KEY=...
-# Windows PowerShell: $env:OPENAI_API_KEY = "..."
+# Copy .env.example to .env and set OPENAI_API_KEY, or set it in the environment.
 # Optional: OPENAI_MODEL (default gpt-6-luna)
 # Optional: OPENAI_BASE_URL (default https://ai-gateway.andrew.cmu.edu)
 # Optional: PLANNER_DATASET=mock|cmu (default mock)
 python app.py                       # http://127.0.0.1:5000
 python -m unittest discover -v      # tests need no API key
 ```
+
+The web app loads `.env` from the repository root at startup, including when imported by a WSGI server. Existing environment variables take precedence. Keep `.env` private and untracked; other entry points do not automatically load it.
 
 Demo logins (all passwords are demo values). The first three use the mock credit-hour catalog, which is the default. The eight `syn_cmu_*` accounts are fictional CMU students; run with `PLANNER_DATASET=cmu` so their page, solver, and checks use units. `python seed_data.py` creates every account and copies each CMU transcript to `data/banner_<username>.csv`.
 
@@ -69,6 +70,7 @@ Design choices worth knowing:
 
 - **Requirements checklist.** Between the transcript and the plan builder, `GET /api/checklist?major=` shows every required course and choose-group option as fulfilled, in progress, or not fulfilled (a course passed below the major's minimum grade is flagged "retake needed"). It refreshes when the major dropdown changes.
 - **Tentative plan.** Each alternative that passes validation has an "Approve this alternative as my tentative plan" button (`POST /api/plan/approve`). The server saves the selected alternative (the client sends the conversation id, turn, and alternative index) in a `tentative_plan` SQLite table with one row per student, so approving again replaces the previous one. `GET /api/plan/tentative` returns it and the page shows it on load.
+- **Course rationale.** Every scheduled course includes a runtime-generated requirement classification (university, department, major, or elective) and a major-specific explanation of its learning value. The rationale is shown in generated and tentative plans to both the student and their advisor. It is derived from the loaded degree and catalog data without changing source files under `data/`; older tentative-plan JSON is enriched when read.
 - **The model never chooses the student.** The student id and major come from the server session, so a prompt can't pull up someone else's transcript.
 - **Plans are verified in code, not trusted.** After the agent replies, the server re-runs `validate_plan` independently for every alternative; if there are errors they go back to the model for up to 2 repairs. Alternatives that still fail are shown with their failures listed.
 - **Titles and workload shown in the UI come from the catalog** (and, for ELECTIVE placeholders, from the solver plan). The model does not choose those numbers. Mock mode says credits; `PLANNER_DATASET=cmu` says units, including the 36–54 unit term range.
@@ -98,6 +100,7 @@ Weekdays are comma-separated abbreviations (`Mon` through `Sun`) and times use 2
 
 ## Before real students use it
 
+- **Administrative reset.** Stop the Flask process, then run `python reset_service.py --dry-run --all` to inspect the impact. Use `python reset_service.py --all --yes --confirm-service-stopped` for a full generated-state reset, or select `--students` / `--advisors` with comma-separated IDs or usernames. Student selection deletes that student's whole tentative-plan row. Advisor selection preserves plans while clearing only that advisor's review status, reason, timestamp, and ID. Student/advisor account credentials, transcripts, and catalog data remain unchanged. Set `PLANNER_RESET_BACKUP_ROOT` and an `os.pathsep`-separated `PLANNER_RESET_BACKUP_PATHS` to allow explicit backup/snapshot cleanup; targets outside the configured root are refused. Every real reset securely deletes from SQLite, checkpoints/truncates WAL, vacuums, rotates the local session token, and requires a service restart. External AI-provider retention and filesystem snapshots remain outside this command unless separately configured.
 - Replace the username/password page with campus SSO (SAML/OIDC); add rate limiting and HTTPS.
 - Transcripts are sent to the OpenAI API during planning. Review FERPA obligations and your data-processing agreement first.
 - Real catalogs need more rules than this prototype models: corequisites, minimum GPA, course-by-year offering patterns beyond the offerings snapshot, transfer-equivalency, and double-counting policies. The CMU dataset does model and/or prerequisite trees; the mock catalog still uses flat AND lists.

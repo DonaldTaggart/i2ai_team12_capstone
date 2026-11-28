@@ -41,12 +41,12 @@ Work in this order:
 {{"schedules": [
   {{"summary": "2-3 sentences: projected graduation term and key planning decisions",
    "reasoning": "2-5 sentences explaining this alternative",
-   "terms": [{{"term": "Fall 2027", "courses": [{{"code": "CS301", "note": "optional short reason"}}, {{"code": "ELECTIVE", "{unit}": {limits['elective_default']}}}],}}],
+   "terms": [{{"term": "Fall 2027", "courses": [{{"code": "CS301", "learning_value": "One sentence explaining why this course helps the selected major"}}, {{"code": "ELECTIVE", "{unit}": {limits['elective_default']}, "learning_value": "One sentence explaining the value of this elective"}}],}}],
    "notes": ["short advisories the student should know"]}}
 ]}}
 </plan_json>
 
-Copy each ELECTIVE {unit} value from the solver result (between {limits['elective_min']} and {limits['elective_max']}). Do not invent course codes. Preferences such as "no Friday classes", "lighter junior spring", and "graduate early" belong in the solve_schedule call. They never override prerequisites, offerings, or the validator. If a preference cannot be honored, say so in notes, and mention that the student should confirm the plan with their academic advisor."""
+Give every course a concrete learning_value tailored to the selected major and its catalog description. Explain transferable skills or how the subject supports later study; do not claim a learning outcome that is not in the catalog. The server classifies whether it is a university, department, or major requirement. Copy each ELECTIVE {unit} value from the solver result (between {limits['elective_min']} and {limits['elective_max']}). Do not invent course codes. Preferences such as "no Friday classes", "lighter junior spring", and "graduate early" belong in the solve_schedule call. They never override prerequisites, offerings, or the validator. If a preference cannot be honored, say so in notes, and mention that the student should confirm the plan with their academic advisor."""
 
 
 def feedback_prompt(feedback: str) -> str:
@@ -165,7 +165,171 @@ def _stored_amount(course: dict | None, unit: str) -> int | None:
     return None
 
 
-def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None) -> dict:
+def _course_requirement(code: str, major: dict | None, major_name: str,
+                        stored_course: dict | None = None) -> dict:
+    stored_requirement = (stored_course or {}).get("requirement")
+    if isinstance(stored_requirement, dict):
+        return {
+            "status": str(stored_requirement.get("status") or "required")[:40],
+            "scope": str(stored_requirement.get("scope") or "")[:40] or None,
+            "label": str(stored_requirement.get("label") or "Required course")[:200],
+        }
+    if code in rules.ELECTIVE_CODES:
+        return {
+            "status": "elective",
+            "scope": None,
+            "label": "Elective",
+        }
+    if not major:
+        return {
+            "status": "elective",
+            "scope": None,
+            "label": "Elective or unclassified course",
+        }
+
+    major_terms = [
+        term for term in re.findall(r"[a-z]+", major_name.lower())
+        if term not in {"and", "of", "the", "science", "bachelor"}
+    ]
+    university_terms = (
+        "humanities", "social science", "natural science", "general education",
+        "gen ed", "university", "core@cmu", "first year seminar", "first-year seminar",
+        "ethics",
+    )
+
+    details = {
+        str(item.get("code", "")).upper(): str(item.get("section", "")).strip()
+        for item in (major.get("required_courses_detail") or [])
+        if isinstance(item, dict)
+    }
+    required = {str(item).upper() for item in (major.get("required_courses") or [])}
+    direct_prefixes = [
+        match.group(0)
+        for required_code in required
+        if (match := re.match(r"[A-Z]+", required_code))
+    ]
+    major_words = re.findall(r"[a-z]+", major_name.lower())
+    major_initials = "".join(word[0] for word in major_words if word not in {"and", "of", "the"}).upper()
+    known_prefixes = {
+        "mathematics": "MATH",
+        "computer science": "CS",
+        "information systems": "IS",
+    }
+    named_prefix = known_prefixes.get(major_name.lower(), major_initials)
+    major_prefix = named_prefix if named_prefix in direct_prefixes else (
+        sorted(set(direct_prefixes), key=lambda prefix: (-direct_prefixes.count(prefix), prefix))[0]
+        if direct_prefixes else None
+    )
+
+    def code_matches_major(candidate: str) -> bool:
+        prefix_match = re.match(r"[A-Z]+", candidate)
+        return bool(prefix_match and prefix_match.group(0) == major_prefix)
+
+    def scope_for(label: str, candidate: str = "") -> str:
+        lowered = label.lower()
+        if any(term in lowered for term in university_terms):
+            return "university"
+        if any(term in lowered for term in major_terms) or (
+            "core" in lowered and major_terms and major_terms[0] in lowered
+        ) or code_matches_major(candidate):
+            return "major"
+        return "department"
+
+    if code in required:
+        section = details.get(code, "")
+        scope = scope_for(section, code) if section else ""
+        if not scope:
+            if re.match(r"(ENG|COMM)", code):
+                scope = "university"
+            elif code_matches_major(code):
+                scope = "major"
+            else:
+                scope = "department"
+        return {
+            "status": "required",
+            "scope": scope,
+            "label": f"{scope.title()} requirement",
+        }
+
+    for group in major.get("groups") or []:
+        options = {str(item).upper() for item in (group.get("options") or [])}
+        bundle_codes = {
+            str(item).upper()
+            for bundle in (group.get("bundle_options") or [])
+            for item in iter_bundle_codes(bundle)
+        }
+        if code not in options | bundle_codes:
+            continue
+        name = str(group.get("name") or "Selected degree requirement")
+        section = str(group.get("section") or "")
+        scope = scope_for(section or name, code)
+        return {
+            "status": "required",
+            "scope": scope,
+            "label": f"{scope.title()} requirement: {name}",
+        }
+
+    return {
+        "status": "required",
+        "scope": "major",
+        "label": "Prerequisite for a major requirement",
+    }
+
+
+def iter_bundle_codes(bundle):
+    if isinstance(bundle, str):
+        yield bundle
+    elif isinstance(bundle, dict):
+        for values in bundle.values():
+            yield from iter_bundle_codes(values)
+    elif isinstance(bundle, list):
+        for item in bundle:
+            yield from iter_bundle_codes(item)
+
+
+def _learning_value(course: dict, info: dict, major_name: str, requirement: dict) -> str:
+    supplied = str(course.get("learning_value", "")).strip()
+    if supplied:
+        return supplied[:400]
+    if str(course.get("code", "")).upper() in rules.ELECTIVE_CODES:
+        if requirement.get("status") == "required":
+            return (
+                f"Provides required degree breadth for the {major_name} program through the "
+                f"{requirement.get('label', 'open course requirement')}."
+            )[:400]
+        return (
+            f"Allows the student to explore an interest or develop complementary skills "
+            f"alongside their {major_name} curriculum."
+        )[:400]
+    description = str(info.get("description") or info.get("prereq_text") or "").strip()
+    if description:
+        description = re.sub(r"\s+", " ", description).rstrip(".")
+        return f"Supports {major_name} study by developing knowledge and skills in {description[:260]}."[:400]
+    title = str(info.get("title") or course.get("code") or "this course").strip()
+    return f"Builds the knowledge and skills from {title} that support the student's {major_name} studies."[:400]
+
+
+def enrich_plan_rationales(plan: dict, catalog: dict, major: dict | None,
+                           major_name: str) -> dict:
+    """Add course rationales to a plan that predates the structured rationale field."""
+    if not isinstance(plan, dict) or not isinstance(plan.get("terms"), list):
+        return plan
+    for term in plan["terms"]:
+        for course in term.get("courses") or []:
+            if not isinstance(course, dict) or isinstance(course.get("rationale"), dict):
+                continue
+            code = str(course.get("code", "")).strip().upper()
+            info = catalog.get(code) or {}
+            requirement = _course_requirement(code, major, major_name, course)
+            course["rationale"] = {
+                "requirement": requirement,
+                "learning_value": _learning_value(course, info, major_name, requirement),
+            }
+    return plan
+
+
+def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None,
+                   major: dict | None = None, major_name: str = "selected") -> dict:
     """Fill titles and workload from the catalog and any server-side solver plan.
 
     The model's numbers are not shown. On the units dataset, ELECTIVE keeps its
@@ -193,14 +357,17 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None) 
         for raw_course in raw_term["courses"]:
             code = str(raw_course.get("code", "")).strip().upper()
             info = catalog.get(code)
+            stored_course = None
             if info and code not in rules.ELECTIVE_CODES:
+                stored_course = slot["by_code"].get(code)
                 title = info["title"]
                 amount = config.course_amount(info)
             elif code in rules.ELECTIVE_CODES:
                 title = "Free elective"
                 stored_amount = None
                 if slot["used_electives"] < len(slot["electives"]):
-                    stored_amount = _stored_amount(slot["electives"][slot["used_electives"]], unit)
+                    stored_course = slot["electives"][slot["used_electives"]]
+                    stored_amount = _stored_amount(stored_course, unit)
                     slot["used_electives"] += 1
                 if raw_course.get("units") not in (None, ""):
                     amount = int(raw_course["units"])
@@ -220,10 +387,17 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None) 
                     raw_amount = raw_course.get("credits") if unit == "units" else None
                 amount = int(raw_amount) if raw_amount not in (None, "") else limits["elective_default"]
             note = str(raw_course.get("note", ""))[:200]
+            requirement = _course_requirement(code, major, major_name, stored_course)
+            rationale = {
+                "requirement": requirement,
+                "learning_value": _learning_value(raw_course, info or {}, major_name, requirement),
+            }
             if unit == "units":
-                course = {"code": code, "title": title, "units": amount, "note": note}
+                course = {"code": code, "title": title, "units": amount, "note": note,
+                          "rationale": rationale}
             else:
-                course = {"code": code, "title": title, "credits": amount, "note": note}
+                course = {"code": code, "title": title, "credits": amount, "note": note,
+                          "rationale": rationale}
             courses.append(course)
         term_total = sum(int(course["units"] if unit == "units" else course["credits"]) for course in courses)
         if unit == "units":
@@ -291,7 +465,7 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
 
     for _ in range(config.MAX_AGENT_TURNS):
         resp = client.chat.completions.create(model=config.model_name(), max_completion_tokens=config.MAX_COMPLETION_TOKENS,
-                                              tools=tool_schemas(), messages=messages)
+                                              tools=tool_schemas(), messages=messages, reasoning_effort="none")
         choice = resp.choices[0]
         assistant_message = choice.message
         messages.append(assistant_message)
@@ -319,7 +493,8 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
             for raw_plan in raw_schedules:
                 if not isinstance(raw_plan, dict) or not isinstance(raw_plan.get("terms"), list):
                     raise PlanError("Every schedule must be an object with a 'terms' list.")
-                plan = normalize_plan(raw_plan, catalog, ctx.solver_plans)
+                major = da.load_majors().get(ctx.major)
+                plan = normalize_plan(raw_plan, catalog, ctx.solver_plans, major, ctx.major)
                 schedules.append({"plan": plan, "validation": validate_for_context(ctx, plan["terms"])})
             signatures = [_plan_signature(item["plan"]) for item in schedules]
             if len(set(signatures)) != schedule_count:

@@ -110,6 +110,7 @@ def prepare_major(raw: dict) -> dict:
                 "name": group.get("name") or "Open elective",
                 "units": units,
                 "note": (group.get("rule_text") or "").strip(),
+                "section": group.get("section") or "",
             })
             continue
         groups.append({
@@ -117,6 +118,7 @@ def prepare_major(raw: dict) -> dict:
             "choose": int(group.get("choose") or 1),
             "options": options,
             "bundle_options": list(group.get("bundle_options") or []),
+            "section": group.get("section") or "",
         })
     present = {budget["name"] for budget in budgets}
     for budget in _GEN_ED_BUDGETS:
@@ -143,6 +145,7 @@ def prepare_major(raw: dict) -> dict:
         "min_grade": raw.get("min_grade", "C"),
         "min_grade_applies_to": list(raw.get("min_grade_applies_to") or []),
         "required_courses": list(raw.get("required_courses") or []),
+        "required_courses_detail": list(raw.get("required_courses_detail") or []),
         "groups": groups,
         "unit_budgets": budgets,
         "planner_notes": planner_notes,

@@ -1,6 +1,9 @@
 """Run:  python -m unittest tests -v     (no API key needed)"""
 import json
 import os
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import closing
@@ -38,6 +41,46 @@ ALEX_PLAN_ALT = [
     term("Fall 2027", "CS401", "CS360", E, E, E, E),
     term("Spring 2028", "CS402", E, E, E),
 ]
+
+
+class DotenvStartupTests(unittest.TestCase):
+    def test_dotenv_loads_before_config_and_preserves_environment(self):
+        root = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            temp = Path(directory)
+            shutil.copy2(root / "app.py", temp / "app.py")
+            (temp / ".env").write_text(
+                "OPENAI_API_KEY=dotenv-key\n"
+                "OPENAI_BASE_URL=https://dotenv.example/v1\n"
+                "OPENAI_MODEL=dotenv-model\n",
+                encoding="utf-8",
+            )
+            env = os.environ.copy()
+            for name in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "PYTHON_DOTENV_DISABLED"):
+                env.pop(name, None)
+            env["PYTHONPATH"] = str(root)
+            script = (
+                "import runpy, sys; "
+                "runpy.run_path(sys.argv[1]); "
+                "import agent, config; "
+                "client = agent.make_openai_client(); "
+                "assert client.api_key == sys.argv[2]; "
+                "assert str(client.base_url) == 'https://dotenv.example/v1/'; "
+                "assert config.MODEL == 'dotenv-model'"
+            )
+            for existing_key in (None, "environment-key"):
+                with self.subTest(existing_key=existing_key):
+                    case_env = env.copy()
+                    if existing_key:
+                        case_env["OPENAI_API_KEY"] = existing_key
+                    result = subprocess.run(
+                        [sys.executable, "-c", script, str(temp / "app.py"), existing_key or "dotenv-key"],
+                        cwd=root,
+                        env=case_env,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class DataTests(unittest.TestCase):
@@ -631,6 +674,28 @@ class WebTests(unittest.TestCase):
         da.save_tentative_plan(sam, "Computer Science", {"terms": []})  # new plan resets review
         self.assertEqual(da.get_tentative_plan(sam)["review_status"], "pending")
 
+    def test_advisor_pending_alerts_only_include_latest_unreviewed_plans(self):
+        sam, alex = self._sid("sam.okafor"), self._sid("alex.rivera")
+        da.save_tentative_plan(sam, "Computer Science", {"terms": []})
+        da.save_tentative_plan(alex, "Computer Science", {"terms": []})
+        da.review_tentative_plan(alex, 2, "approved")
+
+        advisor = self._advisor_client()
+        data = advisor.get("/api/advisor/students").get_json()
+        pending_ids = {item["id"] for item in data["pending_alerts"]}
+        self.assertIn(sam, pending_ids)
+        self.assertNotIn(alex, pending_ids)
+
+        advisor.post(
+            f"/api/advisor/students/{sam}/review",
+            json={"decision": "reject", "reason": "Needs revision."},
+        )
+        pending_ids = {
+            item["id"]
+            for item in advisor.get("/api/advisor/students").get_json()["pending_alerts"]
+        }
+        self.assertNotIn(sam, pending_ids)
+
     def test_student_sees_rejection_reason(self):
         sam = self._sid("sam.okafor")
         da.save_tentative_plan(sam, "Computer Science", {"terms": []})
@@ -638,6 +703,27 @@ class WebTests(unittest.TestCase):
         self.login("sam.okafor", "demo-pass-3")
         t = self.c.get("/api/plan/tentative").get_json()["tentative"]
         self.assertEqual((t["review_status"], t["review_reason"]), ("rejected", "Too heavy."))
+
+    def test_existing_tentative_plans_get_runtime_rationales_for_both_roles(self):
+        sam = self._sid("sam.okafor")
+        plan = {"terms": [{"term": "Fall 2027", "courses": [
+            {"code": "CS301", "title": "Operating Systems", "credits": 3},
+            {"code": "ELECTIVE", "title": "Free elective", "credits": 3},
+        ]}]}
+        da.save_tentative_plan(sam, "Computer Science", plan)
+
+        self.login("sam.okafor", "demo-pass-3")
+        student = self.c.get("/api/plan/tentative").get_json()["tentative"]
+        advisor = self._advisor_client().get(
+            f"/api/advisor/students/{sam}/plan"
+        ).get_json()["tentative"]
+
+        for tentative in (student, advisor):
+            courses = {c["code"]: c for c in tentative["plan"]["terms"][0]["courses"]}
+            self.assertEqual(courses["CS301"]["rationale"]["requirement"]["scope"], "major")
+            self.assertEqual(courses["ELECTIVE"]["rationale"]["requirement"]["status"], "elective")
+            self.assertTrue(courses["CS301"]["rationale"]["learning_value"])
+        self.assertNotIn("rationale", da.get_tentative_plan(sam)["plan"]["terms"][0]["courses"][0])
 
     def test_logout(self):
         self.login()

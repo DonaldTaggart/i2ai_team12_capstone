@@ -4,6 +4,23 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
+SESSION_RESET_TOKEN_PATH = BASE_DIR / ".planner-session-reset-token"
+
+
+def reset_backup_paths() -> list[Path]:
+    """Explicit files or directories that contain planner-state backups."""
+    configured = os.environ.get("PLANNER_RESET_BACKUP_PATHS", "")
+    return [
+        Path(value).expanduser()
+        for value in configured.split(os.pathsep)
+        if value.strip()
+    ]
+
+
+def reset_backup_root() -> Path | None:
+    """Required allowlist root for backup deletion."""
+    configured = os.environ.get("PLANNER_RESET_BACKUP_ROOT", "").strip()
+    return Path(configured).expanduser() if configured else None
 
 # --- Data sources (swap these for real systems; see data_access.py) ---
 DB_PATH = DATA_DIR / "university.db"          # students + transcripts

@@ -1,28 +1,39 @@
 """Flask web app: simple login page + major picker + plan display.
 
-Run:  set OPENAI_API_KEY=...   then   python app.py   ->  http://127.0.0.1:5000
+Run:  configure OPENAI_API_KEY in .env or the environment, then python app.py.
 """
 import logging
 import os
+import hashlib
 import secrets
 import threading
 from collections import OrderedDict
 from functools import wraps
+from pathlib import Path
 
 import openai
+from dotenv import load_dotenv
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 import config
 import data_access as da
 import rules
-from agent import PlanError, revise_plan, start_conversation
+from agent import PlanError, enrich_plan_rationales, revise_plan, start_conversation
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("planner.app")
 
 app = Flask(__name__)
 # Sessions end whenever the server restarts unless FLASK_SECRET_KEY is set.
-app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+_session_secret = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+if config.SESSION_RESET_TOKEN_PATH.is_file():
+    _session_reset_token = config.SESSION_RESET_TOKEN_PATH.read_bytes()
+    _session_secret = hashlib.sha256(
+        _session_secret.encode() + _session_reset_token
+    ).hexdigest()
+app.secret_key = _session_secret
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
 
@@ -116,6 +127,20 @@ def _caseload_student(student_id):
     return student if da.in_caseload(advisor, student) else None
 
 
+def _tentative_plan_with_rationales(student_id):
+    tentative = da.get_tentative_plan(student_id)
+    if not tentative:
+        return None
+    major_name = tentative["major"]
+    enrich_plan_rationales(
+        tentative["plan"],
+        da.load_catalog(),
+        da.load_majors().get(major_name),
+        major_name,
+    )
+    return tentative
+
+
 @app.get("/advisor")
 @advisor_required
 def advisor_page():
@@ -126,7 +151,11 @@ def advisor_page():
 @app.get("/api/advisor/students")
 @advisor_required
 def api_advisor_students():
-    return jsonify(students=da.list_caseload(session["advisor_id"]))
+    advisor_id = session["advisor_id"]
+    return jsonify(
+        students=da.list_caseload(advisor_id),
+        pending_alerts=da.list_pending_advisor_plans(advisor_id),
+    )
 
 
 @app.get("/api/advisor/students/<int:student_id>/plan")
@@ -135,7 +164,7 @@ def api_advisor_student_plan(student_id):
     student = _caseload_student(student_id)
     if student is None:
         return jsonify(error="Student not found in your caseload."), 404
-    return jsonify(student=student, tentative=da.get_tentative_plan(student_id))
+    return jsonify(student=student, tentative=_tentative_plan_with_rationales(student_id))
 
 
 @app.post("/api/advisor/students/<int:student_id>/review")
@@ -153,7 +182,7 @@ def api_advisor_review(student_id):
     status = "approved" if decision == "approve" else "rejected"
     if not da.review_tentative_plan(student_id, session["advisor_id"], status, reason):
         return jsonify(error="This student has no plan awaiting review."), 409
-    return jsonify(tentative=da.get_tentative_plan(student_id))
+    return jsonify(tentative=_tentative_plan_with_rationales(student_id))
 
 
 @app.route("/")
@@ -235,7 +264,7 @@ def api_checklist():
 @app.get("/api/plan/tentative")
 @login_required
 def api_tentative_get():
-    return jsonify(tentative=da.get_tentative_plan(session["student_id"]))
+    return jsonify(tentative=_tentative_plan_with_rationales(session["student_id"]))
 
 
 @app.post("/api/plan/approve")
@@ -257,10 +286,9 @@ def api_plan_approve():
     selected = schedules[schedule_index]
     if not selected["validation"]["valid"]:
         return jsonify(error="Only plans that pass every check can be approved."), 409
-    approved_at = da.save_tentative_plan(conv.student_id, conv.major, selected["plan"])
-    return jsonify(tentative={"major": conv.major, "plan": selected["plan"], "approved_at": approved_at,
-                              "review_status": "pending", "review_reason": None, "reviewed_at": None},
-                   turn=turn, schedule_index=schedule_index)
+    da.save_tentative_plan(conv.student_id, conv.major, selected["plan"])
+    tentative = _tentative_plan_with_rationales(conv.student_id)
+    return jsonify(tentative=tentative, turn=turn, schedule_index=schedule_index)
 
 
 if __name__ == "__main__":

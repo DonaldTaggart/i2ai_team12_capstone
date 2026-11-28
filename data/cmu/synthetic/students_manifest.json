@@ -9,7 +9,7 @@
       "scenario": "freshman",
       "entry_term": "Fall 2027",
       "n_rows": 0,
-      "path": "data/cmu/synthetic/banner_syn_cmu_cs_fresh.csv",
+      "path": "data\\cmu\\synthetic\\banner_syn_cmu_cs_fresh.csv",
       "synthetic": true
     },
     {
@@ -19,7 +19,7 @@
       "scenario": "sophomore_on_track",
       "entry_term": "Fall 2025",
       "n_rows": 13,
-      "path": "data/cmu/synthetic/banner_syn_cmu_cs_soph.csv",
+      "path": "data\\cmu\\synthetic\\banner_syn_cmu_cs_soph.csv",
       "synthetic": true
     },
     {
@@ -29,7 +29,7 @@
       "scenario": "retake_15-122",
       "entry_term": "Fall 2025",
       "n_rows": 11,
-      "path": "data/cmu/synthetic/banner_syn_cmu_cs_retake.csv",
+      "path": "data\\cmu\\synthetic\\banner_syn_cmu_cs_retake.csv",
       "synthetic": true
     },
     {
@@ -39,7 +39,7 @@
       "scenario": "behind_pace",
       "entry_term": "Fall 2025",
       "n_rows": 3,
-      "path": "data/cmu/synthetic/banner_syn_cmu_cs_behind.csv",
+      "path": "data\\cmu\\synthetic\\banner_syn_cmu_cs_behind.csv",
       "synthetic": true
     },
     {
@@ -49,7 +49,7 @@
       "scenario": "freshman_ap_calculus",
       "entry_term": "Fall 2027",
       "n_rows": 1,
-      "path": "data/cmu/synthetic/banner_syn_cmu_ai_fresh.csv",
+      "path": "data\\cmu\\synthetic\\banner_syn_cmu_ai_fresh.csv",
       "synthetic": true
     },
     {
@@ -59,7 +59,7 @@
       "scenario": "sophomore_on_track",
       "entry_term": "Fall 2025",
       "n_rows": 13,
-      "path": "data/cmu/synthetic/banner_syn_cmu_ai_soph.csv",
+      "path": "data\\cmu\\synthetic\\banner_syn_cmu_ai_soph.csv",
       "synthetic": true
     },
     {
@@ -69,7 +69,7 @@
       "scenario": "retake_15-122",
       "entry_term": "Fall 2025",
       "n_rows": 10,
-      "path": "data/cmu/synthetic/banner_syn_cmu_ai_retake.csv",
+      "path": "data\\cmu\\synthetic\\banner_syn_cmu_ai_retake.csv",
       "synthetic": true
     },
     {
@@ -79,7 +79,7 @@
       "scenario": "behind_pace",
       "entry_term": "Fall 2025",
       "n_rows": 3,
-      "path": "data/cmu/synthetic/banner_syn_cmu_ai_behind.csv",
+      "path": "data\\cmu\\synthetic\\banner_syn_cmu_ai_behind.csv",
       "synthetic": true
     }
   ]

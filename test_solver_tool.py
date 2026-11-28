@@ -217,6 +217,116 @@ class DatasetWordingTests(unittest.TestCase):
         self.assertEqual(mock_plan["terms"][0]["courses"][0]["credits"], 3)
         self.assertNotIn("units", mock_plan["terms"][0]["courses"][0])
 
+    def test_normalize_adds_runtime_course_rationales(self):
+        catalog = {
+            "CS101": {"title": "Introduction to Programming", "credits": 4,
+                      "description": "Programming fundamentals in Python."},
+            "ENG101": {"title": "Academic Writing", "credits": 3,
+                       "description": "Argument, evidence, and revision."},
+            "HIST101": {"title": "World History", "credits": 3,
+                        "description": "Global historical perspectives."},
+        }
+        major = {
+            "required_courses": ["CS101", "ENG101"],
+            "groups": [{"name": "Humanities", "choose": 1, "options": ["HIST101"]}],
+        }
+        raw = {
+            "terms": [{"term": "Fall 2027", "courses": [
+                {"code": "CS101"},
+                {"code": "ENG101", "learning_value": "Helps a computer science student explain technical decisions."},
+                {"code": "HIST101"},
+                {"code": "ELECTIVE", "credits": 3},
+            ]}],
+            "notes": [],
+        }
+        with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
+            plan = agent.normalize_plan(raw, catalog, major=major, major_name="Computer Science")
+        courses = {course["code"]: course for course in plan["terms"][0]["courses"]}
+        self.assertEqual(courses["CS101"]["rationale"]["requirement"]["scope"], "major")
+        self.assertEqual(courses["ENG101"]["rationale"]["requirement"]["scope"], "university")
+        self.assertEqual(courses["HIST101"]["rationale"]["requirement"]["scope"], "university")
+        self.assertEqual(courses["ELECTIVE"]["rationale"]["requirement"]["status"], "elective")
+        self.assertIn("technical decisions", courses["ENG101"]["rationale"]["learning_value"])
+        self.assertIn("Computer Science", courses["CS101"]["rationale"]["learning_value"])
+
+    def test_learning_value_is_tailored_to_the_selected_major(self):
+        catalog = {
+            "ENG101": {
+                "title": "Academic Writing",
+                "credits": 3,
+                "description": "Argument, evidence, and revision.",
+            },
+        }
+        major = {"required_courses": ["ENG101"], "groups": []}
+        raw = {
+            "terms": [{"term": "Fall 2027", "courses": [{"code": "ENG101"}]}],
+            "notes": [],
+        }
+        with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
+            engineering = agent.normalize_plan(
+                raw, catalog, major=major, major_name="Computer Engineering"
+            )
+            arts = agent.normalize_plan(
+                raw, catalog, major=major, major_name="Fine Arts"
+            )
+        engineering_value = engineering["terms"][0]["courses"][0]["rationale"]["learning_value"]
+        arts_value = arts["terms"][0]["courses"][0]["rationale"]["learning_value"]
+        self.assertIn("Computer Engineering", engineering_value)
+        self.assertIn("Fine Arts", arts_value)
+        self.assertNotEqual(engineering_value, arts_value)
+
+    def test_solver_budget_elective_remains_a_required_course(self):
+        catalog = {}
+        stored = [[{
+            "term": "Fall 2027",
+            "courses": [{
+                "code": "ELECTIVE",
+                "credits": 12,
+                "units": 12,
+                "requirement": {
+                    "status": "required",
+                    "scope": "university",
+                    "label": "University requirement: Humanities and Arts",
+                },
+            }],
+        }]]
+        with patch.dict(os.environ, {"PLANNER_DATASET": "cmu"}):
+            plan = agent.normalize_plan(
+                {"terms": [{"term": "Fall 2027", "courses": [{"code": "ELECTIVE"}]}],
+                 "notes": []},
+                catalog,
+                stored,
+                {"unit_budgets": [{"name": "Humanities and Arts", "units": 63}]},
+                "Computer Science",
+            )
+        rationale = plan["terms"][0]["courses"][0]["rationale"]
+        self.assertEqual(rationale["requirement"]["status"], "required")
+        self.assertEqual(rationale["requirement"]["scope"], "university")
+        self.assertIn("Humanities and Arts", rationale["learning_value"])
+
+    def test_solver_labels_open_budget_placeholders_at_runtime(self):
+        from solver import SolveResult, _attach_plan_notes
+
+        result = SolveResult(
+            feasible=True,
+            plans=[[{"term": "Fall 2027", "courses": [
+                {"code": "ELECTIVE", "credits": 3},
+                {"code": "ELECTIVE", "credits": 3},
+            ]}]],
+            objective="fastest",
+        )
+        _attach_plan_notes(result, {
+            "unit_budgets": [{
+                "name": "Humanities and Arts",
+                "units": 3,
+                "note": "Open breadth requirement.",
+            }],
+            "planner_notes": [],
+        })
+        courses = result.plans[0][0]["courses"]
+        self.assertEqual(courses[0]["requirement"]["status"], "required")
+        self.assertNotIn("requirement", courses[1])
+
 
 if __name__ == "__main__":
     unittest.main()
