@@ -83,6 +83,39 @@ class DotenvStartupTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
 
 
+class PaceTests(unittest.TestCase):
+    def test_standard_eight_semester_pace(self):
+        on_track = rules.degree_pace("Fall 2025", "Fall 2026", earned=80, degree_total=360, in_progress=44)
+        self.assertEqual(on_track["completed_terms"], 2)
+        self.assertEqual(on_track["expected"], 90)
+        self.assertEqual(on_track["status"], "on_track")
+        self.assertEqual(on_track["expected_graduation"], "Spring 2029")
+        self.assertEqual(on_track["next_term"], "Spring 2027")
+        self.assertIn("8 Fall/Spring", on_track["rule"])
+        self.assertIn("in progress", on_track["rule"])
+
+        behind = rules.degree_pace("Fall 2025", "Fall 2026", earned=22, degree_total=360, in_progress=0)
+        self.assertEqual(behind["status"], "behind")
+        self.assertGreater(behind["extra_terms"], 0)
+        self.assertNotEqual(behind["expected_graduation"], "Spring 2029")
+
+        ahead = rules.degree_pace("Fall 2025", "Fall 2026", earned=140, degree_total=360, in_progress=0)
+        self.assertEqual(ahead["status"], "ahead")
+        self.assertEqual(ahead["extra_terms"], 0)
+
+        incoming = rules.degree_pace("Fall 2027", "Fall 2026", earned=10, degree_total=360, in_progress=0)
+        self.assertEqual(incoming["completed_terms"], 0)
+        self.assertEqual(incoming["status"], "on_track")
+        self.assertEqual(incoming["next_term"], "Fall 2027")
+        self.assertEqual(incoming["expected_graduation"], "Spring 2031")
+
+    def test_mock_credit_pace_uses_the_same_rule(self):
+        pace = rules.degree_pace("Fall 2024", "Fall 2026", earned=60, degree_total=120, in_progress=15)
+        self.assertEqual(pace["completed_terms"], 4)
+        self.assertEqual(pace["expected"], 60)
+        self.assertEqual(pace["status"], "ahead")
+
+
 class DataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -668,11 +701,14 @@ class WebTests(unittest.TestCase):
         self.assertEqual(review({"decision": "reject", "reason": "Take CS102 first."}).status_code, 200)
         t = da.get_tentative_plan(sam)
         self.assertEqual((t["review_status"], t["review_reason"]), ("rejected", "Take CS102 first."))
-        self.assertEqual(review({"decision": "approve"}).status_code, 200)
-        self.assertEqual(da.get_tentative_plan(sam)["review_status"], "approved")
-        self.assertIsNone(da.get_tentative_plan(sam)["review_reason"])
+        blocked = review({"decision": "approve"})
+        self.assertEqual(blocked.status_code, 409)
+        self.assertIn("submit a new plan", blocked.get_json()["error"])
+        self.assertEqual(da.get_tentative_plan(sam)["review_status"], "rejected")
         da.save_tentative_plan(sam, "Computer Science", {"terms": []})  # new plan resets review
         self.assertEqual(da.get_tentative_plan(sam)["review_status"], "pending")
+        self.assertEqual(review({"decision": "approve"}).status_code, 200)
+        self.assertEqual(da.get_tentative_plan(sam)["review_status"], "approved")
 
     def test_advisor_pending_alerts_only_include_latest_unreviewed_plans(self):
         sam, alex = self._sid("sam.okafor"), self._sid("alex.rivera")
@@ -724,6 +760,31 @@ class WebTests(unittest.TestCase):
             self.assertEqual(courses["ELECTIVE"]["rationale"]["requirement"]["status"], "elective")
             self.assertTrue(courses["CS301"]["rationale"]["learning_value"])
         self.assertNotIn("rationale", da.get_tentative_plan(sam)["plan"]["terms"][0]["courses"][0])
+
+    def test_infeasible_request_is_explained(self):
+        with patch.dict(os.environ, {"PLANNER_DATASET": "cmu"}):
+            self.login("syn_cmu_ai_soph", "demo-pass-cmu-6")
+            response = self.c.post("/api/plan", json={
+                "major": "Artificial Intelligence",
+                "preferences": "I must graduate by Spring 2027 and cap every term at 36 units",
+            })
+        self.assertEqual(response.status_code, 422)
+        body = response.get_json()
+        self.assertFalse(body["feasible"])
+        self.assertIn("summary", body["infeasible"])
+        self.assertTrue(body["infeasible"]["reasons"])
+        self.assertTrue(body["infeasible"]["suggestions"])
+        self.assertNotIn("distinct alternatives", body["error"].lower())
+        self.assertNotIn("502", body["error"])
+
+    def test_checklist_includes_pace_and_groups(self):
+        with patch.dict(os.environ, {"PLANNER_DATASET": "cmu"}):
+            self.login("syn_cmu_ai_soph", "demo-pass-cmu-6")
+            data = self.c.get("/api/checklist?major=Artificial Intelligence").get_json()
+        self.assertEqual(data["pace"]["status"], "on_track")
+        self.assertEqual(data["pace"]["expected_graduation"], "Spring 2029")
+        titles = [card["title"] for card in data["cards"]]
+        self.assertEqual(titles, ["Required core", "Major choices", "Electives", "General education"])
 
     def test_logout(self):
         self.login()

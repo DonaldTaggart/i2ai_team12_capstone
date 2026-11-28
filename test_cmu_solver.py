@@ -229,6 +229,26 @@ class CmuToolPayloadTests(unittest.TestCase):
         opening = agent._opening_message("Computer Science", "graduate early", 2, self.student_id)
         self.assertLess(len(prompt + opening + encoded) // 4, 50_000)
 
+    def test_friday_hard_fallback_is_honest(self):
+        from solver import SolveOptions, plan_for_student_username
+        result = plan_for_student_username(
+            "syn_cmu_ai_soph",
+            options=SolveOptions(
+                objective="preferences", avoid_friday=True, friday_hard=True,
+                num_plans=1, time_limit_s=8,
+            ),
+        )
+        self.assertTrue(result.feasible, result.diagnosis)
+        message = (result.meta.get("friday_message") or "") + " " + (result.diagnosis or "")
+        lowered = message.lower()
+        self.assertNotIn("minimized", lowered)
+        self.assertIn("15-210", message)
+        self.assertIn("07-380", message)
+        goal = next(item for item in result.meta.get("goals") or [] if item.get("kind") == "avoid_friday")
+        self.assertEqual(goal["strength"], "high")
+        self.assertGreaterEqual(goal["achieved"], goal["baseline"])
+        self.assertNotIn("reduced", lowered)
+
 
 if __name__ == "__main__":
     unittest.main()

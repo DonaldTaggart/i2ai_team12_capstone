@@ -75,7 +75,9 @@ def load_cmu_catalog() -> dict[str, dict]:
             "credits": units,
             "prereqs": tree,
             "prereq_text": info.get("prereq_text") or "",
-            "description": info.get("prereq_text") or "",
+            # The scrape has no course description. Do not reuse the prerequisite
+            # formula as one; the planner shows prerequisites on their own line.
+            "description": "",
         }
     for major in majors.values():
         titles = major.get("course_titles") or {}

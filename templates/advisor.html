@@ -10,46 +10,75 @@
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
     header { background:#fff; border-bottom:1px solid var(--line); }
-    .bar { max-width:980px; margin:0 auto; padding:.9rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+    .bar { max-width:1040px; margin:0 auto; padding:.9rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
     .bar form { margin:0; }
-    main { max-width:980px; margin:0 auto; padding:1.5rem 1.25rem 3rem; }
-    h1 { font-size:1.25rem; margin:0; }
-    h2 { font-size:1.1rem; margin:0 0 .75rem; }
-    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:1.25rem; margin-bottom:1.25rem; }
+    main { max-width:1040px; margin:0 auto; padding:1.25rem 1.25rem 3rem; }
+    h1 { font-size:1.35rem; margin:0; }
+    h2 { font-size:1.15rem; margin:0 0 .75rem; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:1.15rem 1.25rem; margin-bottom:1rem; }
     label { display:block; font-weight:600; font-size:.9rem; margin:0 0 .25rem; }
     select, textarea { width:100%; padding:.6rem .7rem; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
     textarea { min-height:5rem; resize:vertical; }
     .hint { color:var(--muted); font-size:.85rem; margin-top:.25rem; }
-    button { padding:.65rem 1.2rem; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+    button { padding:.65rem 1.1rem; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
     button.link { background:none; color:var(--brand); padding:.3rem .5rem; font-weight:500; }
     button.reject { background:var(--bad); }
-    button:disabled { opacity:.6; cursor:wait; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+      outline:2px solid var(--brand); outline-offset:2px;
+    }
     .badge { padding:.6rem .85rem; border-radius:8px; margin-bottom:1rem; }
     .badge.ok { background:var(--okbg); color:var(--ok); }
     .badge.bad { background:var(--badbg); color:var(--bad); }
     .badge.warn { background:var(--warnbg); color:var(--warn); }
     .badge p { margin:.25rem 0 0; white-space:pre-wrap; }
-    .terms { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem; }
-    .term { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
-    .term h3 { margin:0; padding:.6rem .8rem; background:#eef2f6; font-size:.95rem; display:flex; justify-content:space-between; }
-    .term ul { list-style:none; margin:0; padding:.3rem .8rem .6rem; }
-    .term li { padding:.4rem 0; border-bottom:1px solid #eef0f2; font-size:.92rem; }
+    .terms { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:.85rem; }
+    .term { border:1px solid var(--line); border-radius:12px; background:#fff; padding-bottom:.35rem; }
+    .term h3 { margin:0; padding:.65rem .85rem .35rem; background:#f4f7fb; font-size:.95rem; display:flex; justify-content:space-between; gap:.5rem; border-radius:12px 12px 0 0; }
+    .term ul { list-style:none; margin:0; padding:.15rem .85rem .45rem; }
+    .term li { padding:.55rem 0; border-bottom:1px solid #eef0f2; font-size:.92rem; }
     .term li:last-child { border-bottom:0; }
     .code { font-weight:700; }
     .cr { color:var(--muted); float:right; }
-    .note { display:block; color:var(--muted); font-size:.82rem; }
-    .requirement-tag { display:inline-block; margin-top:.3rem; padding:.12rem .4rem; border-radius:4px;
-                       background:#eef4fb; color:var(--brand); font-size:.72rem; font-weight:600; }
-    .actions { display:flex; gap:.75rem; margin-top:1rem; }
+    .meter { height:6px; background:#e6ebf0; border-radius:999px; margin:.15rem .85rem .35rem; }
+    .meter-fill { display:block; height:100%; background:var(--brand); border-radius:999px; }
+    .meter-fill.over { background:var(--bad); }
+    .why { display:block; margin-top:.28rem; font-size:.84rem; }
+    .learn, .prereq, .note { display:block; color:var(--muted); font-size:.8rem; margin-top:.15rem; }
+    .fri-badge { display:inline-block; margin-left:.35rem; padding:.02rem .42rem; border-radius:999px;
+                 background:#fff4d6; color:#7a5200; font-size:.72rem; font-weight:700; }
+    .chip-tag { display:inline-block; margin:.35rem .3rem 0 0; padding:.1rem .48rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+    .chip-university { background:#efe7fb; color:#5b2c83; }
+    .chip-major { background:#e7f0fb; color:#1d4e89; }
+    .chip-department { background:#e7f6f4; color:#0f6e6e; }
+    .chip-elective, .chip-null { background:#eef1f4; color:#52606d; }
+    .actions { display:flex; gap:.75rem; margin-top:1rem; flex-wrap:wrap; }
+    .actions[hidden] { display:none; }
     .reject-box { margin-top:1rem; display:none; }
     .reject-box.on { display:block; }
-    .reject-box .row { display:flex; gap:.75rem; margin-top:.75rem; }
+    .reject-box .row { display:flex; gap:.75rem; margin-top:.75rem; flex-wrap:wrap; }
     .alerts { display:grid; gap:.65rem; }
     .alert { display:flex; justify-content:space-between; align-items:center; gap:1rem;
              padding:.75rem .85rem; border:1px solid #efd89b; border-radius:8px; background:var(--warnbg); }
     .alert p { margin:0; }
     .alert .submitted { color:var(--muted); font-size:.82rem; }
     .alert button { flex:0 0 auto; background:var(--warn); }
+    .roster { list-style:none; margin:.75rem 0 0; padding:0; display:grid; gap:.45rem; }
+    .roster button { width:100%; text-align:left; background:#fff; color:var(--ink); border:1px solid var(--line);
+                     display:flex; justify-content:space-between; gap:.75rem; align-items:center; }
+    .roster button[aria-pressed="true"] { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
+    .who { display:block; font-weight:700; }
+    .pace-pill { border-radius:999px; padding:.12rem .55rem; font-size:.75rem; font-weight:700; white-space:nowrap; }
+    .tone-on_track, .tone-ahead { background:var(--okbg); color:var(--ok); }
+    .tone-behind { background:var(--badbg); color:var(--bad); }
+    .tone-empty { background:#eef1f4; color:#52606d; }
+    .review-head { display:flex; justify-content:space-between; gap:.75rem; align-items:flex-start; flex-wrap:wrap; }
+    .solver-banner { border:1px solid #b7d7c3; background:#f3faf6; border-radius:10px; padding:.7rem .85rem; margin-bottom:.9rem; }
+    .solver-banner p { margin:.15rem 0 0; }
+    .sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; }
+    @media (max-width: 640px) {
+      .alert, .roster button { flex-direction:column; align-items:flex-start; }
+    }
   </style>
 </head>
 <body>
@@ -70,13 +99,18 @@
 
     <section class="card">
       <h2>Your caseload</h2>
-      <label for="student-select">Student</label>
-      <select id="student-select"></select>
+      <p class="hint">Green is on track for an 8-semester degree. Red is behind that pace. The rule counts units already earned plus units in progress, and it does not charge the current term's own share yet.</p>
+      <label class="sr" for="student-select">Student</label>
+      <select id="student-select" class="sr"></select>
+      <ul id="roster" class="roster"></ul>
       <div id="list-hint" class="hint">Loading…</div>
     </section>
 
     <section id="review" class="card" style="display:none">
-      <h2 id="review-title"></h2>
+      <div class="review-head">
+        <h2 id="review-title"></h2>
+        <div id="student-pace"></div>
+      </div>
       <div id="review-status"></div>
       <div id="plan"></div>
       <div id="review-actions" class="actions">
@@ -97,51 +131,87 @@
 
   <script>
     const selectEl = document.getElementById('student-select');
+    const rosterEl = document.getElementById('roster');
     const listHint = document.getElementById('list-hint');
     const reviewEl = document.getElementById('review');
     const planEl = document.getElementById('plan');
     const UNIT_NAME = {{ unit_name|tojson }};
     const UNIT_SHORT = UNIT_NAME === "units" ? "units" : "cr";
+    const MAX_TERM = {{ workload.max_per_term }};
+    const MAX_SUMMER = {{ workload.max_summer }};
     const statusEl = document.getElementById('review-status');
     const actionsEl = document.getElementById('review-actions');
     const rejectBox = document.getElementById('reject-box');
     const reasonEl = document.getElementById('reason');
     const msgEl = document.getElementById('msg');
     const alertsEl = document.getElementById('alerts');
+    const paceEl = document.getElementById('student-pace');
     let currentId = null;
+    let roster = [];
 
     function el(tag, text, cls) {
-      const e = document.createElement(tag);
-      if (text !== undefined) e.textContent = text;
-      if (cls) e.className = cls;
-      return e;
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (cls) node.className = cls;
+      return node;
     }
 
-    const STATUS_TEXT = { pending: ' — awaiting review', approved: ' — approved', rejected: ' — rejected' };
+    const STATUS_TEXT = {
+      pending: 'Awaiting your review',
+      approved: 'Approved',
+      rejected: 'Rejected'
+    };
+
+    function requirementChips(requirement) {
+      const wrap = el('span');
+      const parts = requirement && requirement.parts && requirement.parts.length ? requirement.parts : [requirement || {}];
+      parts.forEach(part => {
+        const scope = part.scope || 'elective';
+        wrap.appendChild(el('span', part.label || (scope === 'elective' ? 'Elective' : 'Requirement'), 'chip-tag chip-' + scope));
+      });
+      return wrap;
+    }
 
     function termsGrid(plan) {
       const grid = el('div', '', 'terms');
-      plan.terms.forEach(t => {
+      (plan.terms || []).forEach(term => {
         const card = el('div', '', 'term');
-        const amount = t.units != null ? t.units : t.credits;
-        const h = el('h3'); h.append(el('span', t.term), el('span', amount + ' ' + UNIT_SHORT));
-        card.appendChild(h);
-        const ul = el('ul');
-        t.courses.forEach(c => {
-          const li = el('li');
-          const courseAmount = c.units != null ? c.units : c.credits;
-          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
-          if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title || ''));
-          if (c.rationale) {
-            const requirement = c.rationale.requirement || {};
-            li.appendChild(el('span', requirement.label || (requirement.status === 'elective' ? 'Elective' : 'Required'),
-                              'requirement-tag'));
-            if (c.rationale.learning_value) li.appendChild(el('span', c.rationale.learning_value, 'note'));
+        const amount = term.units != null ? term.units : term.credits;
+        const season = String(term.term || '').split(' ')[0];
+        const cap = season === 'Summer' ? MAX_SUMMER : MAX_TERM;
+        const heading = el('h3');
+        heading.append(el('span', term.term), el('span', amount + ' / ' + cap + ' ' + UNIT_SHORT));
+        card.appendChild(heading);
+        const meter = el('div', '', 'meter');
+        meter.setAttribute('role', 'img');
+        meter.setAttribute('aria-label', amount + ' of ' + cap + ' ' + UNIT_NAME);
+        const fill = el('span', '', 'meter-fill' + (amount > cap ? ' over' : ''));
+        fill.style.width = Math.min(100, Math.round((amount / cap) * 100)) + '%';
+        meter.appendChild(fill);
+        card.appendChild(meter);
+        const list = el('ul');
+        (term.courses || []).forEach(course => {
+          const item = el('li');
+          const courseAmount = course.units != null ? course.units : course.credits;
+          const title = el('div');
+          title.append(el('span', course.code === 'ELECTIVE' ? 'Free elective' : course.code, 'code'));
+          if (course.meets_friday) title.appendChild(el('span', 'Friday', 'fri-badge'));
+          title.append(el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
+          item.appendChild(title);
+          if (course.code !== 'ELECTIVE') item.appendChild(document.createTextNode(course.title || ''));
+          if (course.rationale && course.rationale.requirement) item.appendChild(requirementChips(course.rationale.requirement));
+          if (course.rationale && course.rationale.why) item.appendChild(el('span', course.rationale.why, 'why'));
+          if (course.rationale && course.rationale.learning_value) item.appendChild(el('span', course.rationale.learning_value, 'learn'));
+          if (course.prerequisites) {
+            const line = el('span', '', 'prereq');
+            line.append(el('strong', 'Prerequisites: '), document.createTextNode(course.prerequisites));
+            item.appendChild(line);
           }
-          if (c.note) li.appendChild(el('span', c.note, 'note'));
-          ul.appendChild(li);
+          if (course.note) item.appendChild(el('span', course.note, 'note'));
+          list.appendChild(item);
         });
-        card.appendChild(ul); grid.appendChild(card);
+        card.appendChild(list);
+        grid.appendChild(card);
       });
       return grid;
     }
@@ -158,30 +228,59 @@
       msgEl.textContent = text; msgEl.style.display = text ? 'block' : 'none';
     }
 
-    function renderReview(student, t) {
+    function paintPace(pace) {
+      paceEl.replaceChildren();
+      if (!pace) return;
+      const pill = el('span', pace.label || '', 'pace-pill tone-' + (pace.status || 'empty'));
+      pill.title = pace.rule || '';
+      paceEl.appendChild(pill);
+    }
+
+    function renderReview(student, tentative) {
       document.getElementById('review-title').textContent = student.full_name + ' · ' + (student.intended_major || '');
-      statusEl.replaceChildren(); planEl.replaceChildren();
-      rejectBox.classList.remove('on'); reasonEl.value = ''; showError('');
-      if (!t) {
+      statusEl.replaceChildren();
+      planEl.replaceChildren();
+      rejectBox.classList.remove('on');
+      reasonEl.value = '';
+      showError('');
+      paintPace(student.pace);
+      if (!tentative) {
         statusEl.appendChild(el('div', 'This student has not approved a tentative plan yet.', 'badge warn'));
-        actionsEl.style.display = 'none';
+        actionsEl.hidden = true;
         return;
       }
-      actionsEl.style.display = 'flex';
-      const cls = t.review_status === 'approved' ? 'ok' : t.review_status === 'rejected' ? 'bad' : 'warn';
+      const status = tentative.review_status || 'pending';
+      const cls = status === 'approved' ? 'ok' : status === 'rejected' ? 'bad' : 'warn';
       const badge = el('div', '', 'badge ' + cls);
-      badge.appendChild(el('strong', 'Plan for ' + t.major + ' (submitted ' + new Date(t.approved_at).toLocaleString() + ')' + (STATUS_TEXT[t.review_status] || '')));
-      if (t.review_status === 'rejected') badge.appendChild(el('p', 'Reason sent to student: ' + (t.review_reason || '')));
+      badge.appendChild(el('strong', STATUS_TEXT[status] || status));
+      const submitted = tentative.approved_at ? ' Submitted ' + new Date(tentative.approved_at).toLocaleString() + '.' : '';
+      const reviewed = tentative.reviewed_at ? ' Reviewed ' + new Date(tentative.reviewed_at).toLocaleString() + '.' : '';
+      badge.appendChild(el('p', 'Plan for ' + tentative.major + '.' + submitted + reviewed));
+      if (status === 'rejected') badge.appendChild(el('p', 'Note to the student: ' + (tentative.review_reason || '')));
+      if (status === 'approved') badge.appendChild(el('p', 'You approved this plan. A new student submission is required before another decision.'));
       statusEl.appendChild(badge);
-      planEl.appendChild(termsGrid(t.plan));
+      const banner = el('div', '', 'solver-banner');
+      banner.appendChild(el('strong', 'Verified by solver'));
+      banner.appendChild(el('p', 'This schedule was built by the optimizer and checked before the student could submit it. Course notes say whether each class is required or was chosen to fit the transcript.'));
+      planEl.append(banner, termsGrid(tentative.plan || {terms: []}));
+      const locked = status !== 'pending';
+      actionsEl.hidden = locked;
+      document.getElementById('approve').disabled = locked;
+      document.getElementById('reject').disabled = locked;
     }
 
     async function loadStudent(id) {
-      currentId = id; showError('');
+      currentId = id;
+      showError('');
       try {
         selectEl.value = String(id);
+        rosterEl.querySelectorAll('button').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.id) === String(id));
+        });
         const data = await api('/api/advisor/students/' + id + '/plan');
         reviewEl.style.display = 'block';
+        const known = roster.find(student => String(student.id) === String(id));
+        data.student.pace = data.pace || (known && known.pace) || null;
         renderReview(data.student, data.tentative);
       } catch (e) { reviewEl.style.display = 'none'; listHint.textContent = e.message; }
     }
@@ -189,17 +288,22 @@
     async function decide(payload) {
       try {
         const data = await api('/api/advisor/students/' + currentId + '/review', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
         await loadList(currentId);
-        renderReview({ full_name: selectEl.selectedOptions[0].dataset.name, intended_major: selectEl.selectedOptions[0].dataset.major }, data.tentative);
+        const selected = roster.find(student => String(student.id) === String(currentId)) || {
+          full_name: selectEl.selectedOptions[0].dataset.name,
+          intended_major: selectEl.selectedOptions[0].dataset.major
+        };
+        renderReview(selected, data.tentative);
       } catch (e) { showError(e.message); }
     }
 
     document.getElementById('approve').addEventListener('click', () => decide({ decision: 'approve' }));
     document.getElementById('reject').addEventListener('click', () => { rejectBox.classList.add('on'); reasonEl.focus(); });
     document.getElementById('cancel-reject').addEventListener('click', () => rejectBox.classList.remove('on'));
-    rejectBox.addEventListener('submit', e => {
-      e.preventDefault();
+    rejectBox.addEventListener('submit', event => {
+      event.preventDefault();
       if (!reasonEl.value.trim()) { showError('Please explain why the plan is being rejected.'); return; }
       decide({ decision: 'reject', reason: reasonEl.value });
     });
@@ -215,11 +319,7 @@
         const alert = el('div', '', 'alert');
         const detail = el('div');
         detail.appendChild(el('p', student.full_name + ' · ' + (student.plan_major || student.intended_major || '')));
-        detail.appendChild(el(
-          'div',
-          'Submitted ' + new Date(student.approved_at).toLocaleString(),
-          'submitted'
-        ));
+        detail.appendChild(el('div', 'Submitted ' + new Date(student.approved_at).toLocaleString(), 'submitted'));
         const button = el('button', 'Review schedule');
         button.type = 'button';
         button.addEventListener('click', () => loadStudent(student.id));
@@ -228,19 +328,44 @@
       });
     }
 
+    function renderRoster(students) {
+      rosterEl.replaceChildren();
+      students.forEach(student => {
+        const item = el('li');
+        const button = el('button');
+        button.type = 'button';
+        button.dataset.id = student.id;
+        button.setAttribute('aria-pressed', String(student.id) === String(currentId) ? 'true' : 'false');
+        const text = el('span');
+        text.appendChild(el('span', student.full_name, 'who'));
+        text.appendChild(el('span', (student.intended_major || '') + ' · ' + (student.review_status || 'no plan submitted'), 'hint'));
+        const pace = student.pace;
+        const pill = el('span', pace ? pace.label : 'No pace', 'pace-pill tone-' + ((pace && pace.status) || 'empty'));
+        if (pace && pace.rule) pill.title = pace.rule;
+        button.append(text, pill);
+        button.addEventListener('click', () => loadStudent(student.id));
+        item.appendChild(button);
+        rosterEl.appendChild(item);
+      });
+    }
+
     async function loadList(keepId) {
       try {
         const data = await api('/api/advisor/students');
+        roster = data.students || [];
         renderAlerts(data.pending_alerts || []);
         selectEl.replaceChildren();
-        data.students.forEach(s => {
-          const o = el('option', s.full_name + ' — ' + (s.review_status ? s.review_status : 'no plan submitted'));
-          o.value = s.id; o.dataset.name = s.full_name; o.dataset.major = s.intended_major || '';
-          if (String(s.id) === String(keepId)) o.selected = true;
-          selectEl.appendChild(o);
+        roster.forEach(student => {
+          const option = el('option', student.full_name + ' — ' + (student.review_status ? student.review_status : 'no plan submitted'));
+          option.value = student.id;
+          option.dataset.name = student.full_name;
+          option.dataset.major = student.intended_major || '';
+          if (String(student.id) === String(keepId)) option.selected = true;
+          selectEl.appendChild(option);
         });
-        listHint.textContent = data.students.length ? data.students.length + ' student(s) in your caseload.' : 'No students in your caseload.';
-        return data.students;
+        renderRoster(roster);
+        listHint.textContent = roster.length ? roster.length + ' student(s) in your caseload.' : 'No students in your caseload.';
+        return roster;
       } catch (e) {
         listHint.textContent = e.message;
         alertsEl.replaceChildren(el('div', 'Could not load pending approvals.', 'hint'));

@@ -11,6 +11,10 @@ import openai
 import config
 import data_access as da
 import rules
+from student_copy import (
+    honest_learning_value, is_prereq_like, placement_reason, sanitize_prose,
+    student_notes, student_warnings,
+)
 from tools import ToolContext, execute_tool, tool_schemas, validate_for_context
 
 log = logging.getLogger("planner.agent")
@@ -34,7 +38,7 @@ Work in this order:
    Everything else is a soft goal with strength low, medium, or high (default medium): 'a bit' or 'if possible' is low, a plain 'lighter' or 'avoid Friday' is medium, 'really need' or 'definitely' is high. Do not pick a numeric target. A lighter term closes part of the gap from that term's usual load down to the full-time minimum (low about one third, medium about two thirds, high all the way). Avoid-Friday removes that same share of the Friday meetings in the usual plan. prefer_max_credits is a soft target for every term, not a one-term maximum.
    Priority is fixed in code: hard constraints, then on-time graduation, then soft goals by strength, then tie-breakers. Do not reorder that. Set priority to 'above_graduation' and allow_delay_terms (default 1) only when the student explicitly trades graduation, for example 'I'd rather graduate a term later than have a heavy junior spring'. If they say graduating on time matters more, do not set that flag.
    The solver already reads the transcript, degree requirements, catalog, and offerings. Do not call get_course_offerings or get_course_details before this.
-2. Explain the returned plans: graduation term, pace, and each soft goal (baseline, floor, target, achieved value, deviation, strength, and the reason when the target is not met). Also mention diagnosis, distinct_note, and planner_notes. If fewer plans come back than requested, say why.
+2. Explain the returned plans in plain English a student can read aloud: graduation term, pace, and whether each request was met. If friday_message is present, use that wording. Say Friday classes were reduced only when that message says the count fell. If diagnosis is empty, do not mention it. Do not quote internal notes such as "choice cue", "diagnosis is null", or placeholder text. If fewer plans come back than requested, say why in one sentence.
 3. Call get_course_details or get_course_offerings only to explain a specific course code or one term. Pass course_codes or a single term. Never request the whole catalog or the whole offerings table.
 4. Reply with ONLY a <plan_json> block, with exactly the requested number of alternatives:
 <plan_json>
@@ -46,7 +50,7 @@ Work in this order:
 ]}}
 </plan_json>
 
-Give every course a concrete learning_value tailored to the selected major and its catalog description. Explain transferable skills or how the subject supports later study; do not claim a learning outcome that is not in the catalog. The server classifies whether it is a university, department, or major requirement. Copy each ELECTIVE {unit} value from the solver result (between {limits['elective_min']} and {limits['elective_max']}). Do not invent course codes. Preferences such as "no Friday classes", "lighter junior spring", and "graduate early" belong in the solve_schedule call. They never override prerequisites, offerings, or the validator. If a preference cannot be honored, say so in notes, and mention that the student should confirm the plan with their academic advisor."""
+Give every course a concrete learning_value tailored to the selected major. Explain a transferable skill in your own words. Do not paste prerequisites, minimum grades, or "Min. grade" text as a learning_value; if the catalog has no real description, leave learning_value empty. The server classifies whether it is a university, department, or major requirement and writes why the course was chosen. Copy each ELECTIVE {unit} value from the solver result (between {limits['elective_min']} and {limits['elective_max']}). Do not invent course codes. Preferences such as "no Friday classes", "lighter junior spring", and "graduate early" belong in the solve_schedule call. They never override prerequisites, offerings, or the validator. If a preference cannot be honored, say so in plain notes, and mention that the student should confirm the plan with their academic advisor."""
 
 
 def feedback_prompt(feedback: str) -> str:
@@ -169,11 +173,22 @@ def _course_requirement(code: str, major: dict | None, major_name: str,
                         stored_course: dict | None = None) -> dict:
     stored_requirement = (stored_course or {}).get("requirement")
     if isinstance(stored_requirement, dict):
-        return {
+        stored = {
             "status": str(stored_requirement.get("status") or "required")[:40],
             "scope": str(stored_requirement.get("scope") or "")[:40] or None,
             "label": str(stored_requirement.get("label") or "Required course")[:200],
         }
+        parts = stored_requirement.get("parts")
+        if isinstance(parts, list) and parts:
+            stored["parts"] = [
+                {
+                    "scope": str(part.get("scope") or "")[:40] or None,
+                    "label": str(part.get("label") or "")[:200],
+                    "units": int(part.get("units") or 0),
+                }
+                for part in parts[:6] if isinstance(part, dict)
+            ]
+        return stored
     if code in rules.ELECTIVE_CODES:
         return {
             "status": "elective",
@@ -289,7 +304,7 @@ def iter_bundle_codes(bundle):
 
 def _learning_value(course: dict, info: dict, major_name: str, requirement: dict) -> str:
     supplied = str(course.get("learning_value", "")).strip()
-    if supplied:
+    if supplied and not is_prereq_like(supplied, info):
         return supplied[:400]
     if str(course.get("code", "")).upper() in rules.ELECTIVE_CODES:
         if requirement.get("status") == "required":
@@ -301,12 +316,33 @@ def _learning_value(course: dict, info: dict, major_name: str, requirement: dict
             f"Allows the student to explore an interest or develop complementary skills "
             f"alongside their {major_name} curriculum."
         )[:400]
-    description = str(info.get("description") or info.get("prereq_text") or "").strip()
-    if description:
+    description = str(info.get("description") or "").strip()
+    if description and not is_prereq_like(description, info):
         description = re.sub(r"\s+", " ", description).rstrip(".")
         return f"Supports {major_name} study by developing knowledge and skills in {description[:260]}."[:400]
-    title = str(info.get("title") or course.get("code") or "this course").strip()
-    return f"Builds the knowledge and skills from {title} that support the student's {major_name} studies."[:400]
+    return honest_learning_value(info, major_name, str(course.get("code") or ""))
+
+
+def _meets_friday(offerings: dict, code: str, term_label: str) -> bool:
+    if not offerings or str(code).upper() in rules.ELECTIVE_CODES:
+        return False
+    try:
+        season = rules.parse_term(term_label)[1]
+    except ValueError:
+        return False
+    info = offerings.get(code) or {}
+    schedule = (info.get("schedule") or {}).get(season)
+    if not isinstance(schedule, dict):
+        return False
+    meeting = rules._meeting_interval(schedule)
+    return bool(meeting and "Fri" in meeting[0])
+
+
+def _prereq_label(info: dict) -> str:
+    text = str(info.get("prereq_text") or "").strip()
+    if not text:
+        return ""
+    return re.sub(r"\s+", " ", text)[:300]
 
 
 def enrich_plan_rationales(plan: dict, catalog: dict, major: dict | None,
@@ -314,17 +350,33 @@ def enrich_plan_rationales(plan: dict, catalog: dict, major: dict | None,
     """Add course rationales to a plan that predates the structured rationale field."""
     if not isinstance(plan, dict) or not isinstance(plan.get("terms"), list):
         return plan
+    offerings = da.load_offerings()
     for term in plan["terms"]:
+        label = str(term.get("term") or "")
         for course in term.get("courses") or []:
-            if not isinstance(course, dict) or isinstance(course.get("rationale"), dict):
+            if not isinstance(course, dict):
                 continue
             code = str(course.get("code", "")).strip().upper()
             info = catalog.get(code) or {}
-            requirement = _course_requirement(code, major, major_name, course)
-            course["rationale"] = {
-                "requirement": requirement,
-                "learning_value": _learning_value(course, info, major_name, requirement),
-            }
+            if not isinstance(course.get("rationale"), dict):
+                requirement = _course_requirement(code, major, major_name, course)
+                course["rationale"] = {
+                    "requirement": requirement,
+                    "learning_value": _learning_value(course, info, major_name, requirement),
+                    "why": placement_reason(requirement, code),
+                }
+            else:
+                requirement = course["rationale"].get("requirement") or {}
+                course["rationale"].setdefault("why", placement_reason(requirement, code))
+                value = course["rationale"].get("learning_value")
+                if is_prereq_like(value, info):
+                    course["rationale"]["learning_value"] = _learning_value(
+                        {"code": code}, info, major_name, requirement,
+                    )
+            prereq = _prereq_label(info)
+            if prereq:
+                course["prerequisites"] = prereq
+            course["meets_friday"] = _meets_friday(offerings, code, label)
     return plan
 
 
@@ -348,6 +400,7 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None,
 
     limits = config.workload()
     unit = limits["name"]
+    offerings = da.load_offerings()
     stored = _matching_solver_plan(plan["terms"], solver_plans)
     terms = []
     for raw_term in plan["terms"]:
@@ -386,18 +439,22 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None,
                 if raw_amount in (None, ""):
                     raw_amount = raw_course.get("credits") if unit == "units" else None
                 amount = int(raw_amount) if raw_amount not in (None, "") else limits["elective_default"]
-            note = str(raw_course.get("note", ""))[:200]
+            note = sanitize_prose(str(raw_course.get("note", "")))[:200]
             requirement = _course_requirement(code, major, major_name, stored_course)
             rationale = {
                 "requirement": requirement,
                 "learning_value": _learning_value(raw_course, info or {}, major_name, requirement),
+                "why": placement_reason(requirement, code),
             }
+            course = {"code": code, "title": title, "note": note, "rationale": rationale}
             if unit == "units":
-                course = {"code": code, "title": title, "units": amount, "note": note,
-                          "rationale": rationale}
+                course["units"] = amount
             else:
-                course = {"code": code, "title": title, "credits": amount, "note": note,
-                          "rationale": rationale}
+                course["credits"] = amount
+            prereq = _prereq_label(info or {})
+            if prereq:
+                course["prerequisites"] = prereq
+            course["meets_friday"] = _meets_friday(offerings, code, label)
             courses.append(course)
         term_total = sum(int(course["units"] if unit == "units" else course["credits"]) for course in courses)
         if unit == "units":
@@ -406,10 +463,10 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None,
             packed = {"term": label, "courses": courses, "credits": term_total}
         terms.append(packed)
     return {
-        "summary": str(plan.get("summary", ""))[:1000],
-        "reasoning": str(plan.get("reasoning", ""))[:1500],
+        "summary": sanitize_prose(plan.get("summary", ""))[:1000],
+        "reasoning": sanitize_prose(plan.get("reasoning", ""))[:1500],
         "terms": terms,
-        "notes": [str(n)[:300] for n in notes if n][:10],
+        "notes": student_notes(notes),
     }
 
 
@@ -495,7 +552,9 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
                     raise PlanError("Every schedule must be an object with a 'terms' list.")
                 major = da.load_majors().get(ctx.major)
                 plan = normalize_plan(raw_plan, catalog, ctx.solver_plans, major, ctx.major)
-                schedules.append({"plan": plan, "validation": validate_for_context(ctx, plan["terms"])})
+                validation = validate_for_context(ctx, plan["terms"])
+                validation["warnings"] = student_warnings(validation.get("warnings"))
+                schedules.append({"plan": plan, "validation": validation})
             signatures = [_plan_signature(item["plan"]) for item in schedules]
             if len(set(signatures)) != schedule_count:
                 raise PlanError("The schedules are not meaningfully different. Change course placement or pacing.")
@@ -510,7 +569,9 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
             problem = f"{e}. Reply again with ONLY the corrected <plan_json> block."
 
         if problem is None:
-            return {"schedules": schedules, "tool_calls": tool_calls}
+            payload = {"schedules": schedules, "tool_calls": tool_calls}
+            payload.update(getattr(ctx, "solver_meta", None) or {})
+            return payload
         if repairs >= config.MAX_REPAIRS:
             if schedules is not None:  # show drafts only when their count and structure are usable
                 if any(
@@ -518,7 +579,9 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
                     for item in schedules for error in item["validation"]["errors"]
                 ):
                     raise PlanError("The assistant could not produce a conflict-free schedule. Please try again.")
-                return {"schedules": schedules, "tool_calls": tool_calls}
+                payload = {"schedules": schedules, "tool_calls": tool_calls}
+                payload.update(getattr(ctx, "solver_meta", None) or {})
+                return payload
             raise PlanError(
                 "The assistant could not produce the requested number of distinct alternatives. "
                 "Please try again."

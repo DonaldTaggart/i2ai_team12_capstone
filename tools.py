@@ -31,6 +31,8 @@ class ToolContext:
     major: str
     # Full solver plans (term lists). The model sees a short summary; normalization uses these.
     solver_plans: list = field(default_factory=list)
+    # Student-facing solver notes from the latest solve (Friday message, term caps).
+    solver_meta: dict = field(default_factory=dict)
 
 
 def tool_schemas() -> list[dict]:
@@ -420,6 +422,10 @@ def solve_schedule(ctx: ToolContext, args: dict) -> dict:
             raise ValueError("student_id does not match the logged-in student")
     full = solve_schedule_tool(ctx, args)
     ctx.solver_plans = [item["terms"] for item in full.get("schedules") or []]
+    ctx.solver_meta = {
+        "friday_message": full.get("friday_message"),
+        "term_caps": full.get("term_caps") or {},
+    }
     return compact_for_model(full)
 
 

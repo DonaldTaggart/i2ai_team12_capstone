@@ -325,7 +325,67 @@ class DatasetWordingTests(unittest.TestCase):
         })
         courses = result.plans[0][0]["courses"]
         self.assertEqual(courses[0]["requirement"]["status"], "required")
+        self.assertEqual(courses[0]["requirement"]["scope"], "university")
         self.assertNotIn("requirement", courses[1])
+
+    def test_mixed_budget_keeps_a_major_elective_visible(self):
+        from solver import SolveResult, _attach_plan_notes
+
+        result = SolveResult(
+            feasible=True,
+            plans=[[{"term": "Spring 2027", "courses": [
+                {"code": "ELECTIVE", "units": 12, "credits": 12},
+                {"code": "ELECTIVE", "units": 12, "credits": 12},
+            ]}]],
+            objective="fastest",
+        )
+        _attach_plan_notes(result, {
+            "unit_budgets": [
+                {"name": "Two general computer science electives: Units", "units": 18,
+                 "section": "School of Computer Science Electives"},
+                {"name": "Science and Engineering", "units": 36, "section": "Science and Engineering"},
+            ],
+            "planner_notes": [],
+        })
+        first, second = result.plans[0][0]["courses"]
+        self.assertEqual(first["requirement"]["scope"], "major")
+        self.assertNotIn("University requirement: Two general", first["requirement"]["label"])
+        scopes = {part["scope"] for part in second["requirement"]["parts"]}
+        self.assertEqual(scopes, {"major", "university"})
+        self.assertFalse(second["requirement"]["label"].startswith("University requirement: Two general"))
+
+    def test_learning_value_does_not_repeat_prerequisites(self):
+        catalog = {
+            "15-210": {
+                "title": "Parallel and Sequential Data Structures and Algorithms",
+                "credits": 12,
+                "units": 12,
+                "description": "15-150 Min. grade C and 15-122 Min. grade C",
+                "prereq_text": "15-150 Min. grade C and 15-122 Min. grade C",
+            },
+        }
+        raw = {"terms": [{"term": "Fall 2027", "courses": [
+            {"code": "15-210", "learning_value": "15-150 Min. grade C and 15-122 Min. grade C"},
+        ]}], "notes": ["[Math] choice cue: pick one", "diagnosis is null."]}
+        with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
+            plan = agent.normalize_plan(raw, catalog, major={"required_courses": ["15-210"]}, major_name="Artificial Intelligence")
+        course = plan["terms"][0]["courses"][0]
+        self.assertNotIn("Min. grade", course["rationale"]["learning_value"])
+        self.assertIn("don't have a choice", course["rationale"]["why"])
+        self.assertIn("15-150", course["prerequisites"])
+        self.assertNotIn("choice cue", " ".join(plan["notes"]).lower())
+        self.assertNotIn("diagnosis is null", (plan["summary"] + plan["reasoning"]).lower())
+
+    def test_friday_message_claims_a_reduction_only_when_the_count_falls(self):
+        from solver import friday_status_message
+        stayed = friday_status_message(3, 3, ["15-210", "07-380", "21-268"])
+        reduced = friday_status_message(5, 3, ["15-210"])
+        self.assertNotIn("minimized", stayed.lower())
+        self.assertNotIn("reduced", stayed.lower())
+        self.assertIn("15-210", stayed)
+        self.assertIn("07-380", stayed)
+        self.assertIn("reduced from 5 to 3", reduced)
+        self.assertIn("15-210", reduced)
 
 
 if __name__ == "__main__":

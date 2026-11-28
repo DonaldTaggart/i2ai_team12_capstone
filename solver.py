@@ -7,6 +7,7 @@ No LLM calls. OR-Tools CP-SAT only.
 """
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -55,6 +56,9 @@ class SolveOptions:
     allow_delay_terms: int = 0
     # Hard "must graduate by this term". Absolute label.
     graduate_by: str | None = None
+    # When True, do not retry with a longer horizon or a soft minimum. Used by the
+    # request preflight so an impossible cap fails quickly.
+    skip_relaxations: bool = False
     # Calibration overrides. None uses config.
     strength_weights: dict | None = None
     strength_fractions: dict | None = None
@@ -337,6 +341,8 @@ def solve_schedule(
         if key not in seen_attempt:
             seen_attempt.add(key)
             uniq_attempts.append(a)
+    if options.skip_relaxations:
+        uniq_attempts = uniq_attempts[:1]
 
     last_diagnosis = None
     for attempt in uniq_attempts:
@@ -360,18 +366,32 @@ def solve_schedule(
                 result.diagnosis = f"{result.diagnosis} {relax}".strip() if result.diagnosis else relax
             result.meta = {**meta, **result.meta, "relaxation": attempt["label"]}
             _attach_plan_notes(result, major)
+            _annotate_friday(result, offerings, opt)
             return result
         last_diagnosis = result.diagnosis
 
     if options.friday_hard:
-        softened = replace(options, friday_hard=False, avoid_friday=True)
+        # A hard ban failed. Retry by actually minimizing Friday count (high strength
+        # closes the whole gap) instead of only saying that it was minimized.
+        softened = replace(
+            options,
+            friday_hard=False,
+            avoid_friday=True,
+            friday_strength="high",
+            objective="preferences",
+        )
         fallback = solve_schedule(
             transcript, major, catalog, offerings, start_term, softened,
         )
         # solve_schedule on the softened options will not re-enter this branch.
         if fallback.feasible:
-            note = "No Friday-free plan was feasible; Friday meetings were minimized instead."
-            fallback.diagnosis = f"{fallback.diagnosis} {note}".strip() if fallback.diagnosis else note
+            message = fallback.meta.get("friday_message") or (
+                "No Friday-free plan was feasible, and the Friday count did not go down."
+            )
+            prior = fallback.diagnosis or ""
+            if "minimized" in prior.lower():
+                prior = ""
+            fallback.diagnosis = f"{prior} {message}".strip()
             return fallback
 
     return SolveResult(
@@ -383,12 +403,129 @@ def solve_schedule(
     )
 
 
+def _clean_budget_name(name: str) -> str:
+    text = re.sub(r":\s*units\s*$", "", str(name or ""), flags=re.I).strip()
+    text = re.sub(r"\s+", " ", text)
+    return text or "Degree requirement"
+
+
+def _budget_scope(name: str, section: str) -> str:
+    """University breadth vs a major elective. 'Computer science' is not gen-ed."""
+    text = f"{section} {name}".lower()
+    if any(phrase in text for phrase in (
+        "humanities", "social science", "natural science", "general education",
+        "gen ed", "core@cmu", "first-year seminar", "first year seminar", "ethics",
+    )):
+        return "university"
+    if "science and engineering" in text and "computer science" not in text:
+        return "university"
+    if re.search(r"\buniversity\b", text):
+        return "university"
+    return "major"
+
+
+def _budget_chip(scope: str, name: str) -> str:
+    title = "University" if scope == "university" else "Major"
+    return f"{title}: {_clean_budget_name(name)}"
+
+
+def _english_list(items: list[str]) -> str:
+    items = [item for item in items if item]
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    if len(items) == 2:
+        return f"{items[0]} and {items[1]}"
+    return ", ".join(items[:-1]) + f", and {items[-1]}"
+
+
+def friday_status_message(baseline: int | None, achieved: int,
+                          unavoidable: list[str] | None = None,
+                          movable: list[str] | None = None) -> str:
+    """Honest Friday sentence. Says 'reduced' only when the count actually fell."""
+    unavoidable = list(unavoidable or [])
+    movable = [code for code in (movable or []) if code not in unavoidable]
+    named = _english_list(unavoidable)
+    achieved = int(achieved or 0)
+    if achieved == 0:
+        return "This plan has no Friday classes."
+    reduced = baseline is not None and achieved < int(baseline)
+    if reduced:
+        text = f"Friday classes were reduced from {int(baseline)} to {achieved}."
+    elif baseline is not None:
+        text = (
+            f"Friday classes stayed at {achieved}, so this request did not reduce them."
+        )
+    else:
+        text = f"This plan has {achieved} Friday class" + ("es." if achieved != 1 else ".")
+    if named:
+        text += f" These courses only meet on Friday: {named}."
+    elif movable:
+        text += (
+            " Moving the remaining Friday courses off Friday would break prerequisites, "
+            "term limits, or the graduation term."
+        )
+    return text
+
+
+def _friday_codes(plan: list[dict], offerings: dict) -> list[str]:
+    found = []
+    for term in plan or []:
+        try:
+            season = rules.parse_term(term.get("term") or "")[1]
+        except ValueError:
+            continue
+        for course in term.get("courses") or []:
+            code = str(course.get("code") or "")
+            meeting = _meeting(offerings, code, season)
+            if meeting and "Fri" in meeting[0]:
+                found.append(code)
+    return found
+
+
+def _friday_only(code: str, offerings: dict) -> bool:
+    info = offerings.get(code) or {}
+    meetings = []
+    for season in info.get("terms") or []:
+        meeting = _meeting(offerings, code, season)
+        if meeting:
+            meetings.append(meeting)
+    return bool(meetings) and all("Fri" in meeting[0] for meeting in meetings)
+
+
+def _annotate_friday(result: SolveResult, offerings: dict, options: SolveOptions) -> None:
+    if not result.feasible or not result.plans:
+        return
+    if not (options.avoid_friday or options.friday_hard):
+        return
+    codes = _friday_codes(result.plans[0], offerings)
+    ordered = []
+    for code in codes:
+        if code not in ordered:
+            ordered.append(code)
+    unavoidable = [code for code in ordered if _friday_only(code, offerings)]
+    movable = [code for code in ordered if code not in unavoidable]
+    goals = result.meta.get("goals") or []
+    goal = next((item for item in goals if item.get("kind") == "avoid_friday"), None)
+    baseline = goal.get("baseline") if goal else None
+    achieved = goal.get("achieved") if goal and goal.get("achieved") is not None else len(codes)
+    message = friday_status_message(baseline, int(achieved), unavoidable, movable)
+    result.meta["friday_message"] = message
+    if goal is not None:
+        if baseline is not None and int(achieved) < int(baseline):
+            goal["note"] = message
+            goal["reason"] = None
+        else:
+            goal["reason"] = message
+
+
 def _attach_plan_notes(result: SolveResult, major: dict) -> None:
     notes = [note for note in (major.get("planner_notes") or []) if note]
     result.meta["planner_notes"] = notes
     result.meta["unit_name"] = config.workload()["name"]
     result.meta["unit_budgets"] = list(major.get("unit_budgets") or [])
-    marker = "Placeholder for open unit budgets; see planner notes for which rules these units stand in for."
+    marker = "These units hold a place for a requirement that is not one specific course. Confirm the classes with your advisor."
     for plan in result.plans:
         labeled = False
         budgets = [
@@ -406,33 +543,34 @@ def _attach_plan_notes(result: SolveResult, major: dict) -> None:
                     course["note"] = marker
                     labeled = True
                 amount = int(course.get("units") or course.get("credits") or 0)
-                labels = []
+                parts = []
                 for budget in budgets:
                     if amount <= 0 or budget["remaining"] <= 0:
                         continue
-                    labels.append((
-                        str(budget["name"]),
-                        str(budget.get("section") or budget.get("name") or ""),
-                    ))
                     used = min(amount, budget["remaining"])
                     amount -= used
                     budget["remaining"] -= used
-                if labels:
-                    sections = [section.lower() for _, section in labels]
-                    is_university_budget = any(
-                        any(term in section for term in (
-                            "humanities", "social science", "natural science",
-                            "science and engineering", "general education", "university",
-                        ))
-                        for section in sections
-                    )
+                    scope = _budget_scope(budget.get("name") or "", budget.get("section") or "")
+                    parts.append({
+                        "scope": scope,
+                        "name": _clean_budget_name(budget.get("name") or ""),
+                        "units": used,
+                        "label": _budget_chip(scope, budget.get("name") or ""),
+                    })
+                if parts:
+                    dominant = sorted(
+                        parts,
+                        key=lambda part: (part["units"], part["scope"] == "major"),
+                        reverse=True,
+                    )[0]
                     course["requirement"] = {
                         "status": "required",
-                        "scope": "university" if is_university_budget else "major",
-                        "label": (
-                            "University requirement: " if is_university_budget
-                            else "Major requirement: "
-                        ) + ", ".join(label for label, _ in labels),
+                        "scope": dominant["scope"],
+                        "label": dominant["label"],
+                        "parts": [
+                            {"scope": part["scope"], "label": part["label"], "units": part["units"]}
+                            for part in parts
+                        ],
                     }
 
 
