@@ -51,7 +51,8 @@
     h2 .heading, h3 .heading { display:inline; }
     .progress-grid { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:.75rem; }
     .progress-card { border:1px solid var(--line); border-radius:10px; padding:.65rem .8rem .4rem; background:#fff; }
-    .progress-card header { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; margin:0; }
+    .progress-card header, .progress-card > summary { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; margin:0; list-style:none; }
+    .progress-card > summary::-webkit-details-marker { display:none; }
     .progress-card h3 { font-size:.95rem; }
     .count { font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; }
     .progress-card.dense .req-list { display:grid; grid-template-columns:1fr 1fr; column-gap:.85rem; }
@@ -462,18 +463,52 @@
       return wrap;
     }
 
+    function cardTitle(card) {
+      const title = el('h3');
+      title.append(document.createTextNode(card.title));
+      if (card.blurb) title.appendChild(infoButton(card.title, card.blurb));
+      return title;
+    }
+
     function renderCards(cards) {
       const box = document.getElementById('progress-cards');
       box.replaceChildren();
       (cards || []).forEach(card => {
-        const article = el('article', '', 'progress-card' + (card.id === 'major' ? ' dense' : ''));
+        const rows = card.rows || [];
+        const dense = card.id === 'major' ? ' dense' : '';
+        const count = card.count_label || (card.total ? card.done + '/' + card.total : '—');
+        if (rows.length === 1) {
+          const row = rows[0];
+          const items = row.items || [];
+          const openable = items.length > 0;
+          const article = el(openable ? 'details' : 'article', '', 'progress-card' + dense);
+          const header = el(openable ? 'summary' : 'header');
+          const done = !!row.total && row.done >= row.total;
+          const meta = el('span', '', 'count');
+          meta.append(document.createTextNode(count), el('span', done ? ' ✓' : '', 'check'));
+          header.append(cardTitle(card), meta);
+          if (row.note) header.title = row.note;
+          article.appendChild(header);
+          if (row.total && row.done > 0 && row.done < row.total) {
+            const track = el('div', '', 'track');
+            const fill = el('span');
+            fill.style.width = Math.min(100, Math.round((row.done / row.total) * 100)) + '%';
+            track.appendChild(fill);
+            article.appendChild(track);
+          }
+          if (openable) {
+            const list = el('ul', '', 'clean');
+            items.forEach(item => list.appendChild(courseLine(item)));
+            article.appendChild(list);
+          }
+          box.appendChild(article);
+          return;
+        }
+        const article = el('article', '', 'progress-card' + dense);
         const header = el('header');
-        const title = el('h3');
-        title.append(document.createTextNode(card.title));
-        if (card.blurb) title.appendChild(infoButton(card.title, card.blurb));
-        header.append(title, el('span', card.count_label || (card.total ? card.done + '/' + card.total : '—'), 'count'));
+        header.append(cardTitle(card), el('span', count, 'count'));
         const list = el('div', '', 'req-list');
-        (card.rows || []).forEach(row => list.appendChild(requirementRow(row)));
+        rows.forEach(row => list.appendChild(requirementRow(row)));
         article.append(header, list);
         box.appendChild(article);
       });
@@ -498,7 +533,6 @@
       if (tip) heading.appendChild(infoButton('How status is decided', tip));
       statusCard.replaceChildren(heading);
       statusCard.appendChild(el('p', pace.label || 'Unavailable', 'pace-pill tone-' + (pace.status || 'empty')));
-      if (pace.counted != null) statusCard.appendChild(el('p', String(pace.counted), 'figure'));
 
       const unitCard = fillSummary('summary-units', (pace.earned != null ? pace.earned : '—') + ' / ' + (pace.degree_total || '—'));
       if (pace.in_progress) unitCard.appendChild(el('p', pace.in_progress + ' in progress', 'hint'));
