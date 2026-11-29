@@ -152,6 +152,41 @@ class CmuSolverTests(unittest.TestCase):
         else:
             self.assertIn("distinct", (result.diagnosis or "").lower())
 
+    def test_tuesday_thursday_afternoon_is_avoided(self):
+        """11-411 meets only Tue/Thu afternoon. 16-385 is the other AI-core choice."""
+        from solver import plan_for_student_username
+        window = {"days": ["Tue", "Thu"], "start": "12:00", "end": "17:00", "hard": False}
+        result = plan_for_student_username(
+            "syn_cmu_ai_soph",
+            options=SolveOptions(
+                objective="preferences",
+                avoid_windows=(window,),
+                num_plans=1,
+                time_limit_s=15,
+            ),
+        )
+        self.assertTrue(result.feasible, result.diagnosis)
+        self.assertEqual(result.meta.get("avoid_window_hits"), [])
+        codes = [
+            course["code"]
+            for term in result.plans[0]
+            for course in term["courses"]
+        ]
+        self.assertIn("16-385", codes)
+        self.assertNotIn("11-411", codes)
+        student = next(row for row in self.manifest["students"] if row["id"] == "syn_cmu_ai_soph")
+        transcript = da._read_transcript_csv(OUT_DIR / f"banner_{student['id']}.csv")
+        verdict = rules.validate_plan(
+            result.plans[0], transcript, self.majors["Artificial Intelligence"],
+            self.catalog, self.offerings, rules.planning_start_term(transcript),
+        )
+        self.assertTrue(verdict["valid"], verdict["errors"])
+        nlp = self.offerings["11-411"]["schedule"]
+        self.assertEqual(nlp["Fall"]["days"], ["Tue", "Thu"])
+        self.assertGreaterEqual(nlp["Fall"]["start"], "12:00")
+        self.assertEqual(nlp["Spring"]["days"], ["Tue", "Thu"])
+        self.assertGreaterEqual(nlp["Spring"]["start"], "12:00")
+
 
 class CmuToolPayloadTests(unittest.TestCase):
     """A solver-first CMU turn must stay well under ~50k tokens."""

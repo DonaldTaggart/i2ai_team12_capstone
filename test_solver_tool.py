@@ -24,6 +24,14 @@ class PreferenceParseTests(unittest.TestCase):
         self.assertNotEqual(friday.get("friday_priority"), "above_graduation")
         hard_friday = preferences_from_text("No Friday classes at all")
         self.assertTrue(hard_friday["friday_hard"])
+        window = preferences_from_text("Avoid Tuesday/Thursday afternoon classes")
+        self.assertEqual(window["avoid_windows"], [{
+            "days": ["Tue", "Thu"], "start": "12:00", "end": "17:00", "hard": False,
+        }])
+        self.assertEqual(window["objective"], "preferences")
+        self.assertFalse(window.get("avoid_friday"))
+        hard_window = preferences_from_text("Never schedule Tuesday or Thursday afternoon classes")
+        self.assertTrue(hard_window["avoid_windows"][0]["hard"])
 
         early = preferences_from_text("I want to graduate early")
         self.assertEqual(early["objective"], "fastest")

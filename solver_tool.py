@@ -15,6 +15,25 @@ from solver import SolveOptions, solve_schedule
 from student_copy import explain_infeasible, plain_planner_note
 
 _FRIDAY_RE = re.compile(r"\b(?:no|avoid(?:ing)?|without|not)\b(?:\W+\w+){0,4}\W+fridays?\b|\bno fridays?\b", re.I)
+_DAY_TOKEN = r"(?:mon(?:day)?s?|tue(?:s|sday)?s?|wed(?:nesday)?s?|thu(?:r|rs|rsday)?s?|fri(?:day)?s?)"
+_WINDOW_RE = re.compile(
+    rf"\b(?:avoid|no|without|never)\b.{{0,50}}?\b({_DAY_TOKEN}(?:\s*(?:/|,|or|and)\s*{_DAY_TOKEN})*)\b"
+    rf".{{0,24}}?\b(morning|afternoon|evening)s?\b",
+    re.I,
+)
+_WINDOW_HARD_RE = re.compile(r"\b(?:must not|must avoid|never|at all|absolutely)\b", re.I)
+_DAY_NAMES = {
+    "mon": "Mon", "monday": "Mon", "mondays": "Mon",
+    "tue": "Tue", "tues": "Tue", "tuesday": "Tue", "tuesdays": "Tue",
+    "wed": "Wed", "wednesday": "Wed", "wednesdays": "Wed",
+    "thu": "Thu", "thur": "Thu", "thurs": "Thu", "thursday": "Thu", "thursdays": "Thu",
+    "fri": "Fri", "friday": "Fri", "fridays": "Fri",
+}
+_WINDOW_HOURS = {
+    "morning": ("08:00", "12:00"),
+    "afternoon": ("12:00", "17:00"),
+    "evening": ("17:00", "22:00"),
+}
 _EARLY_RE = re.compile(r"\b(?:graduate|graduating|graduation)\b.{0,24}\bearly\b|\bearly graduation\b", re.I)
 _LIGHTER_RE = re.compile(r"\blighter\b|\blight(?:er|est)?\b|\blight\b", re.I)
 _EXPLICIT_TERM_RE = re.compile(r"\b(spring|summer|fall)\s+(20\d{2})\b", re.I)
@@ -132,6 +151,25 @@ def solve_schedule_schema() -> dict:
                         "enum": ["low", "medium", "high"],
                         "description": "Strength of a soft avoid-Friday goal. Default medium. Ignored when friday_hard is true.",
                     },
+                    "avoid_windows": {
+                        "type": "array",
+                        "description": (
+                            "Soft or hard weekday and time-of-day avoidance. A class hits a window when it "
+                            "meets on one of the days and starts in [start, end). Use part morning, afternoon, "
+                            "or evening, or pass start and end as HH:MM. Set hard only for 'must', 'never', "
+                            "or 'at all'. Example: avoid Tuesday/Thursday afternoons."
+                        ),
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "days": {"type": "array", "items": {"type": "string"}},
+                                "part": {"type": "string", "enum": ["morning", "afternoon", "evening"]},
+                                "start": {"type": "string"},
+                                "end": {"type": "string"},
+                                "hard": {"type": "boolean"},
+                            },
+                        },
+                    },
                     "friday_priority": {
                         "type": "string",
                         "enum": ["default", "above_graduation"],
@@ -216,7 +254,7 @@ def solve_schedule_schema() -> dict:
                             "properties": {
                                 "kind": {
                                     "type": "string",
-                                    "enum": ["light_term", "avoid_friday", "term_cap", "preferred_load", "graduate_by"],
+                                    "enum": ["light_term", "avoid_friday", "avoid_window", "term_cap", "preferred_load", "graduate_by"],
                                 },
                                 "term": {"type": "string"},
                                 "max": {"type": "integer"},
@@ -457,6 +495,46 @@ def _tradeoff_kind(text: str) -> str | None:
     return "light"
 
 
+def _window_days(text: str) -> list[str]:
+    found = []
+    for token in re.findall(_DAY_TOKEN, text or "", re.I):
+        name = _DAY_NAMES.get(token.lower())
+        if name and name not in found:
+            found.append(name)
+    return found
+
+
+def _window_from_goal(goal: dict) -> dict | None:
+    part = str(goal.get("part") or "").lower()
+    start, end = _WINDOW_HOURS.get(part, (goal.get("start"), goal.get("end")))
+    days = _window_days(" ".join(goal.get("days") or [])) if isinstance(goal.get("days"), list) else _window_days(str(goal.get("days") or ""))
+    if not days and isinstance(goal.get("days"), list):
+        days = []
+        for day in goal["days"]:
+            name = _DAY_NAMES.get(str(day).lower(), str(day) if str(day) in {"Mon", "Tue", "Wed", "Thu", "Fri"} else "")
+            if name and name not in days:
+                days.append(name)
+    if not days or not start or not end:
+        return None
+    return {"days": days, "start": start, "end": end, "hard": bool(goal.get("hard"))}
+
+
+def _window_from_text(text: str) -> dict | None:
+    match = _WINDOW_RE.search(text or "")
+    if not match:
+        return None
+    days = _window_days(match.group(1))
+    start, end = _WINDOW_HOURS[match.group(2).lower()]
+    if not days:
+        return None
+    return {
+        "days": days,
+        "start": start,
+        "end": end,
+        "hard": bool(_WINDOW_HARD_RE.search(text or "")),
+    }
+
+
 def _apply_goal(merged: dict, goal: dict, transcript: list[dict], start_term: str) -> None:
     """Copy one structured goal onto the flat solver fields."""
     if not isinstance(goal, dict):
@@ -484,6 +562,14 @@ def _apply_goal(merged: dict, goal: dict, transcript: list[dict], start_term: st
                 merged["friday_strength"] = strength
             if priority:
                 merged["friday_priority"] = priority
+    elif kind == "avoid_window":
+        window = _window_from_goal(goal)
+        if window:
+            merged.setdefault("avoid_windows", [])
+            merged["avoid_windows"].append(window)
+            merged.setdefault("objective", "preferences")
+            if strength:
+                merged["window_strength"] = strength
     elif kind == "term_cap" and term and goal.get("max") is not None:
         caps = dict(merged.get("term_caps") or {})
         caps[term] = int(goal["max"])
@@ -545,6 +631,11 @@ def preferences_from_text(text: str, transcript: list[dict] | None = None, start
         prefs["friday_strength"] = strength
         if _FRIDAY_HARD_RE.search(raw):
             prefs["friday_hard"] = True
+        prefs.setdefault("objective", "preferences")
+    window = _window_from_text(raw)
+    if window:
+        prefs["avoid_windows"] = [window]
+        prefs["window_strength"] = strength
         prefs.setdefault("objective", "preferences")
     if _EARLY_RE.search(low):
         prefs["objective"] = "fastest"
@@ -640,6 +731,8 @@ def solve_schedule_tool(ctx, preferences: dict | None = None) -> dict[str, Any]:
         friday_hard=bool(merged.get("friday_hard", False)),
         friday_strength=str(merged.get("friday_strength") or "medium"),
         friday_priority=str(merged.get("friday_priority") or "default"),
+        avoid_windows=tuple(merged.get("avoid_windows") or ()),
+        window_strength=str(merged.get("window_strength") or "medium"),
         light_term=merged.get("light_term"),
         light_strength=str(merged.get("light_strength") or "medium"),
         light_priority=str(merged.get("light_priority") or "default"),

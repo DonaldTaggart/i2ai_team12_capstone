@@ -39,6 +39,11 @@ class SolveOptions:
     # None uses config.min_plan_assignment_distance() (default 4).
     min_assignment_distance: int | None = None
     friday_hard: bool = False  # forbid Friday meetings; may fall back to a soft penalty
+    # Weekday plus time-of-day windows. A class hits a window when it meets on one
+    # of the days and its start time is in [start, end). Times are HH:MM.
+    # hard forbids those meetings; otherwise the solver minimizes how many remain.
+    avoid_windows: tuple = ()
+    window_strength: str = "medium"
     light_max: int | None = None  # workload cap for light_term; default is the full-time minimum
     # Hard per-term maximums, absolute labels such as "Spring 2028". Tighter than the dataset cap.
     term_caps: dict | None = None
@@ -367,6 +372,7 @@ def solve_schedule(
             result.meta = {**meta, **result.meta, "relaxation": attempt["label"]}
             _attach_plan_notes(result, major)
             _annotate_friday(result, offerings, opt)
+            _annotate_windows(result, offerings, opt)
             return result
         last_diagnosis = result.diagnosis
 
@@ -392,6 +398,23 @@ def solve_schedule(
             if "minimized" in prior.lower():
                 prior = ""
             fallback.diagnosis = f"{prior} {message}".strip()
+            return fallback
+
+    if any(isinstance(raw, dict) and raw.get("hard") for raw in (options.avoid_windows or ())):
+        softened_windows = tuple(
+            {**raw, "hard": False} if isinstance(raw, dict) else raw
+            for raw in options.avoid_windows
+        )
+        softened = replace(
+            options,
+            avoid_windows=softened_windows,
+            window_strength="high",
+            objective="preferences",
+        )
+        fallback = solve_schedule(
+            transcript, major, catalog, offerings, start_term, softened,
+        )
+        if fallback.feasible:
             return fallback
 
     return SolveResult(
@@ -518,6 +541,15 @@ def _annotate_friday(result: SolveResult, offerings: dict, options: SolveOptions
             goal["reason"] = None
         else:
             goal["reason"] = message
+
+
+def _annotate_windows(result: SolveResult, offerings: dict, options: SolveOptions) -> None:
+    windows = [window for window in (_normalize_window(raw) for raw in (options.avoid_windows or ())) if window]
+    if not result.feasible or not result.plans or not windows:
+        return
+    hits = _window_hits(result.plans[0], offerings, windows)
+    result.meta["avoid_window_hits"] = hits
+    result.meta["avoid_window_met"] = not hits
 
 
 def _attach_plan_notes(result: SolveResult, major: dict) -> None:
@@ -879,6 +911,13 @@ def _solve_once(
         if options.friday_hard:
             for var in friday_bools:
                 model.Add(var == 0)
+        windows = [window for window in (_normalize_window(raw) for raw in (options.avoid_windows or ())) if window]
+        hard_windows = [window for window in windows if window["hard"]]
+        soft_windows = [window for window in windows if not window["hard"]]
+        if hard_windows:
+            for var in _window_bools(x, pool, offerings, terms, hard_windows):
+                model.Add(var == 0)
+        window_bools = _window_bools(x, pool, offerings, terms, soft_windows)
         if options.graduate_by:
             cutoff = _last_index_on_or_before(terms, options.graduate_by)
             if cutoff is None:
@@ -890,7 +929,7 @@ def _solve_once(
         if _uses_goal_program(options):
             solver, status, goal_meta = _goal_program(
                 model, options, terms, limits, last_idx, term_credit_vars,
-                total_elective, soft_min_penalties, friday_bools, x,
+                total_elective, soft_min_penalties, friday_bools, x, window_bools,
             )
         else:
             objective = options.objective
@@ -905,6 +944,8 @@ def _solve_once(
                 obj_parts.append(total_elective)
                 if friday_bools and options.avoid_friday and not options.friday_hard:
                     obj_parts.append(5 * sum(friday_bools))
+                if window_bools:
+                    obj_parts.append(20 * sum(window_bools))
             if soft_min_penalties:
                 obj_parts.append(50 * sum(soft_min_penalties))
             model.Minimize(sum(obj_parts) if obj_parts else last_idx)
@@ -967,12 +1008,83 @@ def _uses_goal_program(options: SolveOptions) -> bool:
     paths keep their current plans. A light term or a soft Friday request still
     uses goal programming when it is set on top of fastest.
     """
+    has_window = any(
+        not (raw or {}).get("hard") for raw in (options.avoid_windows or ()) if isinstance(raw, dict)
+    )
     has_soft = bool(options.light_term) or (
         options.avoid_friday and not options.friday_hard
-    ) or options.prefer_max_credits is not None
+    ) or options.prefer_max_credits is not None or has_window
     if options.objective == "preferences":
         return True
     return has_soft and options.objective != "balanced"
+
+
+def _minutes(value) -> int | None:
+    if not isinstance(value, str) or not re.fullmatch(r"\d{2}:\d{2}", value):
+        return None
+    hour, minute = int(value[:2]), int(value[3:])
+    if hour > 23 or minute > 59:
+        return None
+    return hour * 60 + minute
+
+
+def _normalize_window(raw) -> dict | None:
+    """One avoid-window spec, or None when the days or times are unusable."""
+    if not isinstance(raw, dict):
+        return None
+    days = raw.get("days") or []
+    if isinstance(days, str):
+        days = [days]
+    cleaned = []
+    for day in days:
+        name = str(day).strip()
+        if name in rules._WEEKDAYS and name not in cleaned:
+            cleaned.append(name)
+    start = _minutes(str(raw.get("start") or ""))
+    end = _minutes(str(raw.get("end") or ""))
+    if not cleaned or start is None or end is None or end <= start:
+        return None
+    return {"days": set(cleaned), "start": start, "end": end, "hard": bool(raw.get("hard"))}
+
+
+def _meeting_hits_window(meeting, window: dict) -> bool:
+    """True when the class starts inside the window on one of its weekdays."""
+    if not meeting:
+        return False
+    days, start, _end = meeting
+    return bool(days & window["days"]) and window["start"] <= start < window["end"]
+
+
+def _window_bools(x, pool, offerings, terms, windows: list[dict]) -> list:
+    found = []
+    if not windows:
+        return found
+    for t, label in enumerate(terms):
+        season = rules.parse_term(label)[1]
+        for code in pool:
+            if (code, t) not in x:
+                continue
+            meeting = _meeting(offerings, code, season)
+            if any(_meeting_hits_window(meeting, window) for window in windows):
+                found.append(x[(code, t)])
+    return found
+
+
+def _window_hits(plan: list[dict], offerings: dict, windows: list[dict]) -> list[str]:
+    found = []
+    for term in plan or []:
+        try:
+            season = rules.parse_term(term.get("term") or "")[1]
+        except ValueError:
+            continue
+        for course in term.get("courses") or []:
+            code = str(course.get("code") or "")
+            if code in rules.ELECTIVE_CODES:
+                continue
+            meeting = _meeting(offerings, code, season)
+            if any(_meeting_hits_window(meeting, window) for window in windows):
+                found.append(code)
+    return found
 
 
 def _friday_bools(x, pool, offerings, terms) -> list:
@@ -1067,7 +1179,7 @@ def _phase_ok(status) -> bool:
 
 def _goal_program(
     model, options, terms, limits, last_idx, term_credit_vars, total_elective,
-    soft_min_penalties, friday_bools, x,
+    soft_min_penalties, friday_bools, x, window_bools=None,
 ):
     """Lexicographic solve: on-time graduation, then soft goals, then tie-breakers.
 
@@ -1173,6 +1285,22 @@ def _goal_program(
         model.Add(light_dev >= term_credit_vars[light_index] - int(light_target))
         light_under = model.NewIntVar(0, max(int(light_target), 0), "light_under")
         model.Add(light_under >= int(light_target) - term_credit_vars[light_index])
+    window_bools = list(window_bools or [])
+    window_dev = None
+    window_baseline = 0
+    window_target = 0
+    if window_bools:
+        window_baseline = sum(int(best.Value(var)) for var in window_bools)
+        window_target = relative_target(
+            window_baseline, 0,
+            _strength_fraction(options, options.window_strength), 1,
+        )
+        window_dev = model.NewIntVar(0, max(len(window_bools), 1), "window_dev")
+        model.Add(window_dev >= sum(window_bools) - int(window_target))
+    window_coeff = _norm_coeff(
+        _strength_weight(options, options.window_strength), max(1, window_baseline),
+    )
+
     friday_dev = None
     if track_friday:
         friday_dev = model.NewIntVar(0, max(len(friday_bools), 1), "friday_dev")
@@ -1219,6 +1347,8 @@ def _goal_program(
         soft_parts.append(light_dev * light_coeff)
     if friday_dev is not None and not above_friday:
         soft_parts.append(friday_dev * friday_coeff)
+    if window_dev is not None:
+        soft_parts.append(window_dev * window_coeff)
     if pref_over_vars and not above_pref:
         soft_parts.append(sum(pref_over_vars) * pref_coeff)
     if soft_parts:

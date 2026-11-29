@@ -447,7 +447,11 @@ def progress_cards(checklist: dict, major: dict | None) -> list[dict]:
             "done": fulfilled,
             "in_progress": started,
             "total": choose,
-            "count_text": _count_text(fulfilled, choose, None),
+            "count_text": (
+                f"{fulfilled}/{choose} of {option_count}"
+                if option_count and option_count != choose
+                else _count_text(fulfilled, choose, None)
+            ),
             "note": f"Choose {choose} of {option_count}" if option_count else f"Choose {choose}",
             "items": group.get("items") or [],
             "tone": _tone(fulfilled, choose, retake),

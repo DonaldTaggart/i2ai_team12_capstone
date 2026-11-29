@@ -27,6 +27,11 @@
     button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
       outline:2px solid var(--brand); outline-offset:2px;
     }
+    button.info { position:relative; width:1.15rem; height:1.15rem; margin-left:.35rem; padding:0; border:1px solid var(--line); border-radius:50%; background:#fff; color:var(--muted); font-size:.72rem; font-weight:700; line-height:1; vertical-align:.05em; }
+    button.info:hover::after, button.info:focus::after, button.info:focus-visible::after { content:attr(data-tip); position:absolute; z-index:8; left:0; top:calc(100% + .35rem); width:16rem; padding:.45rem .6rem; border-radius:8px; background:#1f2933; color:#fff; font-size:.78rem; font-weight:500; line-height:1.35; text-align:left; white-space:normal; }
+    details.elective-line { margin:.15rem .85rem .55rem; }
+    details.elective-line > summary { cursor:pointer; color:var(--muted); font-size:.88rem; font-weight:600; }
+    .why { margin:.12rem 0 0; font-size:.84rem; }
     .badge { padding:.6rem .85rem; border-radius:8px; margin-bottom:1rem; }
     .badge.ok { background:var(--okbg); color:var(--ok); }
     .badge.bad { background:var(--badbg); color:var(--bad); }
@@ -101,8 +106,7 @@
     </section>
 
     <section class="card">
-      <h2>Your caseload</h2>
-      <p class="hint">Green is on track for an 8-semester degree. Red is behind that pace. The rule counts units already earned plus units in progress, and it does not charge the current term's own share yet.</p>
+      <h2>Your caseload <button type="button" class="info" aria-label="How caseload pace is decided" title="Green is on track for an 8-semester degree. Red is behind that pace. The count is units already earned plus units in progress, and it does not charge the current term's own share yet." data-tip="Green is on track for an 8-semester degree. Red is behind that pace. The count is units already earned plus units in progress, and it does not charge the current term's own share yet.">i</button></h2>
       <label class="sr" for="student-select">Student</label>
       <select id="student-select" class="sr"></select>
       <ul id="roster" class="roster"></ul>
@@ -196,29 +200,55 @@
         fill.style.width = Math.min(100, Math.round((amount / cap) * 100)) + '%';
         meter.appendChild(fill);
         card.appendChild(meter);
+        const courses = term.courses || [];
+        const real = courses.filter(course => course.code !== 'ELECTIVE');
+        const open = courses.filter(course => course.code === 'ELECTIVE');
         const list = el('ul');
-        (term.courses || []).forEach(course => {
+        real.forEach(course => {
           const item = el('li');
           const courseAmount = course.units != null ? course.units : course.credits;
           const title = el('div');
-          title.append(el('span', course.code === 'ELECTIVE' ? 'Free elective' : course.code, 'code'));
-          if (course.meets_friday) title.appendChild(el('span', 'Friday', 'fri-badge'));
-          title.append(el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
+          title.append(el('span', course.code, 'code'), el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
           item.appendChild(title);
-          if (course.code !== 'ELECTIVE') item.appendChild(document.createTextNode(course.title || ''));
-          if (course.rationale && course.rationale.requirement) item.appendChild(requirementChips(course.rationale.requirement));
-          if (course.rationale && course.rationale.why) item.appendChild(el('span', course.rationale.why, 'why'));
-          if (course.rationale && course.rationale.learning_value) item.appendChild(el('span', course.rationale.learning_value, 'learn'));
+          if (course.title) item.appendChild(document.createTextNode(course.title));
+          if (course.rationale && course.rationale.why) {
+            const why = el('p', course.rationale.why, 'why');
+            if (course.rationale.learning_value) {
+              const button = el('button', 'i', 'info');
+              button.type = 'button';
+              button.title = course.rationale.learning_value;
+              button.dataset.tip = course.rationale.learning_value;
+              button.setAttribute('aria-label', 'What this course builds');
+              why.appendChild(button);
+            }
+            item.appendChild(why);
+          }
           if (course.prerequisites) {
             const more = el('details', '', 'prereq');
             more.appendChild(el('summary', 'Prereqs'));
             more.appendChild(el('p', course.prerequisites));
             item.appendChild(more);
           }
-          if (course.note) item.appendChild(el('span', course.note, 'note'));
           list.appendChild(item);
         });
         card.appendChild(list);
+        if (open.length) {
+          const units = open.reduce((sum, course) => sum + (course.units != null ? course.units : (course.credits || 0)), 0);
+          const more = el('details', '', 'elective-line');
+          more.appendChild(el('summary', '+ ' + open.length + ' open elective' + (open.length === 1 ? '' : 's') + ' · ' + units + ' ' + UNIT_SHORT));
+          const inner = el('ul', '', 'clean');
+          open.forEach(course => {
+            const amount = course.units != null ? course.units : course.credits;
+            const requirement = course.rationale && course.rationale.requirement;
+            const part = requirement && requirement.parts && requirement.parts[0] ? requirement.parts[0] : (requirement || {});
+            const label = part.short_label || (requirement && requirement.short_label) || 'Open elective';
+            const row = el('li', amount + ' ' + UNIT_SHORT + ' · ' + label);
+            if (course.rationale && course.rationale.why) row.title = course.rationale.why;
+            inner.appendChild(row);
+          });
+          more.appendChild(inner);
+          card.appendChild(more);
+        }
         grid.appendChild(card);
       });
       return grid;
@@ -269,7 +299,6 @@
       statusEl.appendChild(badge);
       const banner = el('div', '', 'solver-banner');
       banner.appendChild(el('strong', 'Verified by solver'));
-      banner.appendChild(el('p', 'This schedule was built by the optimizer and checked before the student could submit it. Course notes say whether each class is required or was chosen to fit the transcript.'));
       planEl.append(banner, termsGrid(tentative.plan || {terms: []}));
       const locked = status !== 'pending';
       actionsEl.hidden = locked;
@@ -372,7 +401,7 @@
           selectEl.appendChild(option);
         });
         renderRoster(roster);
-        listHint.textContent = roster.length ? roster.length + ' student(s) in your caseload.' : 'No students in your caseload.';
+        listHint.textContent = roster.length ? '' : 'No students in your caseload.';
         return roster;
       } catch (e) {
         listHint.textContent = e.message;
