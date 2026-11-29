@@ -68,6 +68,8 @@
     details.elective-line > summary { cursor:pointer; color:var(--muted); font-size:.88rem; font-weight:600; }
     ul.clean { list-style:none; margin:.4rem 0 0; padding:0; }
     ul.clean li { padding:.28rem 0; border-bottom:1px solid #eef0f2; font-size:.9rem; }
+    .progress-card ul.clean li { padding:.16rem 0; font-size:.84rem; }
+    .budget-line { margin:.3rem 0 .15rem; font-size:.86rem; color:var(--muted); }
     .solver-note { margin:0 0 .8rem; }
     .solver-pill { display:inline-block; background:#1b6e3c; color:#fff; border-radius:999px; font-size:.75rem; font-weight:700; padding:.12rem .55rem; margin-right:.35rem; vertical-align:.05em; }
     .example-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.35rem 0 .2rem; }
@@ -463,6 +465,19 @@
       return wrap;
     }
 
+    function singleGroupBody(row, items) {
+      if (items.length) {
+        const list = el('ul', '', 'clean');
+        items.forEach(item => list.appendChild(courseLine(item)));
+        return list;
+      }
+      if (row.unit === 'units') {
+        const done = row.done || 0;
+        return el('p', done + ' of ' + (row.total || 0) + ' ' + UNIT_NAME + ' · no course chosen yet', 'budget-line');
+      }
+      return el('p', row.note || 'Nothing listed yet.', 'budget-line');
+    }
+
     function cardTitle(card) {
       const title = el('h3');
       title.append(document.createTextNode(card.title));
@@ -480,9 +495,8 @@
         if (rows.length === 1) {
           const row = rows[0];
           const items = row.items || [];
-          const openable = items.length > 0;
-          const article = el(openable ? 'details' : 'article', '', 'progress-card' + dense);
-          const header = el(openable ? 'summary' : 'header');
+          const article = el('article', '', 'progress-card' + dense);
+          const header = el('header');
           const done = !!row.total && row.done >= row.total;
           const meta = el('span', '', 'count');
           meta.append(document.createTextNode(count), el('span', done ? ' ✓' : '', 'check'));
@@ -496,11 +510,15 @@
             track.appendChild(fill);
             article.appendChild(track);
           }
-          if (openable) {
-            const list = el('ul', '', 'clean');
-            items.forEach(item => list.appendChild(courseLine(item)));
-            article.appendChild(list);
-          }
+          article.appendChild(singleGroupBody(row, items));
+          box.appendChild(article);
+          return;
+        }
+        if (!rows.length) {
+          const article = el('article', '', 'progress-card' + dense);
+          const header = el('header');
+          header.append(cardTitle(card), el('span', count, 'count'));
+          article.append(header, el('p', 'Nothing listed yet.', 'budget-line'));
           box.appendChild(article);
           return;
         }
@@ -534,9 +552,14 @@
       statusCard.replaceChildren(heading);
       statusCard.appendChild(el('p', pace.label || 'Unavailable', 'pace-pill tone-' + (pace.status || 'empty')));
 
-      const unitCard = fillSummary('summary-units', (pace.earned != null ? pace.earned : '—') + ' / ' + (pace.degree_total || '—'));
-      if (pace.in_progress) unitCard.appendChild(el('p', pace.in_progress + ' in progress', 'hint'));
-      if (pace.expected != null) unitCard.appendChild(el('p', 'Expected ' + pace.expected, 'hint'));
+      const unitCard = fillSummary(
+        'summary-units',
+        (pace.earned != null ? pace.earned : '—') + ' / ' + (pace.degree_total || '—') + ' ' + UNIT_NAME
+      );
+      const paceBits = [];
+      if (pace.expected != null) paceBits.push('Pace target: ' + pace.expected + ' by now');
+      if (pace.in_progress) paceBits.push('+' + pace.in_progress + ' in progress');
+      if (paceBits.length) unitCard.appendChild(el('p', paceBits.join(' · '), 'hint'));
 
       const grad = fillSummary('summary-grad', pace.expected_graduation || '—');
       if (pace.extra_terms) grad.appendChild(el('p', pace.extra_terms + ' term(s) later', 'hint'));
@@ -564,7 +587,7 @@
       tentativeEl.replaceChildren();
       tentativeEl.style.display = 'block';
       if (!plan || (!(plan.plan && plan.plan.terms && plan.plan.terms.length) && plan.review_status !== 'rejected')) {
-        tentativeEl.appendChild(el('p', 'You have no tentative schedule yet. Approve one of the generated alternatives to create it.'));
+        tentativeEl.appendChild(el('p', 'No plan yet. Generate one below.'));
         return;
       }
       const block = el('details');
@@ -590,11 +613,11 @@
       const bar = el('div', '', 'approve');
       const schedule = data.schedules[scheduleIndex];
       if (!schedule.validation.valid) return bar;
-      const button = el('button', 'Approve this alternative as my tentative plan');
+      const button = el('button', 'Save this as my plan');
       const message = el('span', '', 'hint');
       button.type = 'button';
       button.addEventListener('click', async () => {
-        if (tentativeEl.querySelector('details') && !confirm('This will replace your current tentative plan. Continue?')) return;
+        if (tentativeEl.querySelector('details') && !confirm('This will replace your current plan. Continue?')) return;
         button.disabled = true;
         try {
           const saved = await postJson('/api/plan/approve', {
@@ -604,7 +627,7 @@
           document.querySelectorAll('.approve .hint').forEach(node => node.textContent = '');
           document.querySelectorAll('.approve button').forEach(node => node.disabled = false);
           button.disabled = true;
-          message.textContent = 'This is your current tentative plan.';
+          message.textContent = 'Saved as your plan.';
           showTentative(saved.tentative);
         } catch (e) { button.disabled = false; message.textContent = e.message; }
       });

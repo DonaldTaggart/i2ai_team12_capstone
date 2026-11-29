@@ -807,6 +807,29 @@ class WebTests(unittest.TestCase):
         notes = " ".join(row.get("note") or "" for card in data["cards"] for row in card["rows"])
         self.assertIn("Open slot: pick any course that fits this requirement.", notes)
         self.assertNotIn("Not a specific course yet.", notes)
+        core = by_title["Required core"]["rows"]
+        self.assertEqual(len(core), 1)
+        self.assertTrue(core[0]["items"])
+        self.assertTrue(all(item.get("code") and item.get("status") for item in core[0]["items"]))
+        electives = by_title["Electives"]["rows"]
+        self.assertEqual(len(electives), 1)
+        self.assertEqual(electives[0]["unit"], "units")
+        self.assertEqual(electives[0]["total"], 18)
+        self.assertEqual(electives[0]["items"], [])
+        self.assertEqual(data["pace"]["earned"], 80)
+        self.assertEqual(data["pace"]["in_progress"], 44)
+        self.assertEqual(data["pace"]["expected"], 90)
+
+    def test_student_home_copy_does_not_ask_students_to_approve(self):
+        page = Path("templates/index.html").read_text()
+        advisor = Path("templates/advisor.html").read_text()
+        self.assertIn("No plan yet. Generate one below.", page)
+        self.assertIn("Save this as my plan", page)
+        self.assertIn("Pace target:", page)
+        self.assertIn("no course chosen yet", page)
+        self.assertNotIn("Approve one of the generated alternatives", page)
+        self.assertNotIn("Approve this alternative", page)
+        self.assertNotIn("has not approved a tentative plan", advisor)
 
     def test_logout(self):
         self.login()
