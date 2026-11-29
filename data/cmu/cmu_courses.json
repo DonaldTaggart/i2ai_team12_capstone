@@ -11092,5 +11092,216 @@
     "prereq_tree": null,
     "uncertain": true,
     "note": "Referenced by a major page but not found in downloaded department listings"
+  },
+  "18-202": {
+    "code": "18-202",
+    "title": "Mathematical Foundations of Electrical Engineering",
+    "units": 12,
+    "prereq_text": "21-122 Min. grade C",
+    "prereq_tree": [
+      "21-122"
+    ]
+  },
+  "24-311": {
+    "code": "24-311",
+    "title": "Numerical Methods",
+    "units": 10,
+    "prereq_text": "21-260 and 21-254",
+    "prereq_tree": {
+      "and": [
+        "21-260",
+        "21-254"
+      ]
+    },
+    "source_file": "mech-courses.html"
+  },
+  "76-101": {
+    "code": "76-101",
+    "title": "Interpretation and Argument",
+    "units": 9,
+    "prereq_text": null,
+    "prereq_tree": null,
+    "source_file": "english-courses.html"
+  },
+  "76-102": {
+    "code": "76-102",
+    "title": "Advanced First Year Writing: Special Topics",
+    "units": 9,
+    "prereq_text": null,
+    "prereq_tree": null,
+    "source_file": "english-courses.html"
+  },
+  "18-100": {
+    "code": "18-100",
+    "title": "Introduction to Electrical and Computer Engineering",
+    "units": 12,
+    "prereq_text": null,
+    "prereq_tree": null,
+    "source_file": "ece-courses.html"
+  },
+  "18-213": {
+    "code": "18-213",
+    "title": "Introduction to Computer Systems",
+    "units": 12,
+    "prereq_text": "15-122 Min. grade C",
+    "prereq_tree": "15-122",
+    "source_file": "ece-courses.html"
+  },
+  "18-220": {
+    "code": "18-220",
+    "title": "Electronic Devices and Analog Circuits",
+    "units": 12,
+    "prereq_text": "18-100 Min. grade C",
+    "prereq_tree": "18-100",
+    "source_file": "ece-courses.html"
+  },
+  "18-240": {
+    "code": "18-240",
+    "title": "Structure and Design of Digital Systems",
+    "units": 12,
+    "prereq_text": "18-100 Min. grade C",
+    "prereq_tree": "18-100",
+    "source_file": "ece-courses.html"
+  },
+  "18-290": {
+    "code": "18-290",
+    "title": "Signals and Systems",
+    "units": 12,
+    "prereq_text": "18-100 Min. grade C and 21-120 Min. grade C and ( 18-202 Min. grade C or 21-241 Min. grade C or 21-254 Min. grade C)",
+    "prereq_tree": {
+      "and": [
+        "18-100",
+        "21-120",
+        {
+          "or": [
+            "18-202",
+            "21-241",
+            "21-254"
+          ]
+        }
+      ]
+    },
+    "source_file": "ece-courses.html"
+  },
+  "18-320": {
+    "code": "18-320",
+    "title": "Microelectronic Circuits",
+    "units": 12,
+    "prereq_text": "18-220 Min. grade C",
+    "prereq_tree": "18-220",
+    "source_file": "ece-courses.html"
+  },
+  "18-330": {
+    "code": "18-330",
+    "title": "Introduction to Computer Security",
+    "units": 12,
+    "prereq_text": "18-213 Min. grade C",
+    "prereq_tree": "18-213",
+    "source_file": "ece-courses.html"
+  },
+  "18-340": {
+    "code": "18-340",
+    "title": "Hardware Arithmetic for Machine Learning",
+    "units": 12,
+    "prereq_text": "18-240 Min. grade C",
+    "prereq_tree": "18-240",
+    "source_file": "ece-courses.html"
+  },
+  "18-341": {
+    "code": "18-341",
+    "title": "Logic Design and Verification",
+    "units": 12,
+    "prereq_text": "18-240 Min. grade B",
+    "prereq_tree": "18-240",
+    "source_file": "ece-courses.html"
+  },
+  "18-344": {
+    "code": "18-344",
+    "title": "Computer Systems and the Hardware-Software Interface",
+    "units": 12,
+    "prereq_text": "18-240 Min. grade C and 18-213 Min. grade C",
+    "prereq_tree": {
+      "and": [
+        "18-240",
+        "18-213"
+      ]
+    },
+    "source_file": "ece-courses.html"
+  },
+  "18-349": {
+    "code": "18-349",
+    "title": "Introduction to Embedded Systems",
+    "units": 12,
+    "prereq_text": "18-213 Min. grade C and 18-240 Min. grade C",
+    "prereq_tree": {
+      "and": [
+        "18-213",
+        "18-240"
+      ]
+    },
+    "source_file": "ece-courses.html"
+  },
+  "18-447": {
+    "code": "18-447",
+    "title": "Introduction to Computer Architecture",
+    "units": 12,
+    "prereq_text": "18-240 Min. grade C and ( 15-213 Min. grade C or 18-213 Min. grade C) and ( 18-341 Min. grade C or 18-344 Min. grade C or 18-349 Min. grade C or 18-320 Min. grade C or 18-340 Min. grade C or 18-330 Min. grade C)",
+    "prereq_tree": {
+      "and": [
+        "18-240",
+        {
+          "or": [
+            "15-213",
+            "18-213"
+          ]
+        },
+        {
+          "or": [
+            "18-341",
+            "18-344",
+            "18-349",
+            "18-320",
+            "18-340",
+            "18-330"
+          ]
+        }
+      ]
+    },
+    "source_file": "ece-courses.html"
+  },
+  "18-453": {
+    "code": "18-453",
+    "title": "Introduction to XR Systems",
+    "units": 12,
+    "prereq_text": "18-290 Min. grade C and (18-613 Min. grade C or 18-213 Min. grade C)",
+    "prereq_tree": {
+      "and": [
+        "18-290",
+        {
+          "or": [
+            "18-613",
+            "18-213"
+          ]
+        }
+      ]
+    },
+    "source_file": "ece-courses.html"
+  },
+  "18-613": {
+    "code": "18-613",
+    "title": "Foundations of Computer Systems",
+    "units": 12,
+    "prereq_text": null,
+    "prereq_tree": null,
+    "source_url": "https://courses.apps.ece.cmu.edu/18613",
+    "note": "Graduate-level course. Anti-requisites not modeled."
+  },
+  "70-207": {
+    "code": "70-207",
+    "title": "Probability and Statistics for Business Applications",
+    "units": 9,
+    "prereq_text": null,
+    "prereq_tree": null,
+    "source_file": "business-courses.html"
   }
 }
