@@ -696,7 +696,8 @@ class WebTests(unittest.TestCase):
         brooks = self._advisor_client()
         names = [s["full_name"] for s in brooks.get("/api/advisor/students").get_json()["students"]]
         self.assertEqual(names, [
-            "Sam Okafor", "Reese Patel", "Riley Quinn", "Alex Rivera", "Avery Shah",
+            "Alex Morgan", "Sam Okafor", "Jamie Park",
+            "Reese Patel", "Riley Quinn", "Alex Rivera", "Avery Shah",
         ])
         self.assertEqual(brooks.get(f"/api/advisor/students/{jamie}/plan").status_code, 404)  # Chen is A–L
         self.assertEqual(brooks.post(f"/api/advisor/students/{jamie}/review", json={"decision": "approve"}).status_code, 404)
