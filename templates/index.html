@@ -6,70 +6,137 @@
   <title>Degree Planner</title>
   <style>
     :root { --ink:#1f2933; --muted:#616e7c; --line:#d9dee3; --brand:#1d4e89; --bg:#f4f6f8;
-            --ok:#1b6e3c; --okbg:#e6f4ea; --bad:#8a1c14; --badbg:#fdecea; --warnbg:#fff6e0; --warn:#7a5200; }
+            --ok:#1b6e3c; --okbg:#e6f4ea; --bad:#8a1c14; --badbg:#fdecea; --warnbg:#fff6e0; --warn:#7a5200;
+            --card:#fff; }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
     header { background:#fff; border-bottom:1px solid var(--line); }
-    .bar { max-width:980px; margin:0 auto; padding:.9rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+    .bar { max-width:1040px; margin:0 auto; padding:.9rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
     .bar form { margin:0; }
-    main { max-width:980px; margin:0 auto; padding:1.5rem 1.25rem 3rem; }
-    h1 { font-size:1.25rem; margin:0; }
-    h2 { font-size:1.1rem; margin:0 0 .75rem; }
-    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:1.25rem; margin-bottom:1.25rem; }
+    main { max-width:1040px; margin:0 auto; padding:1.25rem 1.25rem 3rem; }
+    h1 { font-size:1.35rem; margin:0; letter-spacing:-.01em; }
+    h2 { font-size:1.15rem; margin:0 0 .75rem; }
+    h3 { font-size:1rem; margin:0; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.15rem 1.25rem; margin-bottom:1rem; }
     label { display:block; font-weight:600; font-size:.9rem; margin:0 0 .25rem; }
     select, textarea { width:100%; padding:.6rem .7rem; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
     textarea { min-height:4.5rem; resize:vertical; }
-    .field + .field { margin-top:1rem; }
-    .hint { color:var(--muted); font-size:.85rem; margin-top:.25rem; }
-    button { padding:.65rem 1.2rem; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+    .field + .field { margin-top:.9rem; }
+    .hint { color:var(--muted); font-size:.85rem; margin:.25rem 0 0; }
+    button { padding:.65rem 1.1rem; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
     button.link { background:none; color:var(--brand); padding:.3rem .5rem; font-weight:500; }
-    button:disabled { opacity:.6; cursor:wait; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible {
+      outline:2px solid var(--brand); outline-offset:2px;
+    }
     table { width:100%; border-collapse:collapse; font-size:.92rem; }
     th, td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid var(--line); }
     th { color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; }
     td.num, th.num { text-align:right; white-space:nowrap; }
     details summary { cursor:pointer; font-weight:600; }
-    .status { margin-top:1rem; color:var(--muted); display:none; }
+    .summary-row { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.75rem; margin-bottom:1rem; }
+    .summary-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:.85rem 1rem; }
+    .summary-card h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 .35rem; }
+    .summary-card .figure { font-size:1.35rem; font-weight:700; margin:0; line-height:1.2; }
+    .summary-card .hint { text-wrap:pretty; }
+    .pace-pill, .tone-pill { display:inline-block; border-radius:999px; padding:.15rem .65rem; font-weight:700; font-size:.95rem; }
+    .tone-on_track, .tone-ahead, .tone-complete { background:var(--okbg); color:var(--ok); }
+    .tone-behind, .tone-attention { background:var(--badbg); color:var(--bad); }
+    .tone-partial { background:var(--warnbg); color:var(--warn); }
+    .tone-empty { background:#eef1f4; color:#52606d; }
+    .summary-card.tone-behind { border-color:#f0c2be; }
+    .summary-card.tone-on_track, .summary-card.tone-ahead { border-color:#b7d7c3; }
+    button.info { position:relative; width:1.15rem; height:1.15rem; margin-left:.35rem; padding:0; border:1px solid var(--line); border-radius:50%; background:#fff; color:var(--muted); font-size:.72rem; font-weight:700; line-height:1; vertical-align:.05em; }
+    button.info:hover::after, button.info:focus::after, button.info:focus-visible::after { content:attr(data-tip); position:absolute; z-index:8; left:0; top:calc(100% + .35rem); width:16rem; padding:.45rem .6rem; border-radius:8px; background:#1f2933; color:#fff; font-size:.78rem; font-weight:500; line-height:1.35; text-align:left; white-space:normal; }
+    h2 .heading, h3 .heading { display:inline; }
+    .progress-grid { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:.75rem; }
+    .progress-card { border:1px solid var(--line); border-radius:10px; padding:.65rem .8rem .4rem; background:#fff; }
+    .progress-card header, .progress-card > summary { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; margin:0; list-style:none; }
+    .progress-card > summary::-webkit-details-marker { display:none; }
+    .progress-card h3 { font-size:.95rem; }
+    .count { font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; }
+    .progress-card.dense .req-list { display:grid; grid-template-columns:1fr 1fr; column-gap:.85rem; }
+    .req { border-top:1px solid #eef0f2; }
+    .req-line { display:grid; grid-template-columns:minmax(0, 1fr) auto 1rem; gap:.4rem; align-items:center; padding:.22rem 0; font-size:.86rem; font-weight:500; list-style:none; }
+    details.req > .req-line { cursor:pointer; }
+    .req-line::-webkit-details-marker { display:none; }
+    .req-line .name { min-width:0; }
+    .check { color:var(--ok); font-weight:700; text-align:center; }
+    .track { height:3px; background:#e6ebf0; border-radius:999px; overflow:hidden; margin:0 0 .2rem; }
+    .track > span { display:block; height:100%; background:var(--brand); }
+    details.elective-line { margin:.15rem .85rem .55rem; }
+    details.elective-line > summary { cursor:pointer; color:var(--muted); font-size:.88rem; font-weight:600; }
+    ul.clean { list-style:none; margin:.4rem 0 0; padding:0; }
+    ul.clean li { padding:.28rem 0; border-bottom:1px solid #eef0f2; font-size:.9rem; }
+    .progress-card ul.clean li { padding:.16rem 0; font-size:.84rem; }
+    .budget-line { margin:.3rem 0 .15rem; font-size:.86rem; color:var(--muted); }
+    .solver-note { margin:0 0 .8rem; }
+    .solver-pill { display:inline-block; background:#1b6e3c; color:#fff; border-radius:999px; font-size:.75rem; font-weight:700; padding:.12rem .55rem; margin-right:.35rem; vertical-align:.05em; }
+    .example-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.35rem 0 .2rem; }
+    button.chip { background:#eef4fb; color:var(--brand); font-weight:600; font-size:.85rem; padding:.4rem .7rem; }
+    .stepper { list-style:none; margin:.8rem 0 0; padding:0; display:grid; gap:.35rem; }
+    .stepper[hidden] { display:none; }
+    .stepper li { padding:.35rem .6rem; border-radius:8px; color:var(--muted); background:#f7f8fa; }
+    .stepper li.active { background:#e7f0fb; color:var(--brand); font-weight:700; }
+    .stepper li.done { color:var(--ok); }
+    .status { margin-top:.8rem; color:var(--muted); display:none; }
     .status.on { display:block; }
     .spinner { display:inline-block; width:1em; height:1em; border:2px solid var(--line); border-top-color:var(--brand);
                border-radius:50%; animation:spin .8s linear infinite; vertical-align:-.15em; margin-right:.4rem; }
     @keyframes spin { to { transform:rotate(360deg); } }
-    .badge { padding:.6rem .85rem; border-radius:8px; margin-bottom:1rem; }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation:none; } }
+    .badge { padding:.6rem .85rem; border-radius:8px; margin-bottom:.8rem; }
     .badge.ok { background:var(--okbg); color:var(--ok); }
     .badge.bad { background:var(--badbg); color:var(--bad); }
     .badge.warn { background:var(--warnbg); color:var(--warn); }
     .badge ul { margin:.4rem 0 0 1.1rem; padding:0; }
-    .terms { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem; }
-    .term { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
-    .term h3 { margin:0; padding:.6rem .8rem; background:#eef2f6; font-size:.95rem; display:flex; justify-content:space-between; }
-    .term ul { list-style:none; margin:0; padding:.3rem .8rem .6rem; }
-    .term li { padding:.4rem 0; border-bottom:1px solid #eef0f2; font-size:.92rem; }
+    .solver-banner { border:1px solid #b7d7c3; background:#f3faf6; border-radius:10px; padding:.75rem .9rem; margin-bottom:.9rem; }
+    .solver-banner.bad { border-color:#f0c2be; background:var(--badbg); }
+    .solver-banner p { margin:.15rem 0 0; }
+    .friday-note { background:#fff8e8; border-left:4px solid #c47b00; padding:.55rem .8rem; border-radius:6px; margin:0 0 .9rem; }
+    .infeasible { border:1px solid #f0c2be; background:#fff7f6; border-radius:12px; padding:1rem 1.1rem; }
+    .infeasible h3 { margin:0 0 .35rem; }
+    .terms { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:.85rem; }
+    .term { border:1px solid var(--line); border-radius:12px; background:#fff; padding-bottom:.35rem; }
+    .term h3 { margin:0; padding:.65rem .85rem .35rem; background:#f4f7fb; font-size:.95rem; display:flex; justify-content:space-between; gap:.5rem; border-radius:12px 12px 0 0; }
+    .term ul { list-style:none; margin:0; padding:.15rem .85rem .45rem; }
+    .term li { padding:.55rem 0; border-bottom:1px solid #eef0f2; font-size:.92rem; }
     .term li:last-child { border-bottom:0; }
     .code { font-weight:700; }
     .cr { color:var(--muted); float:right; }
-    .note { display:block; color:var(--muted); font-size:.82rem; }
-    .requirement-tag { display:inline-block; margin-top:.3rem; padding:.12rem .4rem; border-radius:4px;
-                       background:#eef4fb; color:var(--brand); font-size:.72rem; font-weight:600; }
-    .notes { margin:1rem 0 0 1.1rem; padding:0; color:var(--muted); }
-    details.turn { border:1px solid var(--line); border-radius:10px; padding:.75rem 1rem; margin-bottom:1rem; }
-    details.turn > summary { font-size:1.05rem; margin-bottom:.5rem; }
-    details.alternative { border:1px solid var(--line); border-radius:10px; padding:.75rem 1rem; margin:.75rem 0; }
-    details.alternative > summary { font-size:1rem; margin-bottom:.5rem; }
-    .reasoning { background:#eef4fb; border-left:4px solid var(--brand); padding:.5rem .85rem; border-radius:6px; margin-bottom:1rem; }
-    .reasoning p { margin:.25rem 0 0; }
+    .meter { height:6px; background:#e6ebf0; border-radius:999px; margin:.15rem .85rem .35rem; }
+    .meter-fill { display:block; height:100%; background:var(--brand); border-radius:999px; }
+    .meter-fill.over { background:var(--bad); }
+    .why { margin:.12rem 0 0; font-size:.84rem; }
+    .learn, .prereq, .note { display:block; color:var(--muted); font-size:.8rem; margin-top:.15rem; }
+    .fri-badge { display:inline-block; margin-left:.35rem; padding:.02rem .42rem; border-radius:999px;
+                 background:#fff4d6; color:#7a5200; font-size:.72rem; font-weight:700; }
+    .chip-tag { display:inline-block; max-width:12rem; margin:.35rem .3rem 0 0; padding:.1rem .48rem; border-radius:999px; font-size:.72rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+    details.prereq { margin-top:.25rem; }
+    details.prereq summary { cursor:pointer; font-size:.78rem; font-weight:600; color:var(--muted); }
+    details.prereq p { margin:.15rem 0 0; font-size:.78rem; color:var(--muted); }
+    .chip-university { background:#efe7fb; color:#5b2c83; }
+    .chip-major { background:#e7f0fb; color:#1d4e89; }
+    .chip-department { background:#e7f6f4; color:#0f6e6e; }
+    .chip-elective, .chip-null { background:#eef1f4; color:#52606d; }
+    .notes { margin:.8rem 0 0 1.1rem; padding:0; color:var(--muted); }
+    details.turn, details.alternative, details.extra { border:1px solid var(--line); border-radius:10px; padding:.7rem .9rem; margin:.7rem 0; background:#fff; }
+    details.turn > summary, details.alternative > summary { font-size:1rem; }
+    .reasoning { background:#f7f9fc; border-radius:8px; padding:.45rem .7rem; }
     .bubble { background:var(--brand); color:#fff; padding:.6rem .9rem; border-radius:12px; margin:0 0 1rem auto; max-width:75%; white-space:pre-wrap; }
-    .feedback { border-top:1px solid var(--line); padding-top:1rem; }
-    .feedback .row { display:flex; gap:.75rem; align-items:center; margin-top:.75rem; }
-    .cl-group { margin-top:1rem; }
-    .cl-group h3 { font-size:.95rem; margin:0 0 .25rem; }
-    ul.cl { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:0 1.25rem; }
-    ul.cl li { padding:.3rem 0; border-bottom:1px solid #eef0f2; font-size:.92rem; }
-    .st { display:inline-block; min-width:8.5em; font-weight:600; font-size:.82rem; }
+    .feedback { border-top:1px solid var(--line); padding-top:1rem; margin-top:.5rem; }
+    .feedback .row, .approve { display:flex; gap:.75rem; align-items:center; margin-top:.75rem; flex-wrap:wrap; }
+    .st { font-weight:700; font-size:.78rem; margin-right:.35rem; }
     .st.fulfilled { color:var(--ok); } .st.in_progress { color:var(--warn); } .st.not_fulfilled { color:var(--muted); }
-    .legend { display:flex; gap:1.25rem; flex-wrap:wrap; margin:.25rem 0 .5rem; }
-    .approve { display:flex; gap:.75rem; align-items:center; margin:1rem 0 0; }
-    .tent { background:#eef4fb; border-left:4px solid var(--brand); }
+    .tent { background:#f4f8fd; border-left:4px solid var(--brand); }
     .advisor-reason { white-space:pre-wrap; margin:.25rem 0 0; }
+    @media (max-width: 800px) {
+      .summary-row, .progress-grid { grid-template-columns:1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .summary-row, .progress-grid { grid-template-columns:1fr; }
+      .bubble { max-width:100%; }
+    }
   </style>
 </head>
 <body>
@@ -83,6 +150,84 @@
     </div>
   </header>
   <main>
+    <section class="summary-row" aria-label="At a glance">
+      <article class="summary-card" id="summary-status" aria-live="polite">
+        <h2>Status</h2>
+        <p class="figure">Loading…</p>
+      </article>
+      <article class="summary-card" id="summary-units">
+        <h2>{{ 'Units' if unit_name == 'units' else 'Credits' }} so far</h2>
+        <p class="figure">Loading…</p>
+      </article>
+      <article class="summary-card" id="summary-grad">
+        <h2>Expected graduation</h2>
+        <p class="figure">Loading…</p>
+      </article>
+      <article class="summary-card" id="summary-next">
+        <h2>Next term</h2>
+        <p class="figure">Loading…</p>
+      </article>
+    </section>
+
+    <section class="card" aria-labelledby="progress-title">
+      <h2 id="progress-title">Degree progress <button type="button" class="info" aria-label="How degree progress is counted" title="Counts show what is already finished. Open a row to see every option. In-progress courses are listed but are not counted as finished." data-tip="Counts show what is already finished. Open a row to see every option. In-progress courses are listed but are not counted as finished.">i</button></h2>
+      <div id="progress-cards" class="progress-grid"><p class="hint">Loading…</p></div>
+    </section>
+
+    <section id="tentative" class="card tent" style="display:none"></section>
+
+    <section class="card" id="plan-entry">
+      <h2>Plan my next terms <button type="button" class="info" aria-label="How planning works" title="The optimizer builds the schedule, then the server checks prerequisites, offerings, meeting times, unit limits, and degree requirements. Workload is measured in {{ unit_name }}: {{ workload.min_per_term }}–{{ workload.max_per_term }} per Fall or Spring term (preferred {{ workload.preferred_per_term }}; summer up to {{ workload.max_summer }}). Two schedules are the default. Ask for 1–3. A request that cannot be scheduled is explained instead of failing as a server error." data-tip="The optimizer builds the schedule, then the server checks prerequisites, offerings, meeting times, unit limits, and degree requirements. Workload is measured in {{ unit_name }}: {{ workload.min_per_term }}–{{ workload.max_per_term }} per Fall or Spring term (preferred {{ workload.preferred_per_term }}; summer up to {{ workload.max_summer }}). Two schedules are the default. Ask for 1–3.">i</button></h2>
+      <div class="example-chips" role="group" aria-label="Example requests">
+        <button type="button" class="chip" data-request="Cap at {{ workload.preferred_per_term }} {{ unit_name }} in Spring 2028">Cap one term</button>
+        <button type="button" class="chip" data-request="Keep a lighter junior spring">Lighter term</button>
+        <button type="button" class="chip" data-request="Avoid Tuesday/Thursday afternoon classes">Avoid Tue/Thu afternoons</button>
+        <button type="button" class="chip" data-request="I must graduate by Spring 2029">Graduate by a term</button>
+        <button type="button" class="chip" data-request="I'd rather graduate a term later than have a heavy junior spring">Trade off a term</button>
+      </div>
+      <form id="plan-form">
+        <div class="field">
+          <label for="major">Major</label>
+          <select id="major" name="major">
+            {% for m in majors %}<option value="{{ m }}" {{ 'selected' if m == student.intended_major }}>{{ m }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="prefs">What do you want this plan to do?</label>
+          <textarea id="prefs" maxlength="500" placeholder="For example: no Tuesday/Thursday afternoon classes, or a lighter junior spring."></textarea>
+        </div>
+        <div class="field"><button id="go" type="submit">Generate plan</button></div>
+      </form>
+      <ol id="stepper" class="stepper" hidden>
+        <li data-step="transcript">Reading your transcript</li>
+        <li data-step="request">Understanding the request</li>
+        <li data-step="solve">Building the schedule</li>
+        <li data-step="explain">Writing the explanation</li>
+      </ol>
+      <div id="status" class="status" role="status"></div>
+      <div id="error" class="badge bad" style="display:none;margin-top:1rem" role="alert"></div>
+    </section>
+
+    <section id="result" class="card" style="display:none" aria-live="polite">
+      <div id="thread"></div>
+      <form id="feedback-form" class="feedback">
+        <label for="feedback-text">Give feedback or ask a question about this plan</label>
+        <textarea id="feedback-text" maxlength="1000" placeholder="For example: move the heavy term later. Enter to send, Shift+Enter for a new line."></textarea>
+        <div class="row">
+          <button id="send" type="submit">Send feedback</button>
+          <button id="restart" class="link" type="button">Start over</button>
+        </div>
+        <ol id="fb-stepper" class="stepper" hidden>
+          <li>Reading the feedback</li>
+          <li>Updating the request</li>
+          <li>Building the schedule</li>
+          <li>Writing the explanation</li>
+        </ol>
+        <div id="fb-status" class="status" role="status"></div>
+        <div id="fb-error" class="badge bad" style="display:none;margin-top:1rem" role="alert"></div>
+      </form>
+    </section>
+
     <section class="card">
       <details>
         <summary>Your transcript on file ({{ transcript|length }} entries)</summary>
@@ -101,58 +246,13 @@
         {% endif %}
       </details>
     </section>
-
-    <section class="card">
-      <h2>Degree requirements checklist</h2>
-      <div class="legend hint">
-        <span><span class="st fulfilled" style="min-width:0">✓ Fulfilled</span></span>
-        <span><span class="st in_progress" style="min-width:0">◐ In progress</span></span>
-        <span><span class="st not_fulfilled" style="min-width:0">○ Not fulfilled</span></span>
-      </div>
-      <div id="checklist" class="hint">Loading…</div>
-    </section>
-
-    <section id="tentative" class="card tent" style="display:none"></section>
-
-    <section class="card">
-      <h2>Build your plan</h2>
-      <p class="hint" id="workload-hint">Workload is measured in {{ unit_name }}: {{ workload.min_per_term }}–{{ workload.max_per_term }} per Fall or Spring term (preferred {{ workload.preferred_per_term }}; summer up to {{ workload.max_summer }}).</p>
-      <form id="plan-form">
-        <div class="field">
-          <label for="major">Major</label>
-          <select id="major" name="major">
-            {% for m in majors %}<option value="{{ m }}" {{ 'selected' if m == student.intended_major }}>{{ m }}</option>{% endfor %}
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefs">Preferences <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
-          <textarea id="prefs" maxlength="500" placeholder="e.g. Give me 3 alternatives. No summer classes; I'm interested in AI electives."></textarea>
-          <div class="hint">Two complete alternatives are provided by default. Ask for 1–3 in your preferences; requests above 3 are capped. Preferences never override degree rules or prerequisites.</div>
-        </div>
-        <div class="field"><button id="go" type="submit">Generate plan</button></div>
-      </form>
-      <div id="status" class="status" role="status"><span class="spinner"></span>Building your plan. This can take a minute…</div>
-      <div id="error" class="badge bad" style="display:none;margin-top:1rem" role="alert"></div>
-    </section>
-
-    <section id="result" class="card" style="display:none">
-      <div id="thread"></div>
-      <form id="feedback-form" class="feedback">
-        <label for="feedback-text">Give feedback or ask a question about this plan</label>
-        <textarea id="feedback-text" maxlength="1000" placeholder="e.g. Move CS301 to Fall, or why is MATH201 in Spring? Enter to send, Shift+Enter for a new line."></textarea>
-        <div class="row">
-          <button id="send" type="submit">Send feedback</button>
-          <button id="restart" class="link" type="button">Start over</button>
-        </div>
-        <div id="fb-status" class="status" role="status"><span class="spinner"></span>Revising your plan. This can take a minute…</div>
-        <div id="fb-error" class="badge bad" style="display:none;margin-top:1rem" role="alert"></div>
-      </form>
-    </section>
   </main>
 
   <script>
     const UNIT_NAME = {{ unit_name|tojson }};
     const UNIT_SHORT = UNIT_NAME === "units" ? "units" : "cr";
+    const MAX_TERM = {{ workload.max_per_term }};
+    const MAX_SUMMER = {{ workload.max_summer }};
     const form = document.getElementById('plan-form');
     const go = document.getElementById('go');
     const statusEl = document.getElementById('status');
@@ -164,224 +264,510 @@
     const sendBtn = document.getElementById('send');
     const fbStatus = document.getElementById('fb-status');
     const fbError = document.getElementById('fb-error');
+    let planBusy = false;
+    let feedbackBusy = false;
+    let conversationId = null;
 
     function el(tag, text, cls) {
-      const e = document.createElement(tag);
-      if (text !== undefined) e.textContent = text;
-      if (cls) e.className = cls;
-      return e;
+      const node = document.createElement(tag);
+      if (text !== undefined && text !== null) node.textContent = text;
+      if (cls) node.className = cls;
+      return node;
     }
 
-    function renderBadge(validation) {
-      const wrap = el('div', '', 'badge ' + (validation.valid ? 'ok' : 'bad'));
-      const s = validation.summary || {};
-      if (validation.valid) {
-        const total = s.workload_after_plan != null ? s.workload_after_plan
-          : (UNIT_NAME === 'units' ? s.units_after_plan : s.credits_after_plan);
-        const totalLabel = s.unit_name || UNIT_NAME;
-        wrap.textContent = '✓ Passed automated checks: prerequisites, offerings, meeting times, workload limits, and degree requirements. ' +
-          (total != null ? total + ' total ' + totalLabel : '') +
-          (s.projected_graduation_term ? ' · graduating ' + s.projected_graduation_term : '') + '.';
-      } else {
-        wrap.appendChild(el('strong', 'This plan did not pass every check:'));
-        const ul = el('ul');
-        validation.errors.forEach(m => ul.appendChild(el('li', m)));
-        wrap.appendChild(ul);
+    document.querySelectorAll('.example-chips .chip').forEach(button => {
+      button.addEventListener('click', () => {
+        const box = document.getElementById('prefs');
+        box.value = button.dataset.request || '';
+        box.focus();
+      });
+    });
+
+    function startSteps(list) {
+      const items = [...list.querySelectorAll('li')];
+      let index = 0;
+      list.hidden = false;
+      const paint = () => items.forEach((item, i) => {
+        item.classList.toggle('done', i < index);
+        item.classList.toggle('active', i === index);
+      });
+      paint();
+      const timer = setInterval(() => {
+        if (index < items.length - 1) { index += 1; paint(); }
+      }, 4500);
+      return () => { clearInterval(timer); list.hidden = true; };
+    }
+
+    function dedupedWarnings(warnings) {
+      const missing = [];
+      const other = [];
+      (warnings || []).forEach(warning => {
+        const match = String(warning).match(/prerequisite\s+([^,]+),\s+which is not in the catalog/i);
+        if (match) {
+          if (!missing.includes(match[1].trim())) missing.push(match[1].trim());
+          return;
+        }
+        if (warning && !other.includes(warning)) other.push(warning);
+      });
+      const lines = [];
+      if (missing.length) {
+        lines.push('Some prerequisites are not in the course catalog, so they were not checked: ' + missing.slice(0, 8).join(', ') + '.');
       }
+      return lines.concat(other);
+    }
+
+    function solverBanner(validation) {
+      const ok = validation && validation.valid;
+      const box = el('div', '', 'solver-banner' + (ok ? '' : ' bad'));
+      box.appendChild(el('strong', ok ? 'Verified by solver' : 'Not verified by the solver'));
+      return box;
+    }
+
+    function infoButton(label, tip) {
+      const button = el('button', 'i', 'info');
+      button.type = 'button';
+      button.title = tip;
+      button.dataset.tip = tip;
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); });
+      return button;
+    }
+
+    function requirementChips(requirement) {
+      const wrap = el('span', '', 'tag-row');
+      const parts = requirement && requirement.parts && requirement.parts.length ? requirement.parts : [requirement || {}];
+      const part = parts[0] || {};
+      const scope = part.scope || requirement.scope || 'elective';
+      const short = part.short_label || requirement.short_label || part.label || (scope === 'elective' ? 'Elective' : 'Requirement');
+      const full = part.full_label || requirement.full_label || part.label || short;
+      const chip = el('span', short, 'chip-tag chip-' + scope);
+      const also = parts.slice(1).map(item => item.short_label || item.label).filter(Boolean);
+      chip.title = also.length ? full + '. Also counts toward ' + also.join(', ') + '.' : full;
+      wrap.appendChild(chip);
       return wrap;
     }
 
-    let conversationId = null;
-
-    function termsGrid(plan) {
+    function termsGrid(plan, termCaps) {
       const grid = el('div', '', 'terms');
-      plan.terms.forEach(t => {
+      (plan.terms || []).forEach(term => {
         const card = el('div', '', 'term');
-        const amount = t.units != null ? t.units : t.credits;
-        const h = el('h3'); h.append(el('span', t.term), el('span', amount + ' ' + UNIT_SHORT));
-        card.appendChild(h);
-        const ul = el('ul');
-        t.courses.forEach(c => {
-          const li = el('li');
-          const courseAmount = c.units != null ? c.units : c.credits;
-          li.append(el('span', c.code === 'ELECTIVE' ? 'Free elective' : c.code, 'code'), el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
-          if (c.code !== 'ELECTIVE') li.append(document.createElement('br'), document.createTextNode(c.title));
-          if (c.rationale) {
-            const requirement = c.rationale.requirement || {};
-            li.appendChild(el('span', requirement.label || (requirement.status === 'elective' ? 'Elective' : 'Required'),
-                              'requirement-tag'));
-            if (c.rationale.learning_value) li.appendChild(el('span', c.rationale.learning_value, 'note'));
-          }
-          if (c.note) li.appendChild(el('span', c.note, 'note'));
-          ul.appendChild(li);
-        });
-        card.appendChild(ul); grid.appendChild(card);
+        const amount = term.units != null ? term.units : term.credits;
+        const season = String(term.term || '').split(' ')[0];
+        const cap = (termCaps && termCaps[term.term]) || (season === 'Summer' ? MAX_SUMMER : MAX_TERM);
+        const heading = el('h3');
+        heading.append(el('span', term.term), el('span', amount + ' / ' + cap + ' ' + UNIT_SHORT));
+        card.appendChild(heading);
+        const meter = el('div', '', 'meter');
+        meter.setAttribute('role', 'img');
+        meter.setAttribute('aria-label', amount + ' of ' + cap + ' ' + UNIT_NAME);
+        const fill = el('span', '', 'meter-fill' + (amount > cap ? ' over' : ''));
+        fill.style.width = Math.min(100, Math.round((amount / cap) * 100)) + '%';
+        meter.appendChild(fill);
+        card.appendChild(meter);
+        const courses = term.courses || [];
+        const real = courses.filter(course => course.code !== 'ELECTIVE');
+        const open = courses.filter(course => course.code === 'ELECTIVE');
+        const list = el('ul');
+        real.forEach(course => list.appendChild(courseItem(course)));
+        card.appendChild(list);
+        if (open.length) card.appendChild(openElectives(open));
+        grid.appendChild(card);
       });
       return grid;
     }
 
-    const STATUS_LABEL = { fulfilled: '✓ Fulfilled', in_progress: '◐ In progress', not_fulfilled: '○ Not fulfilled' };
-    function clItem(i) {
-      const li = el('li');
-      li.append(el('span', STATUS_LABEL[i.status], 'st ' + i.status), el('strong', i.code), document.createTextNode(' ' + i.title));
-      if (i.grade) li.appendChild(el('span', ' (' + i.grade + ')', 'hint'));
-      if (i.retake_needed) li.appendChild(el('span', ' — retake needed (below minimum grade)', 'hint'));
-      return li;
+    const STATUS_LABEL = { fulfilled: 'Done', in_progress: 'In progress', not_fulfilled: 'Not started' };
+    function courseLine(item) {
+      const line = el('li');
+      line.append(
+        el('span', STATUS_LABEL[item.status] || item.status, 'st ' + item.status),
+        el('strong', item.code),
+        document.createTextNode(' ' + (item.title || ''))
+      );
+      if (item.retake_needed) line.appendChild(el('span', ' — retake needed', 'hint'));
+      return line;
     }
+
+    function shortRequirement(requirement) {
+      if (!requirement) return 'Open elective';
+      const part = (requirement.parts && requirement.parts[0]) || requirement;
+      return part.short_label || requirement.short_label || part.label || 'Open elective';
+    }
+
+    function courseItem(course) {
+      const item = el('li');
+      const courseAmount = course.units != null ? course.units : course.credits;
+      const title = el('div');
+      title.append(el('span', course.code, 'code'));
+      if (course.meets_friday) {
+        const badge = el('span', 'Friday', 'fri-badge');
+        badge.title = 'Meets on Friday';
+        title.appendChild(badge);
+      }
+      title.append(el('span', courseAmount + ' ' + UNIT_SHORT, 'cr'));
+      item.appendChild(title);
+      if (course.title) item.appendChild(el('span', course.title));
+      if (course.rationale && course.rationale.why) {
+        const why = el('p', course.rationale.why, 'why');
+        if (course.rationale.learning_value) why.appendChild(infoButton('What this course builds', course.rationale.learning_value));
+        const requirement = course.rationale.requirement;
+        if (requirement) why.title = shortRequirement(requirement);
+        item.appendChild(why);
+      }
+      if (course.prerequisites) {
+        const more = el('details', '', 'prereq');
+        more.appendChild(el('summary', 'Prereqs'));
+        more.appendChild(el('p', course.prerequisites));
+        item.appendChild(more);
+      }
+      return item;
+    }
+
+    function openElectives(courses) {
+      const units = courses.reduce((sum, course) => sum + (course.units != null ? course.units : (course.credits || 0)), 0);
+      const more = el('details', '', 'elective-line');
+      const noun = courses.length === 1 ? 'open elective' : 'open electives';
+      more.appendChild(el('summary', '+ ' + courses.length + ' ' + noun + ' · ' + units + ' ' + UNIT_SHORT));
+      const list = el('ul', '', 'clean');
+      courses.forEach(course => {
+        const amount = course.units != null ? course.units : course.credits;
+        const row = el('li', amount + ' ' + UNIT_SHORT + ' · ' + shortRequirement(course.rationale && course.rationale.requirement));
+        if (course.rationale && course.rationale.why) row.title = course.rationale.why;
+        list.appendChild(row);
+      });
+      more.appendChild(list);
+      return more;
+    }
+
+    function requirementRow(row) {
+      const items = row.items || [];
+      const openable = items.length > 0;
+      const wrap = el(openable ? 'details' : 'div', '', 'req');
+      const line = el(openable ? 'summary' : 'div', '', 'req-line');
+      const name = el('span', row.label, 'name');
+      if (row.detail && row.detail !== row.label) name.title = row.detail;
+      if (row.note) line.title = row.note;
+      const done = !!row.total && row.done >= row.total;
+      line.append(name, el('span', row.count_text || (row.done + '/' + row.total), 'count'), el('span', done ? '✓' : '', 'check'));
+      wrap.appendChild(line);
+      if (row.total && row.done > 0 && row.done < row.total) {
+        const track = el('div', '', 'track');
+        const fill = el('span');
+        fill.style.width = Math.min(100, Math.round((row.done / row.total) * 100)) + '%';
+        track.appendChild(fill);
+        wrap.appendChild(track);
+      }
+      if (openable) {
+        const list = el('ul', '', 'clean');
+        items.forEach(item => list.appendChild(courseLine(item)));
+        wrap.appendChild(list);
+      }
+      return wrap;
+    }
+
+    function singleGroupBody(row, items) {
+      if (items.length) {
+        const list = el('ul', '', 'clean');
+        items.forEach(item => list.appendChild(courseLine(item)));
+        return list;
+      }
+      if (row.unit === 'units') {
+        const done = row.done || 0;
+        return el('p', done + ' of ' + (row.total || 0) + ' ' + UNIT_NAME + ' · no course chosen yet', 'budget-line');
+      }
+      return el('p', row.note || 'Nothing listed yet.', 'budget-line');
+    }
+
+    function cardTitle(card) {
+      const title = el('h3');
+      title.append(document.createTextNode(card.title));
+      if (card.blurb) title.appendChild(infoButton(card.title, card.blurb));
+      return title;
+    }
+
+    function renderCards(cards) {
+      const box = document.getElementById('progress-cards');
+      box.replaceChildren();
+      (cards || []).forEach(card => {
+        const rows = card.rows || [];
+        const dense = card.id === 'major' ? ' dense' : '';
+        const count = card.count_label || (card.total ? card.done + '/' + card.total : '—');
+        if (rows.length === 1) {
+          const row = rows[0];
+          const items = row.items || [];
+          const article = el('article', '', 'progress-card' + dense);
+          const header = el('header');
+          const done = !!row.total && row.done >= row.total;
+          const meta = el('span', '', 'count');
+          meta.append(document.createTextNode(count), el('span', done ? ' ✓' : '', 'check'));
+          header.append(cardTitle(card), meta);
+          if (row.note) header.title = row.note;
+          article.appendChild(header);
+          if (row.total && row.done > 0 && row.done < row.total) {
+            const track = el('div', '', 'track');
+            const fill = el('span');
+            fill.style.width = Math.min(100, Math.round((row.done / row.total) * 100)) + '%';
+            track.appendChild(fill);
+            article.appendChild(track);
+          }
+          article.appendChild(singleGroupBody(row, items));
+          box.appendChild(article);
+          return;
+        }
+        if (!rows.length) {
+          const article = el('article', '', 'progress-card' + dense);
+          const header = el('header');
+          header.append(cardTitle(card), el('span', count, 'count'));
+          article.append(header, el('p', 'Nothing listed yet.', 'budget-line'));
+          box.appendChild(article);
+          return;
+        }
+        const article = el('article', '', 'progress-card' + dense);
+        const header = el('header');
+        header.append(cardTitle(card), el('span', count, 'count'));
+        const list = el('div', '', 'req-list');
+        rows.forEach(row => list.appendChild(requirementRow(row)));
+        article.append(header, list);
+        box.appendChild(article);
+      });
+    }
+
+    function fillSummary(id, figure, detail) {
+      const card = document.getElementById(id);
+      const heading = card.querySelector('h2');
+      card.replaceChildren(heading);
+      card.appendChild(el('p', figure, 'figure'));
+      if (detail) card.appendChild(detail);
+      return card;
+    }
+
+    function renderHome(data) {
+      const pace = data.pace || {};
+      const statusCard = document.getElementById('summary-status');
+      statusCard.className = 'summary-card tone-' + (pace.status || 'empty');
+      const heading = statusCard.querySelector('h2');
+      heading.replaceChildren(document.createTextNode('Status'));
+      const tip = [pace.summary, pace.rule].filter(Boolean).join(' ');
+      if (tip) heading.appendChild(infoButton('How status is decided', tip));
+      statusCard.replaceChildren(heading);
+      statusCard.appendChild(el('p', pace.label || 'Unavailable', 'pace-pill tone-' + (pace.status || 'empty')));
+
+      const unitCard = fillSummary(
+        'summary-units',
+        (pace.earned != null ? pace.earned : '—') + ' / ' + (pace.degree_total || '—') + ' ' + UNIT_NAME
+      );
+      const paceBits = [];
+      if (pace.expected != null) paceBits.push('Pace target: ' + pace.expected + ' by now');
+      if (pace.in_progress) paceBits.push('+' + pace.in_progress + ' in progress');
+      if (paceBits.length) unitCard.appendChild(el('p', paceBits.join(' · '), 'hint'));
+
+      const grad = fillSummary('summary-grad', pace.expected_graduation || '—');
+      if (pace.extra_terms) grad.appendChild(el('p', pace.extra_terms + ' term(s) later', 'hint'));
+      fillSummary('summary-next', pace.next_term || '—');
+      renderCards(data.cards || []);
+    }
+
     async function loadChecklist() {
-      const box = document.getElementById('checklist');
+      const box = document.getElementById('progress-cards');
       try {
         const resp = await fetch('/api/checklist?major=' + encodeURIComponent(document.getElementById('major').value));
         if (resp.status === 401) { window.location = '/login'; return; }
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error);
-        box.className = ''; box.replaceChildren();
-        const req = el('div', '', 'cl-group');
-        const done = data.required.filter(i => i.status === 'fulfilled').length;
-        const ip = data.required.filter(i => i.status === 'in_progress').length;
-        req.appendChild(el('h3', 'Required courses — ' + done + ' of ' + data.required.length + ' fulfilled' + (ip ? ', ' + ip + ' in progress' : '')));
-        const ul = el('ul', '', 'cl'); data.required.forEach(i => ul.appendChild(clItem(i))); req.appendChild(ul);
-        box.appendChild(req);
-        data.groups.forEach(g => {
-          const d = el('div', '', 'cl-group');
-          d.appendChild(el('h3', g.name + ' — choose ' + g.choose + ': ' + g.fulfilled + ' fulfilled' + (g.in_progress ? ', ' + g.in_progress + ' in progress' : '')));
-          const gl = el('ul', '', 'cl'); g.items.forEach(i => gl.appendChild(clItem(i))); d.appendChild(gl);
-          box.appendChild(d);
-        });
+        renderHome(data);
       } catch (e) {
-        box.className = 'hint'; box.textContent = 'Could not load the checklist.';
+        box.replaceChildren(el('p', 'Could not load degree progress.', 'hint'));
       }
     }
     document.getElementById('major').addEventListener('change', loadChecklist);
     loadChecklist();
 
     const tentativeEl = document.getElementById('tentative');
-    function showTentative(t) {
+    function showTentative(plan) {
       tentativeEl.replaceChildren();
       tentativeEl.style.display = 'block';
-      if (!t || (!(t.plan && t.plan.terms && t.plan.terms.length) && t.review_status !== 'rejected')) {
-        tentativeEl.appendChild(el('p', 'You have no tentative schedule yet. Approve one of the generated alternatives to create it.'));
+      if (!plan || (!(plan.plan && plan.plan.terms && plan.plan.terms.length) && plan.review_status !== 'rejected')) {
+        tentativeEl.appendChild(el('p', 'No plan yet. Generate one below.'));
         return;
       }
-      const d = el('details');
-      const REVIEW = { pending: 'awaiting advisor review', approved: 'approved by advisor', rejected: 'rejected by advisor' };
-      d.appendChild(el('summary', 'Your tentative plan (' + t.major + ', ' + (t.review_status === 'rejected' ? 'rejected by advisor' : 'approved ' + new Date(t.approved_at).toLocaleString() + ' · ' + (REVIEW[t.review_status] || REVIEW.pending)) + ')'));
-      if (t.review_status === 'rejected') {
-        d.open = true;
+      const block = el('details');
+      const review = { pending: 'awaiting advisor review', approved: 'approved by advisor', rejected: 'rejected by advisor' };
+      const when = plan.approved_at ? new Date(plan.approved_at).toLocaleString() : '';
+      block.appendChild(el('summary', 'Your tentative plan (' + plan.major + (when ? ', submitted ' + when : '') + ' · ' + (review[plan.review_status] || review.pending) + ')'));
+      const solver = el('p', '', 'solver-note');
+      solver.append(el('span', 'Verified by solver', 'solver-pill'), document.createTextNode(' This schedule was built by the optimizer and checked before it could be submitted.'));
+      block.appendChild(solver);
+      if (plan.review_status === 'rejected') {
+        block.open = true;
         const box = el('div', '', 'badge bad');
-        box.appendChild(el('strong', 'Your advisor rejected this plan. Reason:'));
-        box.appendChild(el('p', t.review_reason || '', 'advisor-reason'));
-        d.appendChild(box);
+        box.appendChild(el('strong', 'Your advisor rejected this plan. Note:'));
+        box.appendChild(el('p', plan.review_reason || '', 'advisor-reason'));
+        block.appendChild(box);
       }
-      d.appendChild(termsGrid(t.plan));
-      tentativeEl.appendChild(d);
+      block.appendChild(termsGrid(plan.plan || {terms: []}));
+      tentativeEl.appendChild(block);
     }
-    fetch('/api/plan/tentative').then(r => r.ok ? r.json() : null).then(d => { if (d) showTentative(d.tentative); });
+    fetch('/api/plan/tentative').then(r => r.ok ? r.json() : null).then(data => { if (data) showTentative(data.tentative); });
 
     function approveBar(data, scheduleIndex) {
       const bar = el('div', '', 'approve');
       const schedule = data.schedules[scheduleIndex];
       if (!schedule.validation.valid) return bar;
-      const btn = el('button', 'Approve this alternative as my tentative plan');
-      const msg = el('span', '', 'hint');
-      btn.type = 'button';
-      btn.addEventListener('click', async () => {
-        if (tentativeEl.querySelector('details') && !confirm('This will replace your current tentative plan. Continue?')) return;
-        btn.disabled = true;
+      const button = el('button', 'Save this as my plan');
+      const message = el('span', '', 'hint');
+      button.type = 'button';
+      button.addEventListener('click', async () => {
+        if (tentativeEl.querySelector('details') && !confirm('This will replace your current plan. Continue?')) return;
+        button.disabled = true;
         try {
-          const res = await postJson('/api/plan/approve', {
+          const saved = await postJson('/api/plan/approve', {
             conversation_id: conversationId, turn: data.turn, schedule_index: scheduleIndex
           });
-          if (!res) return;
-          document.querySelectorAll('.approve .hint').forEach(m => m.textContent = '');
-          document.querySelectorAll('.approve button').forEach(b => b.disabled = false);
-          btn.disabled = true; msg.textContent = '✓ This is your current tentative plan.';
-          showTentative(res.tentative);
-        } catch (e) { btn.disabled = false; msg.textContent = e.message; }
+          if (!saved) return;
+          document.querySelectorAll('.approve .hint').forEach(node => node.textContent = '');
+          document.querySelectorAll('.approve button').forEach(node => node.disabled = false);
+          button.disabled = true;
+          message.textContent = 'Saved as your plan.';
+          showTentative(saved.tentative);
+        } catch (e) { button.disabled = false; message.textContent = e.message; }
       });
-      bar.append(btn, msg);
+      bar.append(button, message);
       return bar;
     }
 
     function scheduleBody(data, scheduleIndex) {
-      const { plan, validation } = data.schedules[scheduleIndex];
+      const schedule = data.schedules[scheduleIndex];
+      const plan = schedule.plan;
+      const validation = schedule.validation;
       const body = el('div');
-      body.appendChild(renderBadge(validation));
+      body.appendChild(solverBanner(validation));
       if (plan.summary) body.appendChild(el('p', plan.summary));
-      if (plan.reasoning) {
-        const r = el('div', '', 'reasoning');
-        r.append(el('strong', 'Reasoning'), el('p', plan.reasoning));
-        body.appendChild(r);
+      if (data.friday_message) body.appendChild(el('p', data.friday_message, 'friday-note'));
+      const summary = validation.summary || {};
+      const total = summary.workload_after_plan != null ? summary.workload_after_plan : null;
+      if (validation.valid) {
+        body.appendChild(el('p',
+          (summary.projected_graduation_term ? 'Graduating ' + summary.projected_graduation_term + '. ' : '') +
+          (total != null ? total + ' total ' + (summary.unit_name || UNIT_NAME) + '.' : ''),
+          'hint'));
+      } else if (validation.errors && validation.errors.length) {
+        const box = el('div', '', 'badge bad');
+        box.appendChild(el('strong', 'This plan did not pass every check:'));
+        const list = el('ul');
+        validation.errors.forEach(message => list.appendChild(el('li', message)));
+        box.appendChild(list);
+        body.appendChild(box);
       }
-      if (validation.warnings && validation.warnings.length) {
-        const w = el('div', '', 'badge warn');
-        const ul = el('ul'); validation.warnings.forEach(m => ul.appendChild(el('li', m)));
-        w.appendChild(ul); body.appendChild(w);
+      const warnings = dedupedWarnings(validation.warnings);
+      if (warnings.length || (plan.reasoning) || (plan.notes && plan.notes.length)) {
+        const extra = el('details', '', 'extra');
+        extra.appendChild(el('summary', 'Details'));
+        if (plan.reasoning) {
+          const why = el('div', '', 'reasoning');
+          why.append(el('strong', 'Why this plan'), el('p', plan.reasoning));
+          extra.appendChild(why);
+        }
+        if (warnings.length) {
+          const box = el('div', '', 'badge warn');
+          const list = el('ul');
+          warnings.forEach(message => list.appendChild(el('li', message)));
+          box.appendChild(list);
+          extra.appendChild(box);
+        }
+        if (plan.notes && plan.notes.length) {
+          const list = el('ul', '', 'notes');
+          plan.notes.forEach(note => list.appendChild(el('li', note)));
+          extra.appendChild(list);
+        }
+        body.appendChild(extra);
       }
-      body.appendChild(termsGrid(plan));
-      if (plan.notes && plan.notes.length) {
-        const ul = el('ul', '', 'notes'); plan.notes.forEach(n => ul.appendChild(el('li', n)));
-        body.appendChild(ul);
-      }
+      body.appendChild(termsGrid(plan, data.term_caps));
       body.appendChild(approveBar(data, scheduleIndex));
       return body;
     }
 
+    function renderInfeasible(payload) {
+      const info = payload.infeasible || {};
+      threadEl.replaceChildren();
+      const box = el('div', '', 'infeasible');
+      box.appendChild(el('h3', "This request can't be scheduled"));
+      box.appendChild(el('p', info.summary || payload.error || ''));
+      if (info.reasons && info.reasons.length) {
+        const list = el('ul');
+        info.reasons.forEach(reason => list.appendChild(el('li', reason)));
+        box.appendChild(list);
+      }
+      if (info.suggestions && info.suggestions.length) {
+        box.appendChild(el('h4', 'What you could change'));
+        const list = el('ul');
+        info.suggestions.forEach(item => list.appendChild(el('li', item)));
+        box.appendChild(list);
+      }
+      threadEl.appendChild(box);
+      resultEl.style.display = 'block';
+      resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function renderPlan(data) {
       conversationId = data.conversation_id;
-      // Collapse earlier plans so the latest one is the focus.
-      threadEl.querySelectorAll('details.turn[open]').forEach(d => d.removeAttribute('open'));
-      const d = el('details', '', 'turn');
-      d.open = true;
-      d.appendChild(el(
-        'summary',
-        data.turn > 1 ? 'Revised alternatives (version ' + data.turn + ')' :
-          'Your ' + data.schedule_count + ' schedule alternatives'
-      ));
-      if (data.schedule_notice) {
-        d.appendChild(el('div', data.schedule_notice, 'badge warn'));
-      }
-      data.schedules.forEach((schedule, index) => {
+      threadEl.querySelectorAll('details.turn[open]').forEach(node => node.removeAttribute('open'));
+      const block = el('details', '', 'turn');
+      block.open = true;
+      block.appendChild(el('summary', data.turn > 1
+        ? 'Revised alternatives (version ' + data.turn + ')'
+        : 'Your ' + data.schedule_count + ' schedule alternatives'));
+      if (data.schedule_notice) block.appendChild(el('div', data.schedule_notice, 'badge warn'));
+      (data.schedules || []).forEach((schedule, index) => {
         const option = el('details', '', 'alternative');
         option.open = index === 0;
         option.appendChild(el('summary', 'Alternative ' + (index + 1)));
         option.appendChild(scheduleBody(data, index));
-        d.appendChild(option);
+        block.appendChild(option);
       });
-      threadEl.appendChild(d);
+      threadEl.appendChild(block);
       resultEl.style.display = 'block';
-      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    function addFeedbackBubble(text) {
-      threadEl.appendChild(el('div', text, 'bubble'));
+      block.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     async function postJson(url, payload) {
-      const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                      body: JSON.stringify(payload) });
+      const resp = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
       if (resp.status === 401) { window.location = '/login'; return null; }
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Something went wrong.');
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const error = new Error(data.error || 'Something went wrong.');
+        error.payload = data;
+        throw error;
+      }
       return data;
     }
 
     feedbackForm.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const text = feedbackText.value.trim();
-      if (!text || !conversationId) return;
+      if (!text || !conversationId || feedbackBusy) return;
+      feedbackBusy = true;
       fbError.style.display = 'none';
-      sendBtn.disabled = true; fbStatus.classList.add('on');
+      sendBtn.disabled = true;
+      sendBtn.setAttribute('aria-busy', 'true');
+      const stop = startSteps(document.getElementById('fb-stepper'));
+      fbStatus.classList.add('on');
       try {
         const data = await postJson('/api/plan/feedback', { conversation_id: conversationId, feedback: text });
         if (!data) return;
-        addFeedbackBubble(text);
+        threadEl.appendChild(el('div', text, 'bubble'));
         feedbackText.value = '';
         renderPlan(data);
       } catch (e) {
-        fbError.textContent = e.message; fbError.style.display = 'block';
+        if (e.payload && e.payload.infeasible) renderInfeasible(e.payload);
+        else { fbError.textContent = e.message; fbError.style.display = 'block'; }
       } finally {
-        sendBtn.disabled = false; fbStatus.classList.remove('on');
+        feedbackBusy = false;
+        sendBtn.disabled = false;
+        sendBtn.removeAttribute('aria-busy');
+        fbStatus.classList.remove('on');
+        stop();
       }
     });
 
@@ -395,19 +781,35 @@
       resultEl.style.display = 'none';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      errorEl.style.display = 'none'; resultEl.style.display = 'none'; threadEl.replaceChildren(); conversationId = null;
-      go.disabled = true; statusEl.classList.add('on');
+      if (planBusy) return;
+      planBusy = true;
+      errorEl.style.display = 'none';
+      resultEl.style.display = 'none';
+      threadEl.replaceChildren();
+      conversationId = null;
+      go.disabled = true;
+      go.setAttribute('aria-busy', 'true');
+      const stop = startSteps(document.getElementById('stepper'));
+      statusEl.classList.add('on');
       try {
-        const data = await postJson('/api/plan', { major: document.getElementById('major').value,
-                                                   preferences: document.getElementById('prefs').value });
+        const data = await postJson('/api/plan', {
+          major: document.getElementById('major').value,
+          preferences: document.getElementById('prefs').value
+        });
         if (!data) return;
         renderPlan(data);
       } catch (e) {
-        errorEl.textContent = e.message; errorEl.style.display = 'block';
+        if (e.payload && e.payload.infeasible) renderInfeasible(e.payload);
+        else { errorEl.textContent = e.message; errorEl.style.display = 'block'; }
       } finally {
-        go.disabled = false; statusEl.classList.remove('on');
+        planBusy = false;
+        go.disabled = false;
+        go.removeAttribute('aria-busy');
+        statusEl.classList.remove('on');
+        stop();
       }
     });
   </script>

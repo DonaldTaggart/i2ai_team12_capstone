@@ -4,6 +4,7 @@ No file or database access here, so this module is easy to test and reuse.
 """
 from __future__ import annotations
 
+import math
 import re
 
 import config
@@ -136,6 +137,133 @@ def planning_start_term(transcript: list[dict]) -> str:
     nxt = next_term(format_term(year, SEASONS[idx]))
     floor = next_term(config.CURRENT_TERM)
     return nxt if term_key(nxt) >= term_key(floor) else floor
+
+
+# A standard bachelor's degree is eight Fall/Spring semesters. Summer does not count.
+STANDARD_DEGREE_TERMS = 8
+PACE_RULE = (
+    "A standard degree is 8 Fall/Spring semesters. After N completed semesters, "
+    "the pace is N/8 of the degree total. Units already earned, plus units in progress "
+    "this term, are compared with that number. The current term's own share is not "
+    "required until the term ends. On track means that total meets the pace. Behind "
+    "means it is short, and the expected graduation moves back by the number of full "
+    "terms needed to catch up."
+)
+
+
+def _valid_term(term: str) -> bool:
+    try:
+        parse_term(term)
+    except ValueError:
+        return False
+    return True
+
+
+def completed_fall_spring_terms(entry_term: str, current_term: str) -> int:
+    """Fall/Spring terms from entry up to, but not including, the current term."""
+    if not _valid_term(entry_term) or not _valid_term(current_term):
+        return 0
+    if term_key(entry_term) >= term_key(current_term):
+        return 0
+    count = 0
+    cur = entry_term
+    for _ in range(40):
+        if term_key(cur) >= term_key(current_term):
+            break
+        if parse_term(cur)[1] != "Summer":
+            count += 1
+        cur = next_term(cur, include_summer=False)
+    return count
+
+
+def nth_fall_spring(start: str, n: int) -> str:
+    """The n-th Fall/Spring term, counting `start` as 1 when it is not Summer."""
+    if not _valid_term(start):
+        raise ValueError(f"Invalid term {start!r}")
+    cur = start
+    if parse_term(cur)[1] == "Summer":
+        cur = next_term(cur, include_summer=False)
+    steps = max(1, int(n)) - 1
+    for _ in range(steps):
+        cur = next_term(cur, include_summer=False)
+    return cur
+
+
+def workload_totals(states: dict) -> dict:
+    """Split transcript state into earned units and units still in progress."""
+    earned = 0
+    in_progress = 0
+    for state in states.values():
+        amount = int(state.get("credits") or 0)
+        if state.get("state") == "satisfied":
+            earned += amount
+        elif state.get("state") == "in_progress":
+            in_progress += amount
+    return {"earned": earned, "in_progress": in_progress}
+
+
+def degree_pace(entry_term: str, current_term: str, earned: int, degree_total: int,
+                in_progress: int = 0, standard_terms: int = STANDARD_DEGREE_TERMS,
+                unit_name: str = "units") -> dict:
+    """Say whether earned + in-progress workload is keeping a standard 8-semester pace.
+
+    The current term is still open, so its own 1/8 share is not due yet. In-progress
+    units do count toward the pace through the last completed semester.
+    """
+    earned = max(0, int(earned or 0))
+    in_progress = max(0, int(in_progress or 0))
+    degree_total = max(0, int(degree_total or 0))
+    standard_terms = max(1, int(standard_terms or STANDARD_DEGREE_TERMS))
+    completed = completed_fall_spring_terms(entry_term, current_term)
+    term_share = degree_total // standard_terms if degree_total else 0
+    expected = (degree_total * completed) // standard_terms if degree_total else 0
+    counted = earned + in_progress
+    if completed <= 0 or counted >= expected:
+        status = "on_track"
+    else:
+        status = "behind"
+    if completed > 0 and term_share and counted >= expected + term_share:
+        status = "ahead"
+    labels = {"on_track": "On track", "ahead": "Ahead", "behind": "Behind"}
+    if status == "behind" and term_share:
+        extra = math.ceil((expected - counted) / term_share)
+    else:
+        extra = 0
+    graduation = None
+    nxt = None
+    if _valid_term(entry_term):
+        graduation = nth_fall_spring(entry_term, standard_terms + extra)
+    if _valid_term(current_term) and _valid_term(entry_term) and term_key(entry_term) > term_key(current_term):
+        nxt = entry_term
+    elif _valid_term(current_term):
+        nxt = next_term(current_term, include_summer=False)
+    unit = unit_name or "units"
+    if completed <= 0:
+        summary = f"No completed semester yet, so the first term starts the {standard_terms}-semester plan."
+    elif in_progress:
+        summary = (
+            f"Expected ~{expected} {unit} after {completed} semesters; "
+            f"you have {earned} earned and {in_progress} in progress."
+        )
+    else:
+        summary = f"Expected ~{expected} {unit} after {completed} semesters; you have {earned}."
+    return {
+        "status": status,
+        "label": labels[status],
+        "earned": earned,
+        "in_progress": in_progress,
+        "counted": counted,
+        "expected": expected,
+        "degree_total": degree_total,
+        "completed_terms": completed,
+        "standard_terms": standard_terms,
+        "term_share": term_share,
+        "extra_terms": extra,
+        "expected_graduation": graduation,
+        "next_term": nxt,
+        "rule": PACE_RULE,
+        "summary": summary,
+    }
 
 
 # ---------------------------------------------------------------- grades

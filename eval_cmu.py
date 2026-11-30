@@ -85,6 +85,49 @@ def evaluate_cmu() -> list[dict]:
     return rows
 
 
+def evaluate_avoid_tuesday_thursday_afternoon() -> dict:
+    """Quinn Harper can fill the AI core with 11-411 or 16-385.
+
+    11-411 Natural Language Processing meets only on Tuesday/Thursday afternoon
+    (Fall 14:00 and Spring 15:30). 16-385 Computer Vision meets Monday/Wednesday.
+    Avoiding Tuesday/Thursday afternoons keeps 16-385 and drops 11-411.
+    """
+    generate()
+    catalog = load_cmu_catalog()
+    majors = load_cmu_majors()
+    offerings = load_cmu_offerings()
+    transcript = da._read_transcript_csv(OUT_DIR / "banner_syn_cmu_ai_soph.csv")
+    start = rules.planning_start_term(transcript)
+    window = {"days": ["Tue", "Thu"], "start": "12:00", "end": "17:00", "hard": False}
+    result = solve_schedule(
+        transcript, majors["Artificial Intelligence"], catalog, offerings, start,
+        SolveOptions(objective="preferences", avoid_windows=(window,), num_plans=1, time_limit_s=20),
+    )
+    codes = [course["code"] for term in (result.plans[0] if result.plans else []) for course in term["courses"]]
+    valid = False
+    if result.plans:
+        valid = rules.validate_plan(
+            result.plans[0], transcript, majors["Artificial Intelligence"], catalog, offerings, start
+        )["valid"]
+    row = {
+        "id": "syn_cmu_ai_soph",
+        "case": "avoid_tue_thu_afternoon",
+        "course": "11-411",
+        "alternative": "16-385",
+        "request": "Avoid Tuesday/Thursday afternoon classes",
+        "feasible": result.feasible,
+        "valid": valid,
+        "hits": result.meta.get("avoid_window_hits"),
+        "chose_16_385": "16-385" in codes,
+        "kept_11_411": "11-411" in codes,
+    }
+    print(
+        f"{'OK' if row['valid'] and row['chose_16_385'] and not row['kept_11_411'] and not row['hits'] else 'BAD':4} "
+        f"avoid Tue/Thu afternoon hits={row['hits']} 16-385={row['chose_16_385']} 11-411={row['kept_11_411']}"
+    )
+    return row
+
+
 def distinct_stats(cases: list[dict]) -> list[dict]:
     """cases: {label, transcript, major, catalog, offerings, start} already loaded for one dataset."""
     out = []
@@ -109,6 +152,7 @@ def distinct_stats(cases: list[dict]) -> list[dict]:
 
 if __name__ == "__main__":
     cmu_rows = evaluate_cmu()
+    avoid_row = evaluate_avoid_tuesday_thursday_afternoon()
     # Distinctness on the CMU cohort plus the mock demos (dataset switch).
     catalog = load_cmu_catalog()
     majors = load_cmu_majors()
@@ -151,6 +195,7 @@ if __name__ == "__main__":
     import json
     from pathlib import Path
     Path("/tmp/cmu_eval_rows.json").write_text(json.dumps({
+        "avoid_tue_thu_afternoon": avoid_row,
         "cmu": cmu_rows,
         "cmu_distinct": cmu_distinct,
         "mock_distinct": mock_distinct,

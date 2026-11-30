@@ -21,6 +21,8 @@ import config
 import data_access as da
 import rules
 from agent import PlanError, enrich_plan_rationales, revise_plan, start_conversation
+from solver_tool import explain_if_infeasible
+from student_copy import progress_cards
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("planner.app")
@@ -127,6 +129,24 @@ def _caseload_student(student_id):
     return student if da.in_caseload(advisor, student) else None
 
 
+def _pace_for_student(student: dict) -> dict | None:
+    major_name = student.get("intended_major") or ""
+    major = da.load_majors().get(major_name)
+    if not major or not student.get("entry_term"):
+        return None
+    states = rules.course_states(
+        da.get_transcript(student["id"]),
+        set(major.get("min_grade_applies_to") or []),
+        major.get("min_grade", "C"),
+    )
+    totals = rules.workload_totals(states)
+    return rules.degree_pace(
+        student["entry_term"], config.CURRENT_TERM,
+        totals["earned"], config.graduation_total(major), totals["in_progress"],
+        unit_name=config.workload()["name"],
+    )
+
+
 def _tentative_plan_with_rationales(student_id):
     tentative = da.get_tentative_plan(student_id)
     if not tentative:
@@ -144,17 +164,40 @@ def _tentative_plan_with_rationales(student_id):
 @app.get("/advisor")
 @advisor_required
 def advisor_page():
+    workload = config.workload()
     return render_template("advisor.html", advisor=da.get_advisor(session["advisor_id"]),
-                           unit_name=config.workload()["name"])
+                           unit_name=workload["name"], workload=workload)
+
+
+def _in_active_catalog(student: dict) -> bool:
+    """In the units dataset, hide leftover demo accounts from the other catalog."""
+    if not config.uses_units():
+        return True
+    return (student.get("intended_major") or "") in da.load_majors()
 
 
 @app.get("/api/advisor/students")
 @advisor_required
 def api_advisor_students():
     advisor_id = session["advisor_id"]
+    students = [student for student in da.list_caseload(advisor_id) if _in_active_catalog(student)]
+    for student in students:
+        pace = _pace_for_student(student)
+        student["pace"] = None if pace is None else {
+            "status": pace["status"],
+            "label": pace["label"],
+            "earned": pace["earned"],
+            "expected": pace["expected"],
+            "degree_total": pace["degree_total"],
+            "expected_graduation": pace["expected_graduation"],
+            "rule": pace["rule"],
+        }
     return jsonify(
-        students=da.list_caseload(advisor_id),
-        pending_alerts=da.list_pending_advisor_plans(advisor_id),
+        students=students,
+        pending_alerts=[
+            student for student in da.list_pending_advisor_plans(advisor_id)
+            if _in_active_catalog(student)
+        ],
     )
 
 
@@ -164,7 +207,11 @@ def api_advisor_student_plan(student_id):
     student = _caseload_student(student_id)
     if student is None:
         return jsonify(error="Student not found in your caseload."), 404
-    return jsonify(student=student, tentative=_tentative_plan_with_rationales(student_id))
+    return jsonify(
+        student=student,
+        tentative=_tentative_plan_with_rationales(student_id),
+        pace=_pace_for_student(student),
+    )
 
 
 @app.post("/api/advisor/students/<int:student_id>/review")
@@ -179,6 +226,15 @@ def api_advisor_review(student_id):
         return jsonify(error="Decision must be approve or reject."), 400
     if decision == "reject" and not reason:
         return jsonify(error="Please explain why the plan is being rejected."), 400
+    current = da.get_tentative_plan(student_id)
+    if not current:
+        return jsonify(error="This student has no plan awaiting review."), 409
+    if current.get("review_status") != "pending":
+        if current.get("review_status") == "rejected" and decision == "approve":
+            return jsonify(error=(
+                "This plan was rejected. The student has to submit a new plan before it can be approved."
+            )), 409
+        return jsonify(error="This plan has already been reviewed. Wait for a new student submission."), 409
     status = "approved" if decision == "approve" else "rejected"
     if not da.review_tentative_plan(student_id, session["advisor_id"], status, reason):
         return jsonify(error="This student has no plan awaiting review."), 409
@@ -212,6 +268,9 @@ def api_plan():
     preferences = str(data.get("preferences", ""))[:500]
     if major not in da.load_majors():
         return jsonify(error="Please choose a valid major."), 400
+    blocked = explain_if_infeasible(session["student_id"], major, preferences)
+    if blocked:
+        return jsonify(blocked), 422
     try:
         conv, result = start_conversation(session["student_id"], major, preferences)
     except PlanError as e:
@@ -236,6 +295,9 @@ def api_plan_feedback():
         return jsonify(error="That conversation was not found. Please generate a new plan."), 404
     if conv.turns >= MAX_TURNS:
         return jsonify(error="This conversation has reached its limit. Please start over."), 409
+    blocked = explain_if_infeasible(session["student_id"], conv.major, feedback)
+    if blocked:
+        return jsonify(blocked), 422
     try:
         result = revise_plan(conv, feedback)
     except PlanError as e:
@@ -256,9 +318,22 @@ def api_checklist():
     if major_name not in majors:
         return jsonify(error="Please choose a valid major."), 400
     major = majors[major_name]
-    states = rules.course_states(da.get_transcript(session["student_id"]),
+    student = da.get_student(session["student_id"])
+    states = rules.course_states(da.get_transcript(student["id"]),
                                  set(major.get("min_grade_applies_to", [])), major.get("min_grade", "C"))
-    return jsonify(major=major_name, **rules.requirement_checklist(major, states, da.load_catalog()))
+    checklist = rules.requirement_checklist(major, states, da.load_catalog())
+    totals = rules.workload_totals(states)
+    pace = rules.degree_pace(
+        student.get("entry_term") or "", config.CURRENT_TERM,
+        totals["earned"], config.graduation_total(major), totals["in_progress"],
+        unit_name=config.workload()["name"],
+    )
+    return jsonify(
+        major=major_name,
+        pace=pace,
+        cards=progress_cards(checklist, major),
+        **checklist,
+    )
 
 
 @app.get("/api/plan/tentative")

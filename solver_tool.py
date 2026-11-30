@@ -12,8 +12,28 @@ import config
 import data_access as da
 import rules
 from solver import SolveOptions, solve_schedule
+from student_copy import explain_infeasible, plain_planner_note
 
 _FRIDAY_RE = re.compile(r"\b(?:no|avoid(?:ing)?|without|not)\b(?:\W+\w+){0,4}\W+fridays?\b|\bno fridays?\b", re.I)
+_DAY_TOKEN = r"(?:mon(?:day)?s?|tue(?:s|sday)?s?|wed(?:nesday)?s?|thu(?:r|rs|rsday)?s?|fri(?:day)?s?)"
+_WINDOW_RE = re.compile(
+    rf"\b(?:avoid|no|without|never)\b.{{0,50}}?\b({_DAY_TOKEN}(?:\s*(?:/|,|or|and)\s*{_DAY_TOKEN})*)\b"
+    rf".{{0,24}}?\b(morning|afternoon|evening)s?\b",
+    re.I,
+)
+_WINDOW_HARD_RE = re.compile(r"\b(?:must not|must avoid|never|at all|absolutely)\b", re.I)
+_DAY_NAMES = {
+    "mon": "Mon", "monday": "Mon", "mondays": "Mon",
+    "tue": "Tue", "tues": "Tue", "tuesday": "Tue", "tuesdays": "Tue",
+    "wed": "Wed", "wednesday": "Wed", "wednesdays": "Wed",
+    "thu": "Thu", "thur": "Thu", "thurs": "Thu", "thursday": "Thu", "thursdays": "Thu",
+    "fri": "Fri", "friday": "Fri", "fridays": "Fri",
+}
+_WINDOW_HOURS = {
+    "morning": ("08:00", "12:00"),
+    "afternoon": ("12:00", "17:00"),
+    "evening": ("17:00", "22:00"),
+}
 _EARLY_RE = re.compile(r"\b(?:graduate|graduating|graduation)\b.{0,24}\bearly\b|\bearly graduation\b", re.I)
 _LIGHTER_RE = re.compile(r"\blighter\b|\blight(?:er|est)?\b|\blight\b", re.I)
 _EXPLICIT_TERM_RE = re.compile(r"\b(spring|summer|fall)\s+(20\d{2})\b", re.I)
@@ -27,6 +47,17 @@ _CAP_RE = re.compile(
     r"\s+(?:in|during|for)\s+"
     r"((?:freshman|first[- ]year|sophomore|junior|senior|next|this|following)\s+(?:spring|summer|fall)"
     r"|(?:spring|summer|fall)\s+20\d{2})",
+    re.I,
+)
+_EVERY_CAP_RE = re.compile(
+    r"\b(?:cap(?:ped)?(?:\s+at)?|max(?:imum)?|at most|no more than)\s+(?:every|each)\s+"
+    r"(?:term|semester)\s+(?:at\s+|to\s+)?(\d+)"
+    r"|\b(?:cap|max(?:imum)?)\s+(\d+)\s*(?:units?|credits?|cr)?\s+(?:every|each)\s+(?:term|semester)",
+    re.I,
+)
+_GRAD_BY_RE = re.compile(
+    r"\b(?:must\s+)?graduate by\s+((?:freshman|first[- ]year|sophomore|junior|senior|next|this|following)\s+"
+    r"(?:spring|summer|fall)|(?:spring|summer|fall)\s+20\d{2})",
     re.I,
 )
 _HIGH_RE = re.compile(
@@ -111,13 +142,33 @@ def solve_schedule_schema() -> dict:
                         "type": "boolean",
                         "description": (
                             "Hard constraint: forbid Friday meetings. Use only for 'no Friday classes at all', "
-                            "'must', or 'never'. If that is infeasible, Friday meetings are minimized instead."
+                            "'must', or 'never'. If that is infeasible, the solver minimizes the Friday count "
+                            "and says whether the count actually fell."
                         ),
                     },
                     "friday_strength": {
                         "type": "string",
                         "enum": ["low", "medium", "high"],
                         "description": "Strength of a soft avoid-Friday goal. Default medium. Ignored when friday_hard is true.",
+                    },
+                    "avoid_windows": {
+                        "type": "array",
+                        "description": (
+                            "Soft or hard weekday and time-of-day avoidance. A class hits a window when it "
+                            "meets on one of the days and starts in [start, end). Use part morning, afternoon, "
+                            "or evening, or pass start and end as HH:MM. Set hard only for 'must', 'never', "
+                            "or 'at all'. Example: avoid Tuesday/Thursday afternoons."
+                        ),
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "days": {"type": "array", "items": {"type": "string"}},
+                                "part": {"type": "string", "enum": ["morning", "afternoon", "evening"]},
+                                "start": {"type": "string"},
+                                "end": {"type": "string"},
+                                "hard": {"type": "boolean"},
+                            },
+                        },
                     },
                     "friday_priority": {
                         "type": "string",
@@ -203,7 +254,7 @@ def solve_schedule_schema() -> dict:
                             "properties": {
                                 "kind": {
                                     "type": "string",
-                                    "enum": ["light_term", "avoid_friday", "term_cap", "preferred_load", "graduate_by"],
+                                    "enum": ["light_term", "avoid_friday", "avoid_window", "term_cap", "preferred_load", "graduate_by"],
                                 },
                                 "term": {"type": "string"},
                                 "max": {"type": "integer"},
@@ -352,12 +403,33 @@ def format_term_guide(transcript: list[dict], start_term: str) -> str:
     return "\n".join(lines)
 
 
+def _upcoming_fall_spring(start_term: str, count: int = 8) -> list[str]:
+    labels: list[str] = []
+    cur = start_term
+    for _ in range(count * 3 + 4):
+        try:
+            season = rules.parse_term(cur)[1]
+        except ValueError:
+            break
+        if season != "Summer":
+            labels.append(cur)
+            if len(labels) >= count:
+                break
+        cur = rules.next_term(cur, include_summer=False)
+    return labels
+
+
 def _caps_from_text(text: str, transcript: list[dict], start_term: str) -> dict[str, int]:
     caps: dict[str, int] = {}
     for match in _CAP_RE.finditer(text or ""):
         label = resolve_term_label(match.group(2), transcript, start_term)
         if label:
             caps[label] = int(match.group(1))
+    every = _EVERY_CAP_RE.search(text or "")
+    if every:
+        amount = int(every.group(1) or every.group(2))
+        for label in _upcoming_fall_spring(start_term):
+            caps.setdefault(label, amount)
     return caps
 
 
@@ -423,6 +495,46 @@ def _tradeoff_kind(text: str) -> str | None:
     return "light"
 
 
+def _window_days(text: str) -> list[str]:
+    found = []
+    for token in re.findall(_DAY_TOKEN, text or "", re.I):
+        name = _DAY_NAMES.get(token.lower())
+        if name and name not in found:
+            found.append(name)
+    return found
+
+
+def _window_from_goal(goal: dict) -> dict | None:
+    part = str(goal.get("part") or "").lower()
+    start, end = _WINDOW_HOURS.get(part, (goal.get("start"), goal.get("end")))
+    days = _window_days(" ".join(goal.get("days") or [])) if isinstance(goal.get("days"), list) else _window_days(str(goal.get("days") or ""))
+    if not days and isinstance(goal.get("days"), list):
+        days = []
+        for day in goal["days"]:
+            name = _DAY_NAMES.get(str(day).lower(), str(day) if str(day) in {"Mon", "Tue", "Wed", "Thu", "Fri"} else "")
+            if name and name not in days:
+                days.append(name)
+    if not days or not start or not end:
+        return None
+    return {"days": days, "start": start, "end": end, "hard": bool(goal.get("hard"))}
+
+
+def _window_from_text(text: str) -> dict | None:
+    match = _WINDOW_RE.search(text or "")
+    if not match:
+        return None
+    days = _window_days(match.group(1))
+    start, end = _WINDOW_HOURS[match.group(2).lower()]
+    if not days:
+        return None
+    return {
+        "days": days,
+        "start": start,
+        "end": end,
+        "hard": bool(_WINDOW_HARD_RE.search(text or "")),
+    }
+
+
 def _apply_goal(merged: dict, goal: dict, transcript: list[dict], start_term: str) -> None:
     """Copy one structured goal onto the flat solver fields."""
     if not isinstance(goal, dict):
@@ -450,6 +562,14 @@ def _apply_goal(merged: dict, goal: dict, transcript: list[dict], start_term: st
                 merged["friday_strength"] = strength
             if priority:
                 merged["friday_priority"] = priority
+    elif kind == "avoid_window":
+        window = _window_from_goal(goal)
+        if window:
+            merged.setdefault("avoid_windows", [])
+            merged["avoid_windows"].append(window)
+            merged.setdefault("objective", "preferences")
+            if strength:
+                merged["window_strength"] = strength
     elif kind == "term_cap" and term and goal.get("max") is not None:
         caps = dict(merged.get("term_caps") or {})
         caps[term] = int(goal["max"])
@@ -512,6 +632,11 @@ def preferences_from_text(text: str, transcript: list[dict] | None = None, start
         if _FRIDAY_HARD_RE.search(raw):
             prefs["friday_hard"] = True
         prefs.setdefault("objective", "preferences")
+    window = _window_from_text(raw)
+    if window:
+        prefs["avoid_windows"] = [window]
+        prefs["window_strength"] = strength
+        prefs.setdefault("objective", "preferences")
     if _EARLY_RE.search(low):
         prefs["objective"] = "fastest"
         prefs["include_summer"] = True
@@ -530,12 +655,7 @@ def preferences_from_text(text: str, transcript: list[dict] | None = None, start
     if caps:
         prefs["term_caps"] = caps
         prefs.setdefault("objective", "preferences")
-    graduate_by = re.search(
-        r"\bmust graduate by\s+((?:freshman|sophomore|junior|senior|next|this|following)\s+"
-        r"(?:spring|summer|fall)|(?:spring|summer|fall)\s+20\d{2})",
-        raw,
-        re.I,
-    )
+    graduate_by = None if _EARLY_RE.search(low) else _GRAD_BY_RE.search(raw)
     if graduate_by:
         label = resolve_term_label(graduate_by.group(1), transcript or [], start_term or "Fall 2027")
         if label:
@@ -611,6 +731,8 @@ def solve_schedule_tool(ctx, preferences: dict | None = None) -> dict[str, Any]:
         friday_hard=bool(merged.get("friday_hard", False)),
         friday_strength=str(merged.get("friday_strength") or "medium"),
         friday_priority=str(merged.get("friday_priority") or "default"),
+        avoid_windows=tuple(merged.get("avoid_windows") or ()),
+        window_strength=str(merged.get("window_strength") or "medium"),
         light_term=merged.get("light_term"),
         light_strength=str(merged.get("light_strength") or "medium"),
         light_priority=str(merged.get("light_priority") or "default"),
@@ -650,6 +772,8 @@ def solve_schedule_tool(ctx, preferences: dict | None = None) -> dict[str, Any]:
         "returned_plans": returned,
         "distinct_note": result.diagnosis if returned < requested else None,
         "planner_notes": result.meta.get("planner_notes") or [],
+        "friday_message": result.meta.get("friday_message"),
+        "term_caps": opts.term_caps or {},
         "unit_name": result.meta.get("unit_name"),
         "meta": {
             key: result.meta.get(key)
@@ -723,12 +847,13 @@ def compact_for_model(full: dict) -> dict:
         })
     notes = []
     for note in full.get("planner_notes") or []:
-        text = str(note).strip()
+        text = plain_planner_note(str(note))
         if text:
             notes.append(text[:320])
         if len(notes) >= 4:
             break
     diagnosis = full.get("diagnosis")
+    friday_message = full.get("friday_message")
     return {
         "feasible": full.get("feasible"),
         "objective": full.get("objective"),
@@ -742,7 +867,47 @@ def compact_for_model(full: dict) -> dict:
         "requested_plans": full.get("requested_plans"),
         "returned_plans": full.get("returned_plans"),
         "diagnosis": None if diagnosis is None else str(diagnosis)[:500],
+        "friday_message": None if not friday_message else str(friday_message)[:500],
         "distinct_note": full.get("distinct_note"),
         "planner_notes": notes,
         "schedules": schedules,
+    }
+
+
+def explain_if_infeasible(student_id: int, major_name: str, preferences_text: str) -> dict | None:
+    """Run the solver on a hard request and return a student-facing explanation.
+
+    Soft requests are left to the normal planner. A feasible hard request also
+    returns None so the planner can still explain the schedule.
+    """
+    transcript = da.get_transcript(student_id)
+    start = rules.planning_start_term(transcript)
+    parsed = preferences_from_text(preferences_text or "", transcript, start)
+    if not (parsed.get("graduate_by") or parsed.get("term_caps")):
+        return None
+    majors = da.load_majors()
+    if major_name not in majors:
+        return None
+    opts = SolveOptions(
+        objective=str(parsed.get("objective") or "preferences"),
+        num_plans=1,
+        include_summer=bool(parsed.get("include_summer", False)),
+        avoid_friday=bool(parsed.get("avoid_friday", False)),
+        friday_hard=bool(parsed.get("friday_hard", False)),
+        friday_strength=str(parsed.get("friday_strength") or "medium"),
+        light_term=parsed.get("light_term"),
+        term_caps=parsed.get("term_caps"),
+        graduate_by=parsed.get("graduate_by"),
+        time_limit_s=5,
+        skip_relaxations=True,
+    )
+    result = solve_schedule(
+        transcript, majors[major_name], da.load_catalog(), da.load_offerings(), start, opts,
+    )
+    if result.feasible:
+        return None
+    return {
+        "feasible": False,
+        "error": "This request can't be scheduled as stated.",
+        "infeasible": explain_infeasible(result.diagnosis, parsed),
     }

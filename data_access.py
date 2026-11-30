@@ -226,8 +226,9 @@ def list_pending_advisor_plans(advisor_id: int) -> list[dict]:
 def review_tentative_plan(student_id: int, advisor_id: int, decision: str, reason: str = "") -> bool:
     """Record an advisor's decision ('approved' or 'rejected') on the student's tentative plan.
 
-    A rejection replaces the student's tentative schedule with the advisor's reason text.
-    Returns False if the student has no tentative plan.
+    A rejection keeps the schedule and stores the advisor's reason.
+    Returns False when the student has no plan, or the plan is no longer pending.
+    A rejected plan cannot be approved until the student submits a new one.
     """
     if decision not in ("approved", "rejected"):
         raise ValueError("decision must be 'approved' or 'rejected'")
@@ -236,7 +237,7 @@ def review_tentative_plan(student_id: int, advisor_id: int, decision: str, reaso
         _ensure_tentative_table(conn)
         cur = conn.execute(
             "UPDATE tentative_plan SET review_status = ?, review_reason = ?, reviewed_at = ?, reviewed_by = ?"
-            " WHERE student_id = ?",
+            " WHERE student_id = ? AND review_status = 'pending'",
             (decision, reason if decision == "rejected" else None, reviewed_at, advisor_id, student_id))
     return cur.rowcount > 0
 

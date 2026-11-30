@@ -24,6 +24,14 @@ class PreferenceParseTests(unittest.TestCase):
         self.assertNotEqual(friday.get("friday_priority"), "above_graduation")
         hard_friday = preferences_from_text("No Friday classes at all")
         self.assertTrue(hard_friday["friday_hard"])
+        window = preferences_from_text("Avoid Tuesday/Thursday afternoon classes")
+        self.assertEqual(window["avoid_windows"], [{
+            "days": ["Tue", "Thu"], "start": "12:00", "end": "17:00", "hard": False,
+        }])
+        self.assertEqual(window["objective"], "preferences")
+        self.assertFalse(window.get("avoid_friday"))
+        hard_window = preferences_from_text("Never schedule Tuesday or Thursday afternoon classes")
+        self.assertTrue(hard_window["avoid_windows"][0]["hard"])
 
         early = preferences_from_text("I want to graduate early")
         self.assertEqual(early["objective"], "fastest")
@@ -302,7 +310,9 @@ class DatasetWordingTests(unittest.TestCase):
         rationale = plan["terms"][0]["courses"][0]["rationale"]
         self.assertEqual(rationale["requirement"]["status"], "required")
         self.assertEqual(rationale["requirement"]["scope"], "university")
-        self.assertIn("Humanities and Arts", rationale["learning_value"])
+        self.assertIn("Humanities and Arts", rationale["why"])
+        self.assertNotIn("catalog has no separate description", rationale["learning_value"].lower())
+        self.assertNotIn("don't have a choice", rationale["why"].lower())
 
     def test_solver_labels_open_budget_placeholders_at_runtime(self):
         from solver import SolveResult, _attach_plan_notes
@@ -325,7 +335,122 @@ class DatasetWordingTests(unittest.TestCase):
         })
         courses = result.plans[0][0]["courses"]
         self.assertEqual(courses[0]["requirement"]["status"], "required")
+        self.assertEqual(courses[0]["requirement"]["scope"], "university")
         self.assertNotIn("requirement", courses[1])
+
+    def test_mixed_budget_keeps_a_major_elective_visible(self):
+        from solver import SolveResult, _attach_plan_notes
+
+        result = SolveResult(
+            feasible=True,
+            plans=[[{"term": "Spring 2027", "courses": [
+                {"code": "ELECTIVE", "units": 12, "credits": 12},
+                {"code": "ELECTIVE", "units": 12, "credits": 12},
+            ]}]],
+            objective="fastest",
+        )
+        _attach_plan_notes(result, {
+            "unit_budgets": [
+                {"name": "Two general computer science electives: Units", "units": 18,
+                 "section": "School of Computer Science Electives"},
+                {"name": "Science and Engineering", "units": 36, "section": "Science and Engineering"},
+            ],
+            "planner_notes": [],
+        })
+        first, second = result.plans[0][0]["courses"]
+        self.assertEqual(first["requirement"]["scope"], "major")
+        self.assertNotIn("University requirement: Two general", first["requirement"]["label"])
+        scopes = {part["scope"] for part in second["requirement"]["parts"]}
+        self.assertEqual(scopes, {"major", "university"})
+        self.assertFalse(second["requirement"]["label"].startswith("University requirement: Two general"))
+
+    def test_learning_value_does_not_repeat_prerequisites(self):
+        catalog = {
+            "15-210": {
+                "title": "Parallel and Sequential Data Structures and Algorithms",
+                "credits": 12,
+                "units": 12,
+                "description": "15-150 Min. grade C and 15-122 Min. grade C",
+                "prereq_text": "15-150 Min. grade C and 15-122 Min. grade C",
+            },
+        }
+        raw = {"terms": [{"term": "Fall 2027", "courses": [
+            {"code": "15-210", "learning_value": "15-150 Min. grade C and 15-122 Min. grade C"},
+        ]}], "notes": ["[Math] choice cue: pick one", "diagnosis is null."]}
+        with patch.dict(os.environ, {"PLANNER_DATASET": "mock"}):
+            plan = agent.normalize_plan(raw, catalog, major={"required_courses": ["15-210"]}, major_name="Artificial Intelligence")
+        course = plan["terms"][0]["courses"][0]
+        value = course["rationale"]["learning_value"].lower()
+        self.assertTrue(value.startswith("builds skills in "))
+        self.assertIn("data structures", value)
+        self.assertNotIn("min. grade", value)
+        self.assertNotIn("catalog has no", value)
+        self.assertIn("Required for the Artificial Intelligence core", course["rationale"]["why"])
+        self.assertEqual(course["prerequisites"], "15-150, 15-122")
+        self.assertNotIn("Min. grade", course["prerequisites"])
+        self.assertNotIn("choice cue", " ".join(plan["notes"]).lower())
+        self.assertNotIn("diagnosis is null", (plan["summary"] + plan["reasoning"]).lower())
+
+    def test_chip_and_prereq_copy_stay_short(self):
+        from student_copy import present_requirement, short_chip_label, short_prereqs
+        self.assertEqual(
+            short_chip_label("Major requirement: One Human-AI Interaction course from the following (min. 12 units):"),
+            "Human-AI Interaction",
+        )
+        self.assertEqual(
+            short_chip_label("Choose one (title substitutes for 21-259)"),
+            "Substitute for 21-259",
+        )
+        self.assertNotIn("Units", short_chip_label("One of the following courses: Units"))
+        shown = present_requirement({
+            "label": "Major: Two general computer science electives",
+            "parts": [
+                {"label": "Major: Two general computer science electives"},
+                {"label": "University: Science and Engineering"},
+            ],
+        })
+        self.assertEqual(shown["short_label"], "CS electives")
+        self.assertEqual(shown["parts"][1]["short_label"], "Science and Engineering")
+        self.assertEqual(
+            short_prereqs("(15-112 Min. grade C or 15-121 Min. grade C) and 21-127 Min. grade C"),
+            "15-112 or 15-121, 21-127",
+        )
+        from student_copy import honest_learning_value, placement_reason
+        self.assertEqual(
+            placement_reason(
+                {"status": "required", "label": "Major requirement: Choose one (title substitutes for 21-259)"},
+                "21-268",
+                "Artificial Intelligence",
+            ),
+            "Counts toward your calculus requirement (substitute for 21-259).",
+        )
+        generic = honest_learning_value(
+            {"title": "Parallel and Sequential Data Structures and Algorithms",
+             "prereq_text": "15-150 Min. grade C"},
+            "Artificial Intelligence",
+            "15-210",
+        )
+        self.assertEqual(generic, "Builds skills in parallel and sequential data structures and algorithms.")
+        self.assertNotIn("Min. grade", generic)
+        self.assertEqual(
+            honest_learning_value(
+                {"title": "Artificial Intelligence and Machine Learning I"},
+                "Artificial Intelligence",
+                "07-280",
+            ),
+            "Builds skills in artificial intelligence and machine learning I.",
+        )
+
+    def test_friday_message_claims_a_reduction_only_when_the_count_falls(self):
+        from solver import friday_status_message
+        stayed = friday_status_message(3, 3, ["15-210", "07-380", "21-268"])
+        reduced = friday_status_message(5, 3, ["15-210"])
+        self.assertNotIn("minimized", stayed.lower())
+        self.assertNotIn("reduced", stayed.lower())
+        self.assertIn("15-210", stayed)
+        self.assertIn("07-380", stayed)
+        self.assertIn("reduced from 5 to 3", reduced)
+        self.assertIn("15-210", reduced)
 
 
 if __name__ == "__main__":
