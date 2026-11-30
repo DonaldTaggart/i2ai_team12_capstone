@@ -1,8 +1,36 @@
-# Degree Planner (prototype)
+# Degree Planner | Gray DI × CMU
 
-An OpenAI-powered agent that builds a semester-by-semester degree plan (4 years or longer) for incoming and current students. The student signs in, picks a major, and the agent reads their transcript, the major's requirements, and the course-offerings HTML to produce a plan that is checked against every rule before it is shown.
+A prototype academic advising tool built for Gray DI by Team 12 in CMU's Introduction to AI course. Students can explore semester-by-semester degree plans based on their academic progress and scheduling preferences. Advisors can review those plans before students act on them.
+
+**Live demo:** Public deployment URL to be added after deployment and end-to-end testing.
+
+## Why we built it
+
+Planning a degree means balancing prerequisites, graduation requirements, course availability and personal schedules. A chatbot alone cannot reliably enforce all of those rules. Our approach separates natural-language interaction from schedule construction: an AI agent interprets the request, a constraint solver builds the schedule, and a validator checks the result.
+
+## What the app does
+
+- **Student dashboard:** shows earned units, expected graduation, pace and degree requirements that are completed, in progress or outstanding.
+- **Personalized planning:** generates two alternatives by default, with support for workload limits, lighter terms, graduation deadlines and meeting-time preferences.
+- **Course explanations:** shows why each course is included, using the loaded requirements and catalog.
+- **Iterative feedback:** lets students request revisions and compare alternatives before saving a tentative plan.
+- **Advisor dashboard:** shows caseload progress, pending approvals and a review flow with approval or rejection reasons.
+
+## Screenshots
+
+| Student dashboard | Scheduling alternatives |
+| --- | --- |
+| <img src="docs/screenshots/home-filled.png" width="340" alt="Student dashboard"> | <img src="docs/screenshots/avoid-tue-thu.png" width="340" alt="Scheduling alternatives"> |
+
+| Advisor caseload | Advisor plan review |
+| --- | --- |
+| <img src="docs/screenshots/advisor-caseload.png" width="340" alt="Advisor caseload"> | <img src="docs/screenshots/advisor-plan.png" width="340" alt="Advisor plan review"> |
+
+These screenshots show the PR #2 prototype. The missing-prerequisite warning reflects the catalog at the time of capture.
 
 ## Run it
+
+Use Python 3.12 (the GitHub Actions version) or a compatible Python 3.11 environment. **Back up any existing demo database before running `seed_data.py`: it replaces the SQLite database and its saved plans.**
 
 ```bash
 python -m venv venv
@@ -12,7 +40,7 @@ python seed_data.py                 # builds catalog, majors, offerings, and dem
 # Copy .env.example to .env and set OPENAI_API_KEY, or set it in the environment.
 # Optional: OPENAI_MODEL (default gpt-6-luna)
 # Optional: OPENAI_BASE_URL (default https://ai-gateway.andrew.cmu.edu)
-# Optional: PLANNER_DATASET=mock|cmu (default mock)
+# Set PLANNER_DATASET=cmu in .env for the CMU demo (default mock)
 python app.py                       # http://127.0.0.1:5000
 python -m unittest discover -v      # tests need no API key
 ```
@@ -42,7 +70,7 @@ Advisor logins (use the **Advisor** tab on the sign-in page; caseload is decided
 | `advisor.ahmed` | `advisor-pass-1` | Last names A–L (Chen) |
 | `advisor.brooks` | `advisor-pass-2` | Last names M–Z (Okafor, Rivera) |
 
-Advisors open `/advisor`, pick a caseload student, and approve or reject the student's tentative plan. Rejecting requires a reason; the student's tentative plan stays visible with that reason shown above it until they approve a new plan (which resets the review to pending). Re-run `python seed_data.py` to add the advisor accounts to an existing database.
+Advisors open `/advisor`, pick a caseload student, and approve or reject the student's tentative plan. Rejecting requires a reason; the student's tentative plan stays visible with that reason shown above it until they approve a new plan (which resets the review to pending). Reseeding recreates the demo database; back it up first.
 
 ## How it works
 
@@ -75,7 +103,7 @@ Design choices worth knowing:
 - **Plans are verified in code, not trusted.** After the agent replies, the server re-runs `validate_plan` independently for every alternative; if there are errors they go back to the model for up to 2 repairs. Alternatives that still fail are shown with their failures listed.
 - **Titles and workload shown in the UI come from the catalog** (and, for ELECTIVE placeholders, from the solver plan). The model does not choose those numbers. Mock mode says credits; `PLANNER_DATASET=cmu` says units, including the 36–54 unit term range.
 - **Rules live in `rules.py`** (pure functions, fully unit-tested). Limits such as 12–18 credits per term are in `config.py`.
-- **The planner calls the solver first.** `solve_schedule` (OR-Tools CP-SAT) builds plans the same `validate_plan` checks. The model explains that result and looks up a course only when it needs one code or one term. Relative phrases such as "junior spring" and "next fall" are resolved on the server from the student's entry year. A one-term maximum ("max 36 units in junior spring") is a hard cap. Other preferences are soft goals. Low, medium, and high close about one third, two thirds, and all of the gap from that term's usual load down to the full-time minimum, so the three strengths land on different loads. On-time graduation stays ahead of those goals unless the student explicitly accepts a later finish. See `SOLVER_README.md`.
+- **The planner calls the solver first.** `solve_schedule` (OR-Tools CP-SAT) builds plans the same `validate_plan` checks. The model explains that result and looks up a course only when it needs one code or one term. Relative phrases such as "junior spring" and "next fall" are resolved on the server from the student's entry year. A one-term maximum ("max 36 units in junior spring") is a hard cap. Meeting-time preferences such as avoiding Tuesday/Thursday afternoons are soft by default, but explicit hard requirements (e.g., “must” or “never”) are treated as constraints. Other workload preferences are soft goals. Low, medium, and high close about one third, two thirds, and all of the gap from that term's usual load down to the full-time minimum, so the three strengths land on different loads. On-time graduation stays ahead of those goals unless the student explicitly accepts a later finish. See `SOLVER_README.md`.
 
 ## Datasets
 
@@ -86,6 +114,29 @@ Design choices worth knowing:
 - which semesters a course runs, from `data/offerings_cmu.html` (codes like `15122` are normalized to `15-122`)
 
 Open-ended rules (SCS humanities and arts, science and engineering, "any 200-level SCS course") are unit budgets filled with `ELECTIVE` placeholders, with the original wording kept in `planner_notes`. Workload caps are environment variables; the defaults and their catalog sources are in `config.py` and `data/cmu/README.md`.
+
+## Evaluation and data coverage
+
+The main-branch snapshot used for this README contains 969 raw CMU course records, four modeled majors and eight CMU demo students across AI and CS. The recorded baseline evaluation in [CMU_EVAL.md](CMU_EVAL.md) reports 24/24 valid CMU solver cases. [EVAL_SUMMARY.md](EVAL_SUMMARY.md) records 99/99 valid mock-dataset solve jobs. These are historical solver results, not hosted end-to-end results.
+
+PR #3 proposes 19 additional courses (988 raw records total), four synthetic Statistics and Machine Learning students (12 CMU profiles total), and a reduction in missing prerequisite references from 85 to 76. Local PR #3 testing reported 103/103 application tests and 107/108 expanded solver cases across three repeat runs, with an intermittent Stats preference-case validation failure. These figures are **branch results**, not final integrated results; update after merging and retesting. See [PR #3](https://github.com/DonaldTaggart/graydi_capstone/pull/3).
+
+```bash
+python -m unittest discover -v
+PLANNER_DATASET=cmu python eval_cmu.py
+```
+
+The second command runs the CMU evaluation on macOS/Linux, including distinctness and meeting-time preference checks. Neither test requires a live model key.
+
+## Demo walkthrough
+
+1. Set `PLANNER_DATASET=cmu` and sign in as `syn_cmu_ai_soph`.
+2. Review degree progress and ask for a plan avoiding Tuesday/Thursday afternoons.
+3. Compare the alternatives, explanations and warnings; save a valid tentative plan.
+4. Sign in as `advisor.ahmed` and review the student's plan.
+5. Return to the student account to see the advisor's decision.
+
+For public hosting, use synthetic data only, configure secrets on the hosting platform, and verify the workflow above at the deployed URL. The local `app.py` entry point binds to localhost; configure a suitable production WSGI service for hosting. Conversations are currently process-local.
 
 ## Replacing the demo data
 
@@ -105,3 +156,24 @@ Weekdays are comma-separated abbreviations (`Mon` through `Sun`) and times use 2
 - Transcripts are sent to the OpenAI API during planning. Review FERPA obligations and your data-processing agreement first.
 - Real catalogs need more rules than this prototype models: corequisites, minimum GPA, course-by-year offering patterns beyond the offerings snapshot, transfer-equivalency, and double-counting policies. The CMU dataset does model and/or prerequisite trees; the mock catalog still uses flat AND lists.
 - Keep an advisor in the loop; plans are labeled as a planning aid.
+
+
+## Responsible AI
+
+The solver constructs schedules and server-side validation checks modeled rules independently of the model's explanation. Student identity is bound to the session, and advisors review tentative plans. Missing prerequisite references and incomplete offerings limit the guarantees these checks provide. Only synthetic student data is used in the demo; real transcripts would require institutional privacy and security review.
+
+<!-- AI-layer owner: add skill.md, guardrail comparison with/without, evaluation findings and verified research-paper citation here. -->
+
+## Scope and next steps
+
+This prototype is a planning aid, not an official degree audit or registration system. Priorities include completing prerequisite and offering data, validating approximated degree requirements, replacing elective placeholders with actual course options, supporting multiple sections and fractional units, and improving production authentication and data storage.
+
+## Team
+
+CMU Introduction to AI · Team 12 · Client: Gray DI
+
+<!-- Confirm the full team roster, names, individual bios and contributions before final submission. -->
+
+- Donald Taggart — Project development and repository coordination. Bio to be added.
+- Moyang Huang — Solver, agent and student/advisor workflow development. Bio to be added.
+- Eric (EricJinhao) — Data collection, synthetic student profiles, testing, poster and README. Bio and full name to be confirmed.
