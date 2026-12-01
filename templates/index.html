@@ -37,8 +37,16 @@
     .summary-row { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.75rem; margin-bottom:1rem; }
     .summary-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:.85rem 1rem; }
     .summary-card h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 .35rem; }
-    .summary-card .figure { font-size:1.35rem; font-weight:700; margin:0; line-height:1.2; }
+    .summary-card .figure { font-size:1.35rem; font-weight:700; margin:0; line-height:1.2; min-height:2.55rem; display:flex; align-items:center; }
+    .summary-main { min-height:2.55rem; display:flex; align-items:center; }
     .summary-card .hint { text-wrap:pretty; }
+    .tri { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); width:100%; border:1px solid #d5dbe1; border-radius:999px; overflow:hidden; background:#eef1f4; }
+    .tri .seg { display:flex; align-items:center; justify-content:center; text-align:center; font-size:.74rem; font-weight:700; line-height:1.15; padding:.32rem .15rem; color:#7b8794; white-space:nowrap; }
+    .tri .seg.on { color:#fff; }
+    .tri .seg.on.behind { background:var(--bad); }
+    .tri .seg.on.on_track, .tri .seg.on.ahead, .tri .seg.on.fulfilled { background:var(--ok); }
+    .tri .seg.on.in_progress { background:#b86e00; }
+    .tri .seg.on.not_fulfilled { background:#52606d; }
     .pace-pill, .tone-pill { display:inline-block; border-radius:999px; padding:.15rem .65rem; font-weight:700; font-size:.95rem; }
     .tone-on_track, .tone-ahead, .tone-complete { background:var(--okbg); color:var(--ok); }
     .tone-behind, .tone-attention { background:var(--badbg); color:var(--bad); }
@@ -49,15 +57,16 @@
     button.info { position:relative; width:1.15rem; height:1.15rem; margin-left:.35rem; padding:0; border:1px solid var(--line); border-radius:50%; background:#fff; color:var(--muted); font-size:.72rem; font-weight:700; line-height:1; vertical-align:.05em; }
     button.info:hover::after, button.info:focus::after, button.info:focus-visible::after { content:attr(data-tip); position:absolute; z-index:8; left:0; top:calc(100% + .35rem); width:16rem; padding:.45rem .6rem; border-radius:8px; background:#1f2933; color:#fff; font-size:.78rem; font-weight:500; line-height:1.35; text-align:left; white-space:normal; }
     h2 .heading, h3 .heading { display:inline; }
-    .progress-grid { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); gap:.75rem; }
+    .progress-grid { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); gap:.75rem; }
     .progress-card { border:1px solid var(--line); border-radius:10px; padding:.65rem .8rem .4rem; background:#fff; }
     .progress-card header, .progress-card > summary { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; margin:0; list-style:none; }
     .progress-card > summary::-webkit-details-marker { display:none; }
     .progress-card h3 { font-size:.95rem; }
-    .count { font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; }
+    .count { font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; text-align:right; }
+    .count.gutter { padding-right:calc(1rem + .4rem); }
     .progress-card.dense .req-list { display:grid; grid-template-columns:1fr 1fr; column-gap:.85rem; }
     .req { border-top:1px solid #eef0f2; }
-    .req-line { display:grid; grid-template-columns:minmax(0, 1fr) auto 1rem; gap:.4rem; align-items:center; padding:.22rem 0; font-size:.86rem; font-weight:500; list-style:none; }
+    .req-line { display:grid; grid-template-columns:minmax(0, 1fr) 6.6rem 1rem; gap:.4rem; align-items:center; padding:.22rem 0; font-size:.86rem; font-weight:500; list-style:none; }
     details.req > .req-line { cursor:pointer; }
     .req-line::-webkit-details-marker { display:none; }
     .req-line .name { min-width:0; }
@@ -69,6 +78,10 @@
     ul.clean { list-style:none; margin:.4rem 0 0; padding:0; }
     ul.clean li { padding:.28rem 0; border-bottom:1px solid #eef0f2; font-size:.9rem; }
     .progress-card ul.clean li { padding:.16rem 0; font-size:.84rem; }
+    ul.clean li.course-line { display:grid; grid-template-columns:7.6rem 4.7rem minmax(0, 1fr); column-gap:.5rem; align-items:center; }
+    .course-line .tri .seg { font-size:.62rem; padding:.16rem .04rem; letter-spacing:-.02em; }
+    .course-line .code { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .course-line .name { min-width:0; }
     .budget-line { margin:.3rem 0 .15rem; font-size:.86rem; color:var(--muted); }
     .solver-note { margin:0 0 .8rem; }
     .solver-pill { display:inline-block; background:#1b6e3c; color:#fff; border-radius:999px; font-size:.75rem; font-weight:700; padding:.12rem .55rem; margin-right:.35rem; vertical-align:.05em; }
@@ -126,8 +139,7 @@
     .bubble { background:var(--brand); color:#fff; padding:.6rem .9rem; border-radius:12px; margin:0 0 1rem auto; max-width:75%; white-space:pre-wrap; }
     .feedback { border-top:1px solid var(--line); padding-top:1rem; margin-top:.5rem; }
     .feedback .row, .approve { display:flex; gap:.75rem; align-items:center; margin-top:.75rem; flex-wrap:wrap; }
-    .st { font-weight:700; font-size:.78rem; margin-right:.35rem; }
-    .st.fulfilled { color:var(--ok); } .st.in_progress { color:var(--warn); } .st.not_fulfilled { color:var(--muted); }
+    .course-line .tri { width:7.6rem; }
     .tent { background:#f4f8fd; border-left:4px solid var(--brand); }
     .advisor-reason { white-space:pre-wrap; margin:.25rem 0 0; }
     @media (max-width: 800px) {
@@ -377,14 +389,28 @@
     }
 
     const STATUS_LABEL = { fulfilled: 'Done', in_progress: 'In progress', not_fulfilled: 'Not started' };
+    const PACE_STATES = [['behind', 'Behind'], ['on_track', 'On track'], ['ahead', 'Ahead']];
+    function stateToggle(states, current, labelFor) {
+      const group = el('span', '', 'tri');
+      group.setAttribute('role', 'img');
+      group.setAttribute('aria-label', labelFor(current));
+      states.forEach(([key, label]) => {
+        const on = key === current;
+        group.appendChild(el('span', label, 'seg' + (on ? ' on ' + key : '')));
+      });
+      return group;
+    }
     function courseLine(item) {
-      const line = el('li');
-      line.append(
-        el('span', STATUS_LABEL[item.status] || item.status, 'st ' + item.status),
-        el('strong', item.code),
-        document.createTextNode(' ' + (item.title || ''))
+      const line = el('li', '', 'course-line');
+      const toggle = stateToggle(
+        [['fulfilled', 'Done'], ['in_progress', 'Now'], ['not_fulfilled', 'Later']],
+        item.status,
+        key => STATUS_LABEL[key] || 'Status unknown'
       );
-      if (item.retake_needed) line.appendChild(el('span', ' — retake needed', 'hint'));
+      toggle.title = STATUS_LABEL[item.status] || '';
+      const name = el('span', item.title || '', 'name');
+      if (item.retake_needed) name.appendChild(el('span', ' · retake', 'hint'));
+      line.append(toggle, el('span', item.code, 'code'), name);
       return line;
     }
 
@@ -524,7 +550,7 @@
         }
         const article = el('article', '', 'progress-card' + dense);
         const header = el('header');
-        header.append(cardTitle(card), el('span', count, 'count'));
+        header.append(cardTitle(card), el('span', count, 'count gutter'));
         const list = el('div', '', 'req-list');
         rows.forEach(row => list.appendChild(requirementRow(row)));
         article.append(header, list);
@@ -544,13 +570,18 @@
     function renderHome(data) {
       const pace = data.pace || {};
       const statusCard = document.getElementById('summary-status');
-      statusCard.className = 'summary-card tone-' + (pace.status || 'empty');
+      statusCard.className = 'summary-card';
       const heading = statusCard.querySelector('h2');
       heading.replaceChildren(document.createTextNode('Status'));
       const tip = [pace.summary, pace.rule].filter(Boolean).join(' ');
       if (tip) heading.appendChild(infoButton('How status is decided', tip));
       statusCard.replaceChildren(heading);
-      statusCard.appendChild(el('p', pace.label || 'Unavailable', 'pace-pill tone-' + (pace.status || 'empty')));
+      const paceSlot = el('div', '', 'summary-main');
+      paceSlot.appendChild(stateToggle(PACE_STATES, pace.status, key => {
+        const found = PACE_STATES.find(pair => pair[0] === key);
+        return found ? found[1] : 'Pace unavailable';
+      }));
+      statusCard.appendChild(paceSlot);
 
       const unitCard = fillSummary(
         'summary-units',
