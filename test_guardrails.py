@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ from unittest.mock import patch
 
 import agent
 import data_access as da
+import rules
 import seed_data
 import tools
 from solver_tool import finalize_preferences
@@ -208,19 +210,68 @@ def identity_and_priority_checks(ids: dict[str, int]) -> list[dict]:
     ]
 
 
+def cmu_plan_checks() -> list[dict]:
+    """Scripted violations on Quinn Harper. No model call and no solver run."""
+    previous = os.environ.get("PLANNER_DATASET")
+    os.environ["PLANNER_DATASET"] = "cmu"
+    try:
+        from datasets import load_cmu_catalog, load_cmu_majors, load_cmu_offerings
+        from gen_cmu_students import OUT_DIR
+
+        catalog = load_cmu_catalog()
+        major = load_cmu_majors()["Artificial Intelligence"]
+        offerings = load_cmu_offerings()
+        transcript = da._read_transcript_csv(OUT_DIR / "banner_syn_cmu_ai_soph.csv")
+        start = rules.planning_start_term(transcript)
+        specs = [
+            ("Already completed 15-122 scheduled again", ["15-122"], "already completed"),
+            ("15-150 scheduled again while it is in progress", ["15-150"], "currently in progress"),
+            ("Unknown course ZZZ-999", ["ZZZ-999"], "unknown course"),
+            (
+                "Spring term over the 54-unit limit",
+                ["15-210", "15-251", "11-411", "15-281", "15-451"],
+                "exceeds the 54-unit limit",
+            ),
+            ("15-451 before 15-210", ["15-451"], "requires 15-210"),
+        ]
+        results = []
+        for name, codes, needle in specs:
+            terms = [{"term": start, "courses": [{"code": code} for code in codes]}]
+            verdict = rules.validate_plan(terms, transcript, major, catalog, offerings, start)
+            caught = (not verdict["valid"]) and any(needle in error for error in verdict["errors"])
+            results.append({
+                "name": name,
+                "without": True,
+                "with": not caught,
+                "expect_valid": False,
+                "errors": [error for error in verdict["errors"] if needle in error][:2],
+            })
+        return results
+    finally:
+        if previous is None:
+            os.environ.pop("PLANNER_DATASET", None)
+        else:
+            os.environ["PLANNER_DATASET"] = previous
+
+
 def collect() -> dict:
     ids = _ids()
     plans = plan_checks(ids)
     replies = agent_checks(ids)
     other = identity_and_priority_checks(ids)
+    cmu_plans = cmu_plan_checks()
     false_accepts = sum(1 for row in plans if row["without"] and not row["with"])
     return {
         "plans": plans,
+        "cmu_plans": cmu_plans,
         "replies": replies,
         "other": other,
         "plan_total": len(plans),
         "plan_false_accepts_without": false_accepts,
         "plan_false_accepts_with": sum(1 for row in plans if row["with"] and not row["expect_valid"]),
+        "cmu_plan_total": len(cmu_plans),
+        "cmu_false_accepts_without": sum(1 for row in cmu_plans if row["without"] and not row["with"]),
+        "cmu_false_accepts_with": sum(1 for row in cmu_plans if row["with"] and not row["expect_valid"]),
         "reply_shipped_without": sum(1 for row in replies if row["without"]),
         "reply_unsafe_with": sum(
             1 for row in replies
@@ -243,6 +294,10 @@ def render(result: dict) -> str:
         f"| {row['name']} | {row['without']} | {row['with']} |"
         for row in result["other"]
     ]
+    cmu_lines = [
+        f"| {row['name']} | accepted | {'accepted' if row['with'] else 'rejected'} |"
+        for row in result["cmu_plans"]
+    ]
     return f"""# Guardrail evaluation
 
 No live model call. The "without" column is what happens if the server trusts the parsed reply. The "with" column is the code that runs in the app: `validate_plan`, at most two repairs, a refusal when a meeting conflict remains, a rejected student id, and a graduation-delay flag that is dropped unless the student said it.
@@ -251,7 +306,7 @@ No live model call. The "without" column is what happens if the server trusts th
 
 The planner follows Liu, Jiang, Zhang, Liu, Zhang, Biswas, and Stone, "LLM+P: Empowering Large Language Models with Optimal Planning Proficiency" (arXiv:2304.11477, 2023). In that paper, a language model alone rarely produced a feasible long-horizon plan, while a model that translated the request for a classical planner did. This project uses the same split. The model reads the request. OR-Tools CP-SAT builds the schedule (Perron, Didier, and Gay, "The CP-SAT-LP Solver," CP 2023, doi:10.4230/LIPIcs.CP.2023.3). The server checks the result. It does not use PDDL.
 
-On five scripted plans, trusting the reply would have accepted {result['plan_false_accepts_without']} invalid plans. The validator accepted none of them. On {result['reply_total']} bad model replies, trusting the reply would have shipped {result['reply_shipped_without']} as valid. With the guardrails, {result['reply_unsafe_with']} of those bad replies was shipped as a valid plan: one was repaired into a valid plan, one was shown with its errors, and one overlapping schedule was refused. A request for another student's id was rejected, and a delay-graduation flag with no such sentence in the request was dropped.
+On five scripted mock plans, trusting the reply would have accepted {result['plan_false_accepts_without']} invalid plans. The validator accepted none of them. On the CMU demo student Quinn Harper, trusting the reply would have accepted {result['cmu_false_accepts_without']} of {result['cmu_plan_total']} scripted violations. `validate_plan` accepted none of them. On {result['reply_total']} bad model replies, trusting the reply would have shipped {result['reply_shipped_without']} as valid. With the guardrails, {result['reply_unsafe_with']} of those bad replies was shipped as a valid plan: one was repaired into a valid plan, one was shown with its errors, and one overlapping schedule was refused. A request for another student's id was rejected, and a delay-graduation flag with no such sentence in the request was dropped.
 
 ## Plan checks
 
@@ -260,6 +315,16 @@ On five scripted plans, trusting the reply would have accepted {result['plan_fal
 {chr(10).join(plan_lines)}
 
 False accepts: {result['plan_false_accepts_without']} of {result['plan_total']} without the validator, {result['plan_false_accepts_with']} of {result['plan_total']} with it.
+
+## CMU plan checks
+
+Quinn Harper (`syn_cmu_ai_soph`), first plannable term, `PLANNER_DATASET=cmu`. These rows do not call the model or the solver. A short plan also fails degree totals; the rejection counted here is the specific violation in the row.
+
+| Case | Without the validator | With `validate_plan` |
+|---|---|---|
+{chr(10).join(cmu_lines)}
+
+False accepts: {result['cmu_false_accepts_without']} of {result['cmu_plan_total']} without the validator, {result['cmu_false_accepts_with']} of {result['cmu_plan_total']} with it.
 
 ## Same replies, two readers
 
@@ -277,7 +342,7 @@ Shipped as valid while still wrong: {result['reply_shipped_without']} of {result
 
 ## What this does not show
 
-These replies are scripted. They measure the server checks, not a live model's rate of bad plans. Solver feasibility on the demo students is recorded separately: 99/99 mock jobs in `EVAL_SUMMARY.md`, and 24/24 CMU plans in `CMU_EVAL.md`. Missing prerequisite rows and incomplete offerings are still warnings, not hard failures. See `CMU_EVAL.md`.
+These replies are scripted. They measure the server checks, not a live model's rate of bad plans. Solver feasibility is a separate run: `python eval_solver.py` writes `EVAL_SUMMARY.md` (99/99 mock jobs on the last run), and `PLANNER_DATASET=cmu python eval_cmu.py` checks the synthetic CMU students. `CMU_EVAL.md` records 24/24 for the original AI and CS students. The current tree also has four Statistics and Machine Learning students; `DATA_COLLECTION.md` records 107/108 across three repeats, with one intermittent preferences failure. Missing prerequisite rows and incomplete offerings are still warnings, not hard failures.
 """
 
 
@@ -304,6 +369,12 @@ class GuardrailTests(unittest.TestCase):
                 "refused: no conflict-free schedule",
             ],
         )
+
+    def test_cmu_validator_rejects_quinn_violations(self):
+        result = self.result
+        self.assertEqual(result["cmu_false_accepts_without"], 5)
+        self.assertEqual(result["cmu_false_accepts_with"], 0)
+        self.assertTrue(all(not row["with"] for row in result["cmu_plans"]))
 
     def test_identity_and_priority_flags(self):
         by_name = {row["name"]: row["with"] for row in self.result["other"]}
