@@ -2,7 +2,7 @@
 
 A prototype academic advising tool built for Gray DI by Team 12 in CMU's Introduction to AI course. Students can explore semester-by-semester degree plans based on their academic progress and scheduling preferences. Advisors can review those plans before students act on them.
 
-**Live demo:** Public deployment URL to be added after deployment and end-to-end testing.
+**Live demo:** https://graydi-planner-moyangh.vercel.app
 
 ## Why we built it
 
