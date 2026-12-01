@@ -951,7 +951,7 @@ def _solve_once(
             model.Minimize(sum(obj_parts) if obj_parts else last_idx)
             solver = cp_model.CpSolver()
             solver.parameters.max_time_in_seconds = options.time_limit_s
-            solver.parameters.num_search_workers = 4
+            _configure_solver(solver)
             status = solver.Solve(model)
         elapsed = time.perf_counter() - t0
         times.append(elapsed)
@@ -1161,6 +1161,17 @@ def _norm_coeff(weight: int, gap: int) -> int:
     return max(1, int(weight) * config.goal_norm_base() // gap)
 
 
+def _configure_solver(solver) -> None:
+    """Search one plan at a time from a fixed seed.
+
+    Several workers race and can return different optimal plans. A soft window
+    target is a fraction of whichever plan comes back, so the same request
+    sometimes kept 11-411 and sometimes replaced it with 16-385.
+    """
+    solver.parameters.num_search_workers = 1
+    solver.parameters.random_seed = 1
+
+
 def _run_phase(model, seconds: float, hint_solver=None, hint_vars=None):
     if hint_solver is not None and hint_vars:
         model.Proto().clear_solution_hint()
@@ -1168,7 +1179,7 @@ def _run_phase(model, seconds: float, hint_solver=None, hint_vars=None):
             model.AddHint(var, int(hint_solver.Value(var)))
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = max(0.1, float(seconds))
-    solver.parameters.num_search_workers = 4
+    _configure_solver(solver)
     status = solver.Solve(model)
     return solver, status
 
@@ -1290,6 +1301,13 @@ def _goal_program(
     window_baseline = 0
     window_target = 0
     if window_bools:
+        # Hits that remain in every on-time plan. A single fastest plan is not
+        # that number: 05-391 can sit on Tue/Thu afternoon or on Mon/Wed, and
+        # counting the afternoon section made a medium request keep 11-411.
+        model.Minimize(sum(window_bools))
+        solver, status = _run_phase(model, limit, best, hint_vars)
+        if _phase_ok(status):
+            best = solver
         window_baseline = sum(int(best.Value(var)) for var in window_bools)
         window_target = relative_target(
             window_baseline, 0,
