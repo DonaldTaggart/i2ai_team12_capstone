@@ -222,3 +222,4 @@ __marimo__/
 
 # Local reset marker used to invalidate Flask sessions after an administrative reset.
 .planner-session-reset-token
+.vercel
