@@ -136,7 +136,9 @@ The second command runs the CMU evaluation on macOS/Linux, including distinctnes
 4. Sign in as `advisor.ahmed` and review the student's plan.
 5. Return to the student account to see the advisor's decision.
 
-For public hosting, use synthetic data only, configure secrets on the hosting platform, and verify the workflow above at the deployed URL. The local `app.py` entry point binds to localhost; configure a suitable production WSGI service for hosting. Conversations are currently process-local.
+For public hosting, use synthetic data only and configure secrets on the hosting platform. `app.py` is the Flask app Vercel runs. `vercel.json` allows one plan request up to 60 seconds. Set `OPENAI_API_KEY`, and for the synthetic CMU demo set `PLANNER_DATASET=cmu`. `OPENAI_BASE_URL` defaults to `https://ai-gateway.andrew.cmu.edu` and `OPENAI_MODEL` defaults to `gpt-6-luna`. Set `FLASK_SECRET_KEY` so a session survives a restart.
+
+The deployment filesystem is read-only. The first database connection copies `data/university.db` into the temp directory, so a saved plan lasts for that running instance. Conversations stay in memory and do not survive a cold start. Login, the checklist, and a saved plan can be reviewed without a model call. Generating a plan needs the API key.
 
 ## Replacing the demo data
 
@@ -160,9 +162,13 @@ Weekdays are comma-separated abbreviations (`Mon` through `Sun`) and times use 2
 
 ## Responsible AI
 
-The solver constructs schedules and server-side validation checks modeled rules independently of the model's explanation. Student identity is bound to the session, and advisors review tentative plans. Missing prerequisite references and incomplete offerings limit the guarantees these checks provide. Only synthetic student data is used in the demo; real transcripts would require institutional privacy and security review.
+The planner follows Liu, Jiang, Zhang, Liu, Zhang, Biswas, and Stone, ["LLM+P: Empowering Large Language Models with Optimal Planning Proficiency"](https://arxiv.org/abs/2304.11477) (arXiv:2304.11477, 2023). In that paper a language model alone rarely produced a feasible long-horizon plan, while a model that translated the request for a classical planner did. This project uses that split. The model reads the request. OR-Tools CP-SAT builds the schedule, as described by Perron, Didier, and Gay, ["The CP-SAT-LP Solver"](https://doi.org/10.4230/LIPIcs.CP.2023.3) (CP 2023). The server checks the result. The project does not emit PDDL.
 
-<!-- AI-layer owner: add skill.md, guardrail comparison with/without, evaluation findings and verified research-paper citation here. -->
+[skill.md](skill.md) is the instruction sheet for that model: which tool to call first, and what it is not allowed to decide. [GUARDRAIL_EVAL.md](GUARDRAIL_EVAL.md) is the with/without comparison, from scripted replies and no live model call.
+
+On five scripted plans, trusting the reply would have accepted 4 invalid plans. `validate_plan` accepted none of them. On 3 bad replies, trusting the reply would have shipped all 3 as valid. With the guardrails, none of those bad replies was shipped as a valid plan: one was repaired into a valid plan, one was shown with its errors, and one overlapping schedule was refused. A request for another student's id was rejected. A delay-graduation flag was dropped unless the student's words explicitly traded a later finish.
+
+The solver still constructs schedules, and server-side validation checks modeled rules independently of the model's explanation. Student identity is bound to the session, and advisors review tentative plans. Missing prerequisite references and incomplete offerings limit the guarantees these checks provide. Only synthetic student data is used in the demo; real transcripts would require institutional privacy and security review.
 
 ## Scope and next steps
 

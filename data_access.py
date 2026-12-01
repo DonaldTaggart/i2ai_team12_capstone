@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import csv
 import json
+import os
+import shutil
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
@@ -34,8 +36,30 @@ _TRANSCRIPT_FIELDS = [
 _TERM_SEASONS = {"10": "Spring", "50": "Summer", "80": "Fall"}
 
 
+_runtime_copy: Path | None = None
+
+
+def _runtime_db_path() -> Path:
+    """Use the checked-in database, or a writable copy when the bundle is read-only.
+
+    Vercel serves the deployment from a read-only filesystem. SQLite still needs a
+    writable file for logins that save a plan, so the first connection copies the
+    database under the temp directory. A normal local checkout is already writable
+    and keeps using data/university.db.
+    """
+    global _runtime_copy
+    source = config.DB_PATH
+    if os.access(source.parent, os.W_OK):
+        return source
+    if _runtime_copy is None:
+        runtime = Path(os.environ.get("TMPDIR") or "/tmp") / "planner-university.db"
+        shutil.copy2(source, runtime)
+        _runtime_copy = runtime
+    return _runtime_copy
+
+
 def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(config.DB_PATH)
+    conn = sqlite3.connect(_runtime_db_path())
     conn.row_factory = sqlite3.Row
     return conn
 
