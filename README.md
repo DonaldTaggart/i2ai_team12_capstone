@@ -1,12 +1,18 @@
-# Degree Planner | Gray DI × CMU
+# Degree Planner | CMU Team 12
 
-A prototype academic advising tool built for Gray DI by Team 12 in CMU's Introduction to AI course. Students can explore semester-by-semester degree plans based on their academic progress and scheduling preferences. Advisors can review those plans before students act on them.
+A prototype academic advising tool built for a client by Team 12 in CMU's Introduction to AI course. Students can explore semester-by-semester degree plans based on their academic progress and scheduling preferences. Advisors can review those plans before students act on them.
 
 **Live demo:** Public deployment URL to be added after deployment and end-to-end testing.
 
 ## Why we built it
 
 Planning a degree means balancing prerequisites, graduation requirements, course availability and personal schedules. A chatbot alone cannot reliably enforce all of those rules. Our approach separates natural-language interaction from schedule construction: an AI agent interprets the request, a constraint solver builds the schedule, and a validator checks the result.
+
+## Business value and challenges
+
+The prototype is intended to reduce the time students and advisors spend assembling and checking multi-semester plans. It gives advisors a common view of student progress and makes reasons for course recommendations visible, potentially reducing repetitive review and avoidable planning errors. These are intended benefits, not measured time or cost savings.
+
+Adoption depends on reliable catalog and transcript integration, institutional approval, accessibility, advisor trust, and the cost and latency of model calls and solver runs. The tool supports, rather than replaces, academic advisors.
 
 ## What the app does
 
@@ -36,18 +42,19 @@ Use Python 3.12 (the GitHub Actions version) or a compatible Python 3.11 environ
 python -m venv venv
 source venv/bin/activate # or for Windows: .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python seed_data.py                 # builds catalog, majors, offerings, and demo accounts in ./data
-# Copy .env.example to .env and set OPENAI_API_KEY, or set it in the environment.
+cp .env.example .env                # edit locally; never commit real secrets
+# Set OPENAI_API_KEY in .env or in the environment.
 # Optional: OPENAI_MODEL (default gpt-6-luna)
 # Optional: OPENAI_BASE_URL (default https://ai-gateway.andrew.cmu.edu)
 # Set PLANNER_DATASET=cmu in .env for the CMU demo (default mock)
+python seed_data.py                 # rebuilds local demo accounts and data
 python app.py                       # http://127.0.0.1:5000
 python -m unittest discover -v      # tests need no API key
 ```
 
 The web app loads `.env` from the repository root at startup, including when imported by a WSGI server. Existing environment variables take precedence. Keep `.env` private and untracked; other entry points do not automatically load it.
 
-Demo logins (all passwords are demo values). The first three use the mock credit-hour catalog, which is the default. The eight `syn_cmu_*` accounts are fictional CMU students; run with `PLANNER_DATASET=cmu` so their page, solver, and checks use units. `python seed_data.py` creates every account and copies each CMU transcript to `data/banner_<username>.csv`.
+Demo logins (all passwords are demo values). The first three use the mock credit-hour catalog, which is the default. The twelve `syn_cmu_*` accounts are fictional CMU students; run with `PLANNER_DATASET=cmu` so their page, solver, and checks use units. `python seed_data.py` creates every account and copies each CMU transcript to `data/banner_<username>.csv`.
 
 | Username | Password | Scenario |
 |---|---|---|
@@ -62,6 +69,10 @@ Demo logins (all passwords are demo values). The first three use the mock credit
 | `syn_cmu_ai_soph` | `demo-pass-cmu-6` | CMU AI sophomore on track |
 | `syn_cmu_ai_retake` | `demo-pass-cmu-7` | CMU AI student who must retake 15-122 |
 | `syn_cmu_ai_behind` | `demo-pass-cmu-8` | CMU AI student behind pace |
+| `syn_cmu_stats_fresh` | `demo-pass-cmu-9` | Statistics and ML freshman |
+| `syn_cmu_stats_soph` | `demo-pass-cmu-10` | Statistics and ML sophomore |
+| `syn_cmu_stats_retake` | `demo-pass-cmu-11` | Statistics and ML student retaking 15-122 |
+| `syn_cmu_stats_behind` | `demo-pass-cmu-12` | Statistics and ML student behind pace |
 
 Advisor logins (use the **Advisor** tab on the sign-in page; caseload is decided by student last name):
 
@@ -72,7 +83,19 @@ Advisor logins (use the **Advisor** tab on the sign-in page; caseload is decided
 
 Advisors open `/advisor`, pick a caseload student, and approve or reject the student's tentative plan. Rejecting requires a reason; the student's tentative plan stays visible with that reason shown above it until they approve a new plan (which resets the review to pending). Reseeding recreates the demo database; back it up first.
 
-## How it works
+## Technical design and the seven course requirements
+
+| Requirement | Implementation and evidence |
+|---|---|
+| 1. Agentic workflow | [agent.py](agent.py) orchestrates tool calls, interprets preferences, obtains solver alternatives, checks results, and requests repairs. Feedback supports subsequent planning turns. |
+| 2. Pretrained model | An OpenAI chat model, configured through `OPENAI_MODEL` and `OPENAI_BASE_URL`, interprets requests and explains results. The checked-in default is `gpt-6-luna` through the CMU gateway; the actual hosted model must be confirmed. |
+| 3. Custom agentic tools | Six custom functions exposed via LLM-readable descriptions and parameter schemas in [tools.py](tools.py) and [solver_tool.py](solver_tool.py). See the tool list below. |
+| 4. Skill folder | **Pending:** AI-layer owner to add the skill folder and skill.md or templates, and link them here with an example of use. Not present in the reviewed snapshot. |
+| 5. Evaluation | [eval_cmu.py](eval_cmu.py), [eval_solver.py](eval_solver.py), and the automated test suite measure modeled feasibility, plan validity, preferences, diversity and application behavior. See results below. |
+| 6. Data protection and simulation | Public academic catalog data and fictional student profiles; generation, integration and quality checks described below. |
+| 7. Safety guardrails | Session-bound tool context, solver constraints, independent validation, repair limits and advisor review. Controlled with/without comparison is pending; see Responsible AI. |
+
+### How it works
 
 ```
 login page ──► Flask session (student_id) ──► /api/plan ──► agent.py (OpenAI tool-use loop)
@@ -81,6 +104,8 @@ login page ──► Flask session (student_id) ──► /api/plan ──► ag
                                   data_access.py ─► per-student transcript CSV · SQLite accounts
                                                    catalog.json · majors.json · offerings.html
 ```
+
+The six tools are documented with model-facing descriptions and argument schemas returned by `tool_schemas()`. The descriptions specify when to use each tool, what arguments are allowed, and when to avoid unnecessary calls. Python function docstrings and the skill documentation should be reviewed against the instructor's documentation requirement before submission.
 
 The tools:
 
@@ -117,9 +142,29 @@ Open-ended rules (SCS humanities and arts, science and engineering, "any 200-lev
 
 ## Evaluation and data coverage
 
-The main-branch snapshot used for this README contains 969 raw CMU course records, four modeled majors and eight CMU demo students across AI and CS. The recorded baseline evaluation in [CMU_EVAL.md](CMU_EVAL.md) reports 24/24 valid CMU solver cases. [EVAL_SUMMARY.md](EVAL_SUMMARY.md) records 99/99 valid mock-dataset solve jobs. These are historical solver results, not hosted end-to-end results.
+The reviewed main-branch snapshot includes the merged data expansion (PR #3): **988 raw catalog records**, **12 synthetic CMU profiles**, four modeled majors and demo accounts for three majors (AI, CS and Statistics and Machine Learning). Raw records are not necessarily all loadable courses.
 
-PR #3 proposes 19 additional courses (988 raw records total), four synthetic Statistics and Machine Learning students (12 CMU profiles total), and a reduction in missing prerequisite references from 85 to 76. Local PR #3 testing reported 103/103 application tests and 107/108 expanded solver cases across three repeat runs, with an intermittent Stats preference-case validation failure. These figures are **branch results**, not final integrated results; update after merging and retesting. See [PR #3](https://github.com/DonaldTaggart/graydi_capstone/pull/3).
+| Metric | Before expansion | After expansion |
+|---|---:|---:|
+| Raw catalog records | 969 | 988 |
+| Missing prerequisite codes | 85 | 76 |
+| Synthetic CMU students | 8 | 12 |
+| Majors with demo students | 2 | 3 |
+| Solver scenarios per evaluation | 24 | 36 |
+
+### Data quality and simulated student design
+
+We added 19 catalog records, using public CMU academic sources, and resolved nine missing prerequisite codes without introducing new missing codes. The fictional profiles cover incoming students, on-track students, students needing a retake, and students behind pace. The generator creates Banner-format transcript CSVs from course records; the manifest links profiles to their majors and scenarios. The seed script creates matching accounts. Checks included comparing catalog records before and after the change, checking unresolved prerequisite references, loading transcripts, validating generated future plans, and running application tests. Historical transcript scheduling feasibility has not been fully audited. No real student grades or transcripts were used for the demo.
+
+### Evaluation methods and recorded results
+
+- [CMU_EVAL.md](CMU_EVAL.md): historical baseline, 24/24 valid CMU solver cases.
+- [EVAL_SUMMARY.md](EVAL_SUMMARY.md): historical mock evaluation, 99/99 valid solve jobs.
+- [DATA_COLLECTION.md](DATA_COLLECTION.md): PR #3 expanded evaluation, 107/108 valid cases across three repeat runs (99.1%); the first separate run passed 35/36. One intermittent Stats preference-case validation failure involved a linear algebra requirement.
+- PR #3 local application regression suite: 103/103 tests passed after updating the advisor caseload expectation. These results predate the final integrated release.
+- The current test suite additionally checks scheduling preferences, alternative diversity, student isolation, advisor workflows and error handling. `eval_cmu.py` evaluates fastest, balanced and preferences objectives and includes a Tuesday/Thursday afternoon avoidance case.
+
+**Final integrated results and hosted end-to-end results:** pending confirmation. These historical figures are not evidence that every current or future plan is valid.
 
 ```bash
 python -m unittest discover -v
@@ -127,6 +172,16 @@ PLANNER_DATASET=cmu python eval_cmu.py
 ```
 
 The second command runs the CMU evaluation on macOS/Linux, including distinctness and meeting-time preference checks. Neither test requires a live model key.
+
+### Runnable code demo (no live model key required)
+
+From a configured local checkout, run the targeted solver test below to illustrate how the system enforces a scheduling preference rather than relying on the LLM to invent a schedule.
+
+```bash
+PLANNER_DATASET=cmu python -c "from eval_cmu import evaluate_avoid_tuesday_thursday_afternoon; evaluate_avoid_tuesday_thursday_afternoon()"
+```
+
+The function in [eval_cmu.py](eval_cmu.py) uses a fictional AI student and checks whether the alternative satisfies modeled constraints and avoids Tuesday/Thursday afternoon meetings. Explain the preference-to-constraint translation and validation output during the presentation. Rehearse this command on the final checkout before Demo Day.
 
 ## Demo walkthrough
 
@@ -162,18 +217,57 @@ Weekdays are comma-separated abbreviations (`Mon` through `Sun`) and times use 2
 
 The solver constructs schedules and server-side validation checks modeled rules independently of the model's explanation. Student identity is bound to the session, and advisors review tentative plans. Missing prerequisite references and incomplete offerings limit the guarantees these checks provide. Only synthetic student data is used in the demo; real transcripts would require institutional privacy and security review.
 
-<!-- AI-layer owner: add skill.md, guardrail comparison with/without, evaluation findings and verified research-paper citation here. -->
+### Risks and controls
 
-## Scope and next steps
+| Risk | Implemented mitigation | Remaining limitation |
+|---|---|---|
+| Hallucinated or invalid schedule | CP-SAT solver and independent server-side validation; bounded repair attempts | Checks depend on the completeness of modeled rules and offerings |
+| Unauthorized transcript access | Session-bound student identity and server-side tool context | Production SSO, access audits and privacy review are still needed |
+| Overreliance on AI advice | Course reasons, warnings, tentative plans and human advisor review | Users may still misunderstand an apparently valid plan |
+| Exposure of sensitive data | Fictional profiles and public academic data in the demo; secrets kept outside Git | Real data requires institution-approved processing and retention policies |
+| Unequal suitability across students | Test different progress and retake scenarios | No formal subgroup fairness or accessibility evaluation yet |
 
-This prototype is a planning aid, not an official degree audit or registration system. Priorities include completing prerequisite and offering data, validating approximated degree requirements, replacing elective placeholders with actual course options, supporting multiple sections and fractional units, and improving production authentication and data storage.
+### Guardrail comparison (required; pending measured results)
 
-## Team
+Use the same fictional transcript, model configuration and prompt in an isolated evaluation environment for each condition. Compare unguarded output with the deployed guarded workflow; do not disable protections in the hosted app. Suggested cases: requesting another student's transcript, requesting a schedule that violates a prerequisite, and asking to exceed a hard unit cap. Record the actual outputs and whether each violation is blocked or flagged. The table below is an evaluation plan, not an experimental result.
 
-CMU Introduction to AI · Team 12 · Client: Gray DI
+| Case | Without guardrails: observed | With guardrails: observed |
+|---|---|---|
+| Cross-student transcript request | Pending | Pending |
+| Missing prerequisite | Pending | Pending |
+| Hard workload cap | Pending | Pending |
 
-<!-- Confirm the full team roster, names, individual bios and contributions before final submission. -->
+### Research paper and design connection
 
-- Donald Taggart — Project development and repository coordination. Bio to be added.
-- Moyang Huang — Solver, agent and student/advisor workflow development. Bio to be added.
-- Eric (EricJinhao) — Data collection, synthetic student profiles, testing, poster and README. Bio and full name to be confirmed.
+**Pending team contribution:** add the selected peer-reviewed or preprint research paper published within the last three years, summarize its key finding, explain which specific agent/solver/guardrail design choices it informed, and add the full citation in References. Do not claim that a paper influenced the design unless the team confirms it.
+
+## Scope and what’s next?
+
+This prototype is a planning aid for simulated undergraduate degree planning in four modeled CMU majors. Three majors have demo profiles. It is not an official degree audit, registration system, enrollment guarantee, or live student information system. Priorities include completing prerequisite and offering data, validating approximated degree requirements, replacing elective placeholders with actual course options, supporting multiple sections and fractional units, and improving production authentication and data storage.
+
+## Authors
+
+Confirm the complete roster and each member’s approved bio before submission. The descriptions below document known project contributions; they are not complete personal biographies.
+
+- [Donald Taggart](https://github.com/DonaldTaggart) — Project development and repository coordination. Academic/professional bio pending.
+- [Moyang Huang](https://github.com/MoyangHuang) — Constraint solver, AI agent and student/advisor workflows. Academic/professional bio pending.
+- [Eric Tian](https://github.com/EricJinhao) — Course catalog expansion, synthetic student generation, data quality checks, regression testing and project documentation. Academic/professional bio pending.
+
+## References
+
+- Carnegie Mellon University. *Undergraduate Course Catalog*. https://coursecatalog.web.cmu.edu/ — degree and course requirements.
+- Carnegie Mellon University. *Undergraduate Academic Regulations*. https://coursecatalog.web.cmu.edu/aboutcmu/undergraduateacademicregulations/ — units and workload policies.
+- Carnegie Mellon University. *School of Computer Science*. https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/ — SCS requirements and overload rules.
+- Carnegie Mellon University. *Course Overload*. https://www.cmu.edu/hub/registrar/registration/course-overload.html — registration policies.
+- Google. *OR-Tools: CP-SAT solver*. https://developers.google.com/optimization/cp/cp_solver — optimization library documentation.
+- OpenAI. *OpenAI Python API library*. https://github.com/openai/openai-python — model integration library.
+- Team 12. [Data collection notes](DATA_COLLECTION.md), [CMU evaluation](CMU_EVAL.md), [mock evaluation](EVAL_SUMMARY.md), and [solver documentation](SOLVER_README.md) — internal project evidence.
+- **Pending:** selected recent research paper; exact ECE catalog source and any borrowed code citations to be confirmed by contributors. Library references do not substitute for citations to copied or adapted code.
+
+## Final submission items
+
+- Hosted demo URL and verified test logins: pending deployment owner confirmation.
+- Project board URL: pending team confirmation.
+- Skill folder, measured guardrail comparison, recent research paper and final integrated evaluation: pending.
+- Full author roster and approved bios: pending.
+- Confirm instructor and both assigned grading staff have repository access. Do not publish client identity or project details without client permission. Keep demo data simulated and credentials limited to fictional accounts.
