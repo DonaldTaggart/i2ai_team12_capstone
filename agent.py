@@ -39,7 +39,7 @@ Work in this order:
    Everything else is a soft goal with strength low, medium, or high (default medium): 'a bit' or 'if possible' is low, a plain 'lighter', 'avoid Friday', or 'avoid Tuesday/Thursday afternoons' is medium, 'really need' or 'definitely' is high. Do not pick a numeric target. A lighter term closes part of the gap from that term's usual load down to the full-time minimum (low about one third, medium about two thirds, high all the way). Avoid-Friday removes that same share of the Friday meetings in the usual plan. An avoid_windows entry removes classes that start in that weekday and time-of-day range (morning 08:00-12:00, afternoon 12:00-17:00, evening 17:00-22:00). prefer_max_credits is a soft target for every term, not a one-term maximum.
    Priority is fixed in code: hard constraints, then on-time graduation, then soft goals by strength, then tie-breakers. Do not reorder that. Set priority to 'above_graduation' and allow_delay_terms (default 1) only when the student explicitly trades graduation, for example 'I'd rather graduate a term later than have a heavy junior spring'. If they say graduating on time matters more, do not set that flag.
    The solver already reads the transcript, degree requirements, catalog, and offerings. Do not call get_course_offerings or get_course_details before this.
-2. Explain the returned plans in plain English a student can read aloud: graduation term, pace, and whether each request was met. If friday_message is present, use that wording. Say Friday classes were reduced only when that message says the count fell. If diagnosis is empty, do not mention it. Do not quote internal notes such as "choice cue", "diagnosis is null", or placeholder text. If fewer plans come back than requested, say why in one sentence.
+2. Explain the returned plans in plain English a student can read aloud: graduation term, pace, and whether each request was met. If friday_message is present, use that wording. Say Friday classes were reduced only when that message says the count fell. If window_message is present, use that wording for the time-of-day request; never say a time window was fully avoided when window_message lists classes in it. If diagnosis is empty, do not mention it. Do not quote internal notes such as "choice cue", "diagnosis is null", or placeholder text. If fewer plans come back than requested, say why in one sentence.
 3. Call get_course_details or get_course_offerings only to explain a specific course code or one term. Pass course_codes or a single term. Never request the whole catalog or the whole offerings table.
 4. Reply with ONLY a <plan_json> block, with exactly the requested number of alternatives:
 <plan_json>
@@ -563,7 +563,7 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
 
     for _ in range(config.MAX_AGENT_TURNS):
         resp = client.chat.completions.create(model=config.model_name(), max_completion_tokens=config.MAX_COMPLETION_TOKENS,
-                                              tools=tool_schemas(), messages=messages, reasoning_effort="none")
+                                              tools=tool_schemas(), messages=messages, **config.reasoning_kwargs())
         choice = resp.choices[0]
         assistant_message = choice.message
         messages.append(assistant_message)

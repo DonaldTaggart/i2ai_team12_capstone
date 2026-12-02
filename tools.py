@@ -427,6 +427,7 @@ def solve_schedule(ctx: ToolContext, args: dict) -> dict:
     ctx.solver_schedules = list(full.get("schedules") or [])
     ctx.solver_meta = {
         "friday_message": full.get("friday_message"),
+        "window_message": full.get("window_message"),
         "term_caps": full.get("term_caps") or {},
     }
     return compact_for_model(full)
