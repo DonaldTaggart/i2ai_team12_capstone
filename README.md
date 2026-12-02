@@ -127,7 +127,7 @@ python eval_system.py
 PLANNER_DATASET=cmu python eval_cmu.py
 ```
 
-`eval_system.py` writes [EVAL_SYSTEM.md](EVAL_SYSTEM.md) (compact scorecard), [EVAL_REPORT.md](EVAL_REPORT.md) (report-ready Markdown), and [EVAL_RAW.json](EVAL_RAW.json) (raw structured records). Those outputs separate a fixed list of sentences from the schedules those constraints produce, then the 12-student solver table, the one-change guardrail pairs, and the scripted repair loop. It does not call a model. `eval_cmu.py` is the older CMU run, including distinctness, and also needs no model key.
+`eval_system.py` writes [EVAL_SYSTEM.md](EVAL_SYSTEM.md) (compact scorecard), [EVAL_REPORT.md](EVAL_REPORT.md) (report-ready Markdown), and [EVAL_RAW.json](EVAL_RAW.json) (raw structured records). Those offline outputs separate a fixed list of sentences from the schedules those constraints produce, then the 12-student solver table, the one-change guardrail pairs, and the scripted repair loop. For live end-to-end model evaluation against the configured gateway (`gpt-6-luna`), run `PLANNER_DATASET=cmu OPENAI_API_KEY=... python eval_live.py`, which writes [EVAL_LIVE.md](EVAL_LIVE.md) and [EVAL_LIVE_RAW.json](EVAL_LIVE_RAW.json) (merged into `EVAL_REPORT.md`). `eval_cmu.py` is the older CMU run, including distinctness, and needs no model key.
 
 ## Demo walkthrough
 

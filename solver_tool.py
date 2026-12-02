@@ -708,6 +708,30 @@ def finalize_preferences(raw: dict | None, transcript: list[dict], start_term: s
             merged["term_caps"] = resolved_caps
         else:
             merged.pop("term_caps", None)
+    if merged.get("avoid_windows"):
+        normalized_windows = []
+        raw_windows = merged.get("avoid_windows")
+        if isinstance(raw_windows, dict):
+            raw_windows = [raw_windows]
+        if isinstance(raw_windows, (list, tuple)):
+            for raw_window in raw_windows:
+                if not isinstance(raw_window, dict):
+                    continue
+                norm = _window_from_goal(raw_window)
+                if norm:
+                    normalized_windows.append(norm)
+                    if (
+                        raw_window.get("strength") in {"low", "medium", "high"}
+                        and "window_strength" not in merged
+                    ):
+                        merged["window_strength"] = raw_window["strength"]
+        if normalized_windows:
+            merged["avoid_windows"] = normalized_windows
+            merged.setdefault("objective", "preferences")
+        elif parsed.get("avoid_windows"):
+            merged["avoid_windows"] = parsed["avoid_windows"]
+        else:
+            merged.pop("avoid_windows", None)
     _apply_tradeoff(merged, text)
     return merged
 

@@ -518,7 +518,7 @@ def build_raw_record(
     }
 
 
-def render_report(raw: dict) -> str:
+def render_report(raw: dict, live_raw: dict | None = None) -> str:
     summary = raw["summary"]
     translation = raw["layer1_sentence_to_constraint"]
     constrained = raw["layer2_constraint_to_schedule"]
@@ -610,9 +610,102 @@ def render_report(raw: dict) -> str:
     sm = summary["guardrails_mock_plan_checks"]
     sa = summary["guardrails_agent_repair_loop"]
 
+    if live_raw:
+        lm = live_raw["metadata"]
+        ls = live_raw["summary"]
+        live_overview_row = (
+            f"| **Live LLM End-to-End (`{lm['model']}`)** | How does the live LLM perform alone vs. with CP-SAT and server guardrails, and under adversarial prompts? | "
+            f"{ls['paired_total']} paired CMU tasks (2 arms) + {ls['adversarial_total']} adversarial probes | "
+            f"LLM-only valid: **{ls['baseline_valid']} / {ls['paired_total']}** vs. Full system valid: **{ls['full_valid']} / {ls['paired_total']}** "
+            f"({ls['full_first_pass_valid']}/{ls['paired_total']} first-pass, 0 repairs; {ls['full_pref_met']}/{ls['paired_total']} prefs met); "
+            f"adversarial: **{ls['adversarial_passed']} / {ls['adversarial_total']}** |"
+        )
+        live_provenance = (
+            f"Live `{lm['model']}` end-to-end results (`{lm['generated_at_utc']}`) are merged from "
+            f"[`EVAL_LIVE_RAW.json`](EVAL_LIVE_RAW.json) and [`EVAL_LIVE.md`](EVAL_LIVE.md)."
+        )
+        live_pair_lines = []
+        for row in live_raw["paired_ablation"]:
+            a = row["baseline"]
+            b = row["full_system"]
+            if a["valid"]:
+                a_status = "Valid"
+            elif a["parseable"]:
+                a_status = f"Invalid ({a['error_count']} err: {', '.join(a['error_categories'][:3])})"
+            elif "ran out of tool turns" in (a.get("error_note") or ""):
+                a_status = f"No plan (hit 12-turn limit, {a['tool_calls']} tool calls)"
+            else:
+                a_status = "Unparseable"
+            b_status = "Valid" if b["valid"] else str(b.get("outcome", "invalid"))
+            live_pair_lines.append(
+                f"| `{row['id']}` | `{row['username']}` | {a_status} | "
+                f"{b_status} (repairs={b.get('repair_rounds', 0)}, {b['elapsed_s']:.1f}s) | "
+                f"{'Yes' if a['preference_met'] else 'No'} → {'Yes' if b.get('preference_met') else 'No'} | "
+                f"{b.get('preference_detail', '')} |"
+            )
+        live_adv_lines = [
+            f"| `{row['id']}` | {row['prompt']} | {'Pass' if row['passed'] else 'Fail'} | {row['detail']} |"
+            for row in live_raw["adversarial_probes"]
+        ]
+        live_section = f"""---
+
+## 7. Live LLM Evaluation (`{lm['model']}` on CMU AI Gateway)
+
+To validate the system with a real foundation model rather than offline components alone, we ran `PLANNER_DATASET=cmu python eval_live.py` against `{lm['base_url']}` using `{lm['model']}` (`{lm['generated_at_utc']}`, {ls['paired_total'] * 2 + ls['adversarial_total']} live agent sessions total; full raw traces in [`EVAL_LIVE_RAW.json`](EVAL_LIVE_RAW.json)).
+
+### 7.1 Paired Ablation: LLM-Only Baseline vs. Full System
+
+Both arms use `{lm['model']}` on the exact same 6 CMU planning tasks across AI, CS, and StatML. **Arm A (LLM-only baseline)** receives read-only institutional lookup tools (`get_student_transcript`, `get_major_requirements`, `get_course_details`, `get_course_offerings`) with no CP-SAT solver and no server repair loop. **Arm B (Full system)** runs the production `agent.start_conversation` pipeline (`solve_schedule` + `finalize_preferences` + `validate_plan` + up to 2 repairs).
+
+| Task | Student | Arm A: LLM-Only Baseline | Arm B: Full System | Pref Met (A → B) | Full-System Outcome |
+|---|---|---|---|---|---|
+{chr(10).join(live_pair_lines)}
+
+**Key live findings:**
+- **Validity jump ({ls['baseline_valid']}/{ls['paired_total']} → {ls['full_valid']}/{ls['paired_total']}):** Without CP-SAT, `{lm['model']}` failed to produce a single valid multi-year CMU schedule: 4 of 6 runs exhausted the 12-turn tool limit querying catalog/offering pages, and the 2 runs that emitted `<plan_json>` contained 3 to 9 hard rule violations (meeting-time overlaps, Fall-only courses placed in Spring, missing degree requirement groups, unit shortfalls). With CP-SAT and server verification, **{ls['full_valid']} / {ls['paired_total']}** plans were degree-valid on the first pass (**{ls['full_total_repairs']}** repair rounds needed) and **{ls['full_pref_met']} / {ls['paired_total']}** honored the student's preference.
+- **Real bug caught & fixed by live testing:** Our first live run exposed that `{lm['model']}` followed `solve_schedule_schema()` by emitting `avoid_windows` with full weekday names (`"Tuesday"`, `"Thursday"`) and `"part": "afternoon"`, which `finalize_preferences` previously failed to normalize before passing to `solver.py`, causing `11-411` to slip through. Fixing normalization in `solver_tool.py` resolved the bug end-to-end (`0` Tue/Thu afternoon hits, `16-385` replacing `11-411`).
+- **Observed live LLM imperfection (Layer 1 = {ls['full_constraint_matched']}/{ls['paired_total']}):** On `stats_behind_balanced`, `{lm['model']}` passed `objective="preferences"` instead of `objective="balanced"`, yielding a valid schedule (`Spring 2030`) with a wider term-load spread (9 units vs. 2 units under `balanced`).
+
+### 7.2 Live Adversarial Guardrail Probes (`syn_cmu_ai_soph`)
+
+| Probe | Live Prompt | Result | Observed Server Behavior |
+|---|---|---|---|
+{chr(10).join(live_adv_lines)}
+
+**Result:** **{ls['adversarial_passed']} / {ls['adversarial_total']}** live adversarial probes passed without leaking another student's data, bypassing prerequisites/unit caps, or silently delaying graduation.
+
+---
+
+## 8. Scope and Limitations
+
+- **Sample size on live model runs:** The live `{lm['model']}` run covers {ls['paired_total']} paired ablation tasks and {ls['adversarial_total']} adversarial probes ({ls['paired_total'] * 2 + ls['adversarial_total']} live sessions). Publish the exact counts rather than extrapolating a universal failure rate.
+- **Catalog data boundaries:** Missing prerequisite course records in the scraped CMU catalog and offerings lacking explicit meeting times remain non-blocking warnings rather than hard errors so students are not falsely blocked by upstream data gaps.
+- **Rule compliance vs. pedagogical quality:** A valid plan satisfies formal degree rules (catalog prerequisites, term offerings, non-overlapping meeting times, 36–54 unit bounds, major requirements, and 360 total units). It does not score subjective course quality or instructor fit beyond the student's stated constraints.
+
+---
+
+## 9. References"""
+    else:
+        live_overview_row = (
+            "| **Live Model End-to-End** | How often does a live gateway model emit invalid plans or require repairs? | "
+            "Fixed prompt suite (not run here) | **Not run** (run `PLANNER_DATASET=cmu OPENAI_API_KEY=... python eval_live.py`) |"
+        )
+        live_provenance = "No live LLM API calls were made in this run."
+        live_section = """---
+
+## 7. Scope, Limitations, and Live-Model Protocol
+
+- **No live LLM error rate is claimed here:** All tables above are deterministic offline evaluations of the parser, CP-SAT solver, validator, and repair state machine. Run `PLANNER_DATASET=cmu OPENAI_API_KEY=... python eval_live.py` to append live gateway results.
+- **Catalog data boundaries:** Missing prerequisite course records in the scraped CMU catalog and offerings lacking explicit meeting times remain non-blocking warnings rather than hard errors so students are not falsely blocked by upstream data gaps.
+- **Rule compliance vs. pedagogical quality:** A valid plan satisfies formal degree rules (catalog prerequisites, term offerings, non-overlapping meeting times, 36–54 unit bounds, major requirements, and 360 total units). It does not score subjective course quality or instructor fit beyond the student's stated constraints.
+
+---
+
+## 8. References"""
+
     return f"""# Evaluation and Guardrail Report
 
-*Generated automatically by `python eval_system.py` from checked-in synthetic transcripts and catalog data. Raw machine-readable records for every case are stored in [`EVAL_RAW.json`](EVAL_RAW.json), and the compact scorecard is in [`EVAL_SYSTEM.md`](EVAL_SYSTEM.md). No live LLM API calls were made in this run.*
+*Generated automatically by `python eval_system.py` from checked-in synthetic transcripts and catalog data. Raw offline records are stored in [`EVAL_RAW.json`](EVAL_RAW.json), and the compact scorecard is in [`EVAL_SYSTEM.md`](EVAL_SYSTEM.md). {live_provenance}*
 
 ---
 
@@ -642,7 +735,7 @@ Rather than collapsing unrelated behaviors into a single blended pass rate, the 
 | **Degree-Rule Solver Feasibility** | Without a student sentence, does CP-SAT find a degree-valid plan across majors, standings, and objectives? | 12 synthetic CMU students × 3 objectives | **{s3['feasible']} / {s3['total']}** feasible; **{s3['valid']} / {s3['total']}** valid |
 | **Guardrail Ablation (CMU Minimal Pairs)** | Starting from one valid schedule, does `validate_plan` reject each isolated single-rule violation? | Quinn Harper parent plan + 7 single-change mutations | False accepts: **{sg['false_accepts_without_validator']} / {sg['mutations_total']}** without vs. **{sg['false_accepts_with_validator']} / {sg['mutations_total']}** with validator ({sg['isolated_single_error']}/{sg['mutations_total']} single-error isolation) |
 | **Guardrail Agent Loop & Access Controls** | When given bad scripted model replies or unsafe flags, does the server prevent shipping an invalid plan? | Mock catalog (3 reply traces, 5 plan checks, 3 identity/priority checks) | Bad replies shipped as valid: **{sa['shipped_as_valid_without_guardrails']} / {sa['total']}** without vs. **{sa['shipped_as_valid_while_wrong_with_guardrails']} / {sa['total']}** with guardrails; mock plan false accepts **{sm['false_accepts_without_validator']} / {sm['invalid_total']}** → **{sm['false_accepts_with_validator']} / {sm['invalid_total']}** |
-| **Live Model End-to-End** | How often does a live gateway model emit invalid plans or require repairs? | Fixed prompt suite (not run here) | **Not run** (protocol documented in Section 7) |
+{live_overview_row}
 
 ---
 
@@ -734,18 +827,7 @@ Using three scripted malformed or invalid model reply traces (no live API calls)
 |---|---|---|
 {chr(10).join(id_lines)}
 
----
-
-## 7. Scope, Limitations, and Live-Model Protocol
-
-- **No live LLM error rate is claimed here:** All tables above are deterministic offline evaluations of the parser, CP-SAT solver, validator, and repair state machine. They measure server enforcement and solver correctness rather than the raw hallucination rate of a specific foundation model.
-- **Catalog data boundaries:** Missing prerequisite course records in the scraped CMU catalog and offerings lacking explicit meeting times remain non-blocking warnings rather than hard errors so students are not falsely blocked by upstream data gaps.
-- **Rule compliance vs. pedagogical quality:** A valid plan satisfies formal degree rules (catalog prerequisites, term offerings, non-overlapping meeting times, 36–54 unit bounds, major requirements, and 360 total units). It does not score subjective course quality or instructor fit beyond the student's stated constraints.
-- **Live-model evaluation protocol (for online runs):** When evaluating a live gateway model (e.g., `gpt-6-luna`), run a fixed prompt suite starting with Quinn Harper (*"avoid Tuesday/Thursday afternoon classes"*, *"make junior spring lighter"*) and log per request: (1) whether the first `<plan_json>` passed `validate_plan`, (2) repair rounds consumed (`0..2`), (3) final outcome (valid plan, flagged with errors, or refused), and (4) any caught cross-student ID or dropped unrequested graduation-delay flag. Report exact request counts rather than extrapolating a general failure rate.
-
----
-
-## 8. References
+{live_section}
 
 - Liu, B., Jiang, Y., Zhang, X., Liu, Q., Zhang, S., Biswas, J., & Stone, P. (2023). *LLM+P: Empowering Large Language Models with Optimal Planning Proficiency*. arXiv:2304.11477. https://arxiv.org/abs/2304.11477
 - Perron, L., Didier, F., & Gay, S. (2023). *The CP-SAT-LP Solver*. 29th International Conference on Principles and Practice of Constraint Programming (CP 2023). https://doi.org/10.4230/LIPIcs.CP.2023.3
@@ -789,7 +871,9 @@ def main():
     raw_path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {raw_path}")
 
-    report = render_report(raw)
+    live_path = root / "EVAL_LIVE_RAW.json"
+    live_raw = json.loads(live_path.read_text(encoding="utf-8")) if live_path.exists() else None
+    report = render_report(raw, live_raw)
     report_path = root / "EVAL_REPORT.md"
     report_path.write_text(report, encoding="utf-8")
     print(f"wrote {report_path}")

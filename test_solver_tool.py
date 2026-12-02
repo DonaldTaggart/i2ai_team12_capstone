@@ -118,6 +118,27 @@ class PreferenceParseTests(unittest.TestCase):
         self.assertNotEqual(on_time.get("friday_priority"), "above_graduation")
         self.assertFalse(on_time.get("allow_delay_terms"))
 
+    def test_model_avoid_windows_part_and_full_day_names_normalize(self):
+        from solver_tool import finalize_preferences
+        merged = finalize_preferences(
+            {
+                "objective": "preferences",
+                "avoid_windows": [{
+                    "days": ["Tuesday", "Thursday"],
+                    "part": "afternoon",
+                    "hard": False,
+                    "strength": "medium",
+                }],
+                "preferences_text": "Avoid Tuesday/Thursday afternoon classes",
+            },
+            [],
+            "Spring 2027",
+        )
+        self.assertEqual(merged["avoid_windows"], [{
+            "days": ["Tue", "Thu"], "start": "12:00", "end": "17:00", "hard": False,
+        }])
+        self.assertEqual(merged["window_strength"], "medium")
+
 
 class SolverToolTests(unittest.TestCase):
     @classmethod
