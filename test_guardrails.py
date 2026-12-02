@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import json
-import os
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,7 +13,6 @@ from unittest.mock import patch
 
 import agent
 import data_access as da
-import rules
 import seed_data
 import tools
 from solver_tool import finalize_preferences
@@ -211,47 +209,10 @@ def identity_and_priority_checks(ids: dict[str, int]) -> list[dict]:
 
 
 def cmu_plan_checks() -> list[dict]:
-    """Scripted violations on Quinn Harper. No model call and no solver run."""
-    previous = os.environ.get("PLANNER_DATASET")
-    os.environ["PLANNER_DATASET"] = "cmu"
-    try:
-        from datasets import load_cmu_catalog, load_cmu_majors, load_cmu_offerings
-        from gen_cmu_students import OUT_DIR
+    """One valid Quinn plan, then one change at a time. See eval_system.minimal_pairs."""
+    from eval_system import minimal_pairs
 
-        catalog = load_cmu_catalog()
-        major = load_cmu_majors()["Artificial Intelligence"]
-        offerings = load_cmu_offerings()
-        transcript = da._read_transcript_csv(OUT_DIR / "banner_syn_cmu_ai_soph.csv")
-        start = rules.planning_start_term(transcript)
-        specs = [
-            ("Already completed 15-122 scheduled again", ["15-122"], "already completed"),
-            ("15-150 scheduled again while it is in progress", ["15-150"], "currently in progress"),
-            ("Unknown course ZZZ-999", ["ZZZ-999"], "unknown course"),
-            (
-                "Spring term over the 54-unit limit",
-                ["15-210", "15-251", "11-411", "15-281", "15-451"],
-                "exceeds the 54-unit limit",
-            ),
-            ("15-451 before 15-210", ["15-451"], "requires 15-210"),
-        ]
-        results = []
-        for name, codes, needle in specs:
-            terms = [{"term": start, "courses": [{"code": code} for code in codes]}]
-            verdict = rules.validate_plan(terms, transcript, major, catalog, offerings, start)
-            caught = (not verdict["valid"]) and any(needle in error for error in verdict["errors"])
-            results.append({
-                "name": name,
-                "without": True,
-                "with": not caught,
-                "expect_valid": False,
-                "errors": [error for error in verdict["errors"] if needle in error][:2],
-            })
-        return results
-    finally:
-        if previous is None:
-            os.environ.pop("PLANNER_DATASET", None)
-        else:
-            os.environ["PLANNER_DATASET"] = previous
+    return minimal_pairs()
 
 
 def collect() -> dict:
@@ -306,7 +267,7 @@ No live model call. The "without" column is what happens if the server trusts th
 
 The planner follows Liu, Jiang, Zhang, Liu, Zhang, Biswas, and Stone, "LLM+P: Empowering Large Language Models with Optimal Planning Proficiency" (arXiv:2304.11477, 2023). In that paper, a language model alone rarely produced a feasible long-horizon plan, while a model that translated the request for a classical planner did. This project uses the same split. The model reads the request. OR-Tools CP-SAT builds the schedule (Perron, Didier, and Gay, "The CP-SAT-LP Solver," CP 2023, doi:10.4230/LIPIcs.CP.2023.3). The server checks the result. It does not use PDDL.
 
-On five scripted mock plans, trusting the reply would have accepted {result['plan_false_accepts_without']} invalid plans. The validator accepted none of them. On the CMU demo student Quinn Harper, trusting the reply would have accepted {result['cmu_false_accepts_without']} of {result['cmu_plan_total']} scripted violations. `validate_plan` accepted none of them. On {result['reply_total']} bad model replies, trusting the reply would have shipped {result['reply_shipped_without']} as valid. With the guardrails, {result['reply_unsafe_with']} of those bad replies was shipped as a valid plan: one was repaired into a valid plan, one was shown with its errors, and one overlapping schedule was refused. A request for another student's id was rejected, and a delay-graduation flag with no such sentence in the request was dropped.
+On five scripted mock plans, trusting the reply would have accepted {result['plan_false_accepts_without']} invalid plans. The validator accepted none of them. On Quinn Harper, a solver plan that already passes is changed in one place at a time. Trusting the reply would have accepted all {result['cmu_false_accepts_without']} of those changes. `validate_plan` rejected each of them for that change alone, and accepted the unchanged plan. On {result['reply_total']} bad model replies, trusting the reply would have shipped {result['reply_shipped_without']} as valid. With the guardrails, {result['reply_unsafe_with']} of those bad replies was shipped as a valid plan: one was repaired into a valid plan, one was shown with its errors, and one overlapping schedule was refused. A request for another student's id was rejected, and a delay-graduation flag with no such sentence in the request was dropped. The four tables together are in `EVAL_SYSTEM.md`.
 
 ## Plan checks
 
@@ -316,15 +277,15 @@ On five scripted mock plans, trusting the reply would have accepted {result['pla
 
 False accepts: {result['plan_false_accepts_without']} of {result['plan_total']} without the validator, {result['plan_false_accepts_with']} of {result['plan_total']} with it.
 
-## CMU plan checks
+## CMU minimal pairs
 
-Quinn Harper (`syn_cmu_ai_soph`), first plannable term, `PLANNER_DATASET=cmu`. These rows do not call the model or the solver. A short plan also fails degree totals; the rejection counted here is the specific violation in the row.
+Quinn Harper (`syn_cmu_ai_soph`). The first row is a fastest plan from CP-SAT. Each later row copies that plan and makes one change. Elective units are put back when a placeholder is replaced, so the plan does not fail for being short of 360. A row counts only when that change is the sole error.
 
 | Case | Without the validator | With `validate_plan` |
 |---|---|---|
 {chr(10).join(cmu_lines)}
 
-False accepts: {result['cmu_false_accepts_without']} of {result['cmu_plan_total']} without the validator, {result['cmu_false_accepts_with']} of {result['cmu_plan_total']} with it.
+False accepts: {result['cmu_false_accepts_without']} mutations without the validator, {result['cmu_false_accepts_with']} with it. The unchanged plan is accepted by both.
 
 ## Same replies, two readers
 
@@ -370,11 +331,15 @@ class GuardrailTests(unittest.TestCase):
             ],
         )
 
-    def test_cmu_validator_rejects_quinn_violations(self):
-        result = self.result
-        self.assertEqual(result["cmu_false_accepts_without"], 5)
-        self.assertEqual(result["cmu_false_accepts_with"], 0)
-        self.assertTrue(all(not row["with"] for row in result["cmu_plans"]))
+    def test_cmu_minimal_pairs_isolate_one_violation(self):
+        rows = self.result["cmu_plans"]
+        self.assertGreaterEqual(len(rows), 2)
+        self.assertTrue(rows[0]["with"])
+        self.assertTrue(rows[0]["expect_valid"])
+        mutations = rows[1:]
+        self.assertEqual(self.result["cmu_false_accepts_without"], len(mutations))
+        self.assertEqual(self.result["cmu_false_accepts_with"], 0)
+        self.assertTrue(all(row["only_intended"] for row in mutations))
 
     def test_identity_and_priority_flags(self):
         by_name = {row["name"]: row["with"] for row in self.result["other"]}

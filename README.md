@@ -123,10 +123,11 @@ PR #3 proposes 19 additional courses (988 raw records total), four synthetic Sta
 
 ```bash
 python -m unittest discover -v
+python eval_system.py
 PLANNER_DATASET=cmu python eval_cmu.py
 ```
 
-The second command runs the CMU evaluation on macOS/Linux, including distinctness and meeting-time preference checks. Neither test requires a live model key.
+`eval_system.py` writes [EVAL_SYSTEM.md](EVAL_SYSTEM.md). That file is the scorecard: solver jobs for the 12 synthetic CMU students, one-change guardrail pairs on a plan that already validates, the scripted repair loop, and a live-model section that stays empty until those requests are sent. It does not call a model. `eval_cmu.py` is the older CMU run, including distinctness, and also needs no model key.
 
 ## Demo walkthrough
 

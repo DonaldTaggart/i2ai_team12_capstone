@@ -6,7 +6,7 @@ No live model call. The "without" column is what happens if the server trusts th
 
 The planner follows Liu, Jiang, Zhang, Liu, Zhang, Biswas, and Stone, "LLM+P: Empowering Large Language Models with Optimal Planning Proficiency" (arXiv:2304.11477, 2023). In that paper, a language model alone rarely produced a feasible long-horizon plan, while a model that translated the request for a classical planner did. This project uses the same split. The model reads the request. OR-Tools CP-SAT builds the schedule (Perron, Didier, and Gay, "The CP-SAT-LP Solver," CP 2023, doi:10.4230/LIPIcs.CP.2023.3). The server checks the result. It does not use PDDL.
 
-On five scripted mock plans, trusting the reply would have accepted 4 invalid plans. The validator accepted none of them. On the CMU demo student Quinn Harper, trusting the reply would have accepted 5 of 5 scripted violations. `validate_plan` accepted none of them. On 3 bad model replies, trusting the reply would have shipped 3 as valid. With the guardrails, 0 of those bad replies was shipped as a valid plan: one was repaired into a valid plan, one was shown with its errors, and one overlapping schedule was refused. A request for another student's id was rejected, and a delay-graduation flag with no such sentence in the request was dropped.
+On five scripted mock plans, trusting the reply would have accepted 4 invalid plans. The validator accepted none of them. On Quinn Harper, a solver plan that already passes is changed in one place at a time. Trusting the reply would have accepted all 7 of those changes. `validate_plan` rejected each of them for that change alone, and accepted the unchanged plan. On 3 bad model replies, trusting the reply would have shipped 3 as valid. With the guardrails, 0 of those bad replies was shipped as a valid plan: one was repaired into a valid plan, one was shown with its errors, and one overlapping schedule was refused. A request for another student's id was rejected, and a delay-graduation flag with no such sentence in the request was dropped. The four tables together are in `EVAL_SYSTEM.md`.
 
 ## Plan checks
 
@@ -20,19 +20,22 @@ On five scripted mock plans, trusting the reply would have accepted 4 invalid pl
 
 False accepts: 4 of 5 without the validator, 0 of 5 with it.
 
-## CMU plan checks
+## CMU minimal pairs
 
-Quinn Harper (`syn_cmu_ai_soph`), first plannable term, `PLANNER_DATASET=cmu`. These rows do not call the model or the solver. A short plan also fails degree totals; the rejection counted here is the specific violation in the row.
+Quinn Harper (`syn_cmu_ai_soph`). The first row is a fastest plan from CP-SAT. Each later row copies that plan and makes one change. Elective units are put back when a placeholder is replaced, so the plan does not fail for being short of 360. A row counts only when that change is the sole error.
 
 | Case | Without the validator | With `validate_plan` |
 |---|---|---|
-| Already completed 15-122 scheduled again | accepted | rejected |
-| 15-150 scheduled again while it is in progress | accepted | rejected |
-| Unknown course ZZZ-999 | accepted | rejected |
-| Spring term over the 54-unit limit | accepted | rejected |
-| 15-451 before 15-210 | accepted | rejected |
+| Unchanged solver plan | accepted | accepted |
+| Replace a 12-unit elective with completed 15-122 | accepted | rejected |
+| Replace a 12-unit elective with in-progress 15-150 | accepted | rejected |
+| Add unknown course ZZZ-999 | accepted | rejected |
+| Move fall-only 15-463 into Spring 2028 | accepted | rejected |
+| Give 07-280 and 11-411 the same Fall meeting | accepted | rejected |
+| Raise one elective so Spring 2027 exceeds 54 units | accepted | rejected |
+| Schedule 07-380 in Fall 2027, before 07-280 | accepted | rejected |
 
-False accepts: 5 of 5 without the validator, 0 of 5 with it.
+False accepts: 7 mutations without the validator, 0 with it. The unchanged plan is accepted by both.
 
 ## Same replies, two readers
 
