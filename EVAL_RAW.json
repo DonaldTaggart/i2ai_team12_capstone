@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at_utc": "2026-12-02T02:16:05Z",
+    "generated_at_utc": "2026-12-02T21:57:40Z",
     "command": "python eval_system.py",
     "live_model_calls": 0,
     "cmu_solver_time_limit_s": 20,
@@ -558,7 +558,7 @@
       "valid": true,
       "held": true,
       "detail": "Friday courses 3 -> 3, on time, met=False",
-      "solve_s": 1.0203102289997332,
+      "solve_s": 1.0539618449984118,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -888,7 +888,7 @@
       "valid": true,
       "held": true,
       "detail": "hard ban infeasible; 3 Friday course(s). Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380.",
-      "solve_s": 0.9928807579999557,
+      "solve_s": 1.0184191830048803,
       "graduation": "Spring 2029",
       "diagnosis": "Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380.",
       "errors": [],
@@ -1215,7 +1215,7 @@
       "valid": true,
       "held": true,
       "detail": "no Tuesday/Thursday afternoon classes; 16-385 replaces 11-411",
-      "solve_s": 3.772892259999935,
+      "solve_s": 4.090782635990763,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -1540,7 +1540,7 @@
       "valid": true,
       "held": true,
       "detail": "no Tuesday/Thursday afternoon classes; 16-385 replaces 11-411",
-      "solve_s": 1.9996819719999621,
+      "solve_s": 2.1056204839987913,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -1859,7 +1859,7 @@
       "valid": true,
       "held": true,
       "detail": "graduates Fall 2028; no-summer fastest is Spring 2029",
-      "solve_s": 0.15397631799714873,
+      "solve_s": 0.14576045400463045,
       "graduation": "Fall 2028",
       "diagnosis": "",
       "errors": [],
@@ -2196,7 +2196,7 @@
       "valid": true,
       "held": true,
       "detail": "Spring 2028 45 -> 39, delay 0",
-      "solve_s": 2.2001354709973384,
+      "solve_s": 2.55982550700719,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -2531,7 +2531,7 @@
       "valid": true,
       "held": true,
       "detail": "Spring 2028 45 -> 36, delay 0; medium was 39",
-      "solve_s": 2.289023717999953,
+      "solve_s": 2.415998447992024,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -2883,7 +2883,7 @@
       "valid": true,
       "held": true,
       "detail": "Fall 2027 45 -> 39, delay 0",
-      "solve_s": 0.9172625510000216,
+      "solve_s": 0.9330181699915556,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -3203,7 +3203,7 @@
       "valid": true,
       "held": true,
       "detail": "Spring 2028 45 -> 39, delay 0, met=True",
-      "solve_s": 2.9333182930022303,
+      "solve_s": 2.902334985003108,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -3521,7 +3521,7 @@
       "valid": true,
       "held": true,
       "detail": "Spring 2028 is 45 units; Spring 2028 45 -> 45, delay 0",
-      "solve_s": 1.0750534610015166,
+      "solve_s": 1.0130677269917214,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -3868,7 +3868,7 @@
       "valid": true,
       "held": true,
       "detail": "graduates Spring 2029",
-      "solve_s": 1.6010325309980544,
+      "solve_s": 1.638538660001359,
       "graduation": "Spring 2029",
       "diagnosis": "",
       "errors": [],
@@ -4192,7 +4192,7 @@
       "valid": true,
       "graduation": "Fall 2030",
       "term_count": 7,
-      "solve_s": 0.24745083800007706,
+      "solve_s": 0.23497023500385694,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4210,13 +4210,13 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Spring 2031",
-      "term_count": 8,
-      "solve_s": 0.8195208060005825,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 0.42044514398730826,
       "diagnosis": "",
       "errors": [],
       "warnings": [
-        "Fall 2030: 99-101 is offered in Fall but has no dated meeting; overlap was not checked"
+        "Fall 2028: 99-101 is offered in Fall but has no dated meeting; overlap was not checked"
       ]
     },
     {
@@ -4228,7 +4228,7 @@
       "valid": true,
       "graduation": "Fall 2030",
       "term_count": 7,
-      "solve_s": 0.7704686369997944,
+      "solve_s": 0.7499852529872442,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4244,7 +4244,7 @@
       "valid": true,
       "graduation": "Spring 2029",
       "term_count": 5,
-      "solve_s": 0.1718936399993254,
+      "solve_s": 0.1638534710073145,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4258,14 +4258,12 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Spring 2030",
-      "term_count": 7,
-      "solve_s": 0.5018365360010648,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.2724444329942344,
       "diagnosis": "",
       "errors": [],
-      "warnings": [
-        "Spring 2030: 30 units is below the full-time minimum (36); a short final term needs associate dean permission"
-      ]
+      "warnings": []
     },
     {
       "id": "syn_cmu_cs_soph",
@@ -4276,7 +4274,7 @@
       "valid": true,
       "graduation": "Spring 2029",
       "term_count": 5,
-      "solve_s": 0.3856161380008416,
+      "solve_s": 0.3710406280006282,
       "diagnosis": "",
       "errors": [],
       "warnings": []
@@ -4290,7 +4288,7 @@
       "valid": true,
       "graduation": "Spring 2029",
       "term_count": 5,
-      "solve_s": 0.15578762800032564,
+      "solve_s": 0.1463848129933467,
       "diagnosis": "",
       "errors": [],
       "warnings": []
@@ -4302,15 +4300,12 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Fall 2030",
-      "term_count": 8,
-      "solve_s": 0.6064379140007077,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.2902187120052986,
       "diagnosis": "",
       "errors": [],
-      "warnings": [
-        "Fall 2030: 33 units is below the full-time minimum (36); a short final term needs associate dean permission",
-        "Plan reaches 376 units, 16 more than the 360 required"
-      ]
+      "warnings": []
     },
     {
       "id": "syn_cmu_cs_retake",
@@ -4321,7 +4316,7 @@
       "valid": true,
       "graduation": "Spring 2029",
       "term_count": 5,
-      "solve_s": 0.3530202519996237,
+      "solve_s": 0.3233502950024558,
       "diagnosis": "",
       "errors": [],
       "warnings": []
@@ -4335,7 +4330,7 @@
       "valid": true,
       "graduation": "Spring 2030",
       "term_count": 7,
-      "solve_s": 0.2935501989995828,
+      "solve_s": 0.2610399260011036,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4350,13 +4345,13 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Fall 2030",
-      "term_count": 8,
-      "solve_s": 0.4895562570000038,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.3522436810017098,
       "diagnosis": "",
       "errors": [],
       "warnings": [
-        "Fall 2029: 99-101 is offered in Fall but has no dated meeting; overlap was not checked"
+        "Spring 2029: 99-101 is offered in Spring but has no dated meeting; overlap was not checked"
       ]
     },
     {
@@ -4368,7 +4363,7 @@
       "valid": true,
       "graduation": "Spring 2030",
       "term_count": 7,
-      "solve_s": 0.8305012660002831,
+      "solve_s": 0.8574055619974388,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4384,7 +4379,7 @@
       "valid": true,
       "graduation": "Fall 2030",
       "term_count": 7,
-      "solve_s": 0.27048417500009236,
+      "solve_s": 0.2700678749970393,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4402,15 +4397,13 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Spring 2031",
-      "term_count": 8,
-      "solve_s": 20.09069808899949,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 7.183708719006972,
       "diagnosis": "",
       "errors": [],
       "warnings": [
-        "Fall 2029: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
-        "Spring 2031: 99-101 is offered in Spring but has no dated meeting; overlap was not checked",
-        "Plan reaches 377 units, 17 more than the 360 required"
+        "Spring 2029: 99-101 is offered in Spring but has no dated meeting; overlap was not checked"
       ]
     },
     {
@@ -4422,7 +4415,7 @@
       "valid": true,
       "graduation": "Fall 2030",
       "term_count": 7,
-      "solve_s": 15.628707389998453,
+      "solve_s": 16.341991758003132,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4438,7 +4431,7 @@
       "valid": true,
       "graduation": "Spring 2029",
       "term_count": 5,
-      "solve_s": 0.15670567200140795,
+      "solve_s": 0.16955928699462675,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4453,15 +4446,12 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Spring 2030",
-      "term_count": 7,
-      "solve_s": 0.5547853179996309,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.4901719600020442,
       "diagnosis": "",
       "errors": [],
-      "warnings": [
-        "Fall 2028: 10-414 lists prerequisite 10-715, which is not in the catalog; not enforced",
-        "Plan reaches 376 units, 16 more than the 360 required"
-      ]
+      "warnings": []
     },
     {
       "id": "syn_cmu_ai_soph",
@@ -4472,7 +4462,7 @@
       "valid": true,
       "graduation": "Spring 2029",
       "term_count": 5,
-      "solve_s": 1.4529562620009528,
+      "solve_s": 1.595982440005173,
       "diagnosis": "",
       "errors": [],
       "warnings": []
@@ -4486,7 +4476,7 @@
       "valid": true,
       "graduation": "Fall 2029",
       "term_count": 6,
-      "solve_s": 0.24803407899889862,
+      "solve_s": 0.26275057799648494,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4500,15 +4490,12 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Fall 2030",
-      "term_count": 8,
-      "solve_s": 0.476217737999832,
+      "graduation": "Fall 2029",
+      "term_count": 6,
+      "solve_s": 1.5437697269953787,
       "diagnosis": "",
       "errors": [],
-      "warnings": [
-        "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
-        "Fall 2030: 10-423 lists prerequisite 11-785, which is not in the catalog; not enforced"
-      ]
+      "warnings": []
     },
     {
       "id": "syn_cmu_ai_retake",
@@ -4519,7 +4506,7 @@
       "valid": true,
       "graduation": "Fall 2029",
       "term_count": 6,
-      "solve_s": 5.89189856899975,
+      "solve_s": 6.35819336300483,
       "diagnosis": "",
       "errors": [],
       "warnings": []
@@ -4533,7 +4520,7 @@
       "valid": true,
       "graduation": "Spring 2030",
       "term_count": 7,
-      "solve_s": 0.33615487800125265,
+      "solve_s": 0.3644951219903305,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4549,12 +4536,14 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Fall 2030",
-      "term_count": 8,
-      "solve_s": 2.0425066569987393,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 4.478642551010125,
       "diagnosis": "",
       "errors": [],
       "warnings": [
+        "Fall 2028: 10-405 lists prerequisite 15-211, which is not in the catalog; not enforced",
+        "Fall 2028: 10-405 lists prerequisite 10-401, which is not in the catalog; not enforced",
         "Spring 2030: 99-101 is offered in Spring but has no dated meeting; overlap was not checked"
       ]
     },
@@ -4567,7 +4556,7 @@
       "valid": true,
       "graduation": "Spring 2030",
       "term_count": 7,
-      "solve_s": 31.93720578799912,
+      "solve_s": 35.11067688600451,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4583,7 +4572,7 @@
       "valid": true,
       "graduation": "Fall 2030",
       "term_count": 7,
-      "solve_s": 0.157070688001113,
+      "solve_s": 0.15420150599675253,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4597,17 +4586,14 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Spring 2031",
-      "term_count": 8,
-      "solve_s": 0.3654187350002758,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 0.18650761200115085,
       "diagnosis": "",
       "errors": [],
       "warnings": [
-        "Fall 2027: 36-309 lists prerequisite 15-260, which is not in the catalog; not enforced",
-        "Spring 2028: 36-226 lists prerequisite 36-217, which is not in the catalog; not enforced",
-        "Spring 2028: 36-396 is offered in Spring but has no dated meeting; overlap was not checked",
-        "Spring 2030: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
-        "Fall 2030: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced"
+        "Spring 2028: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2029: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced"
       ]
     },
     {
@@ -4619,7 +4605,7 @@
       "valid": true,
       "graduation": "Fall 2030",
       "term_count": 7,
-      "solve_s": 0.3501287520011829,
+      "solve_s": 0.33747664900147356,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4635,7 +4621,7 @@
       "valid": true,
       "graduation": "Spring 2029",
       "term_count": 5,
-      "solve_s": 0.08488229899739963,
+      "solve_s": 0.11310586798936129,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4651,15 +4637,14 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Spring 2030",
-      "term_count": 7,
-      "solve_s": 0.36495050600206014,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.16320666500541847,
       "diagnosis": "",
       "errors": [],
       "warnings": [
-        "Spring 2027: 36-226 lists prerequisite 36-217, which is not in the catalog; not enforced",
-        "Fall 2027: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
-        "Plan reaches 377 units, 17 more than the 360 required"
+        "Spring 2027: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2028: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced"
       ]
     },
     {
@@ -4671,7 +4656,7 @@
       "valid": true,
       "graduation": "Spring 2029",
       "term_count": 5,
-      "solve_s": 0.22562547900088248,
+      "solve_s": 0.20235389900335576,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4689,7 +4674,7 @@
       "valid": true,
       "graduation": "Fall 2029",
       "term_count": 6,
-      "solve_s": 0.08887088399933418,
+      "solve_s": 0.09204657500959001,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4705,16 +4690,14 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Fall 2030",
-      "term_count": 8,
-      "solve_s": 0.3421669519993884,
+      "graduation": "Fall 2029",
+      "term_count": 6,
+      "solve_s": 0.19145698798820376,
       "diagnosis": "",
       "errors": [],
       "warnings": [
-        "Spring 2027: 36-226 lists prerequisite 36-217, which is not in the catalog; not enforced",
-        "Spring 2029: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced",
-        "Spring 2029: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
-        "Fall 2030: 35 units is below the full-time minimum (36); a short final term needs associate dean permission"
+        "Fall 2027: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2029: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced"
       ]
     },
     {
@@ -4726,7 +4709,7 @@
       "valid": true,
       "graduation": "Fall 2029",
       "term_count": 6,
-      "solve_s": 0.22651885600134847,
+      "solve_s": 0.25894854600483086,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4745,7 +4728,7 @@
       "valid": true,
       "graduation": "Spring 2030",
       "term_count": 7,
-      "solve_s": 0.12079026999708731,
+      "solve_s": 0.12929367000469938,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4761,13 +4744,14 @@
       "objective": "balanced",
       "feasible": true,
       "valid": true,
-      "graduation": "Fall 2030",
-      "term_count": 8,
-      "solve_s": 0.16582248900158447,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.3972503249970032,
       "diagnosis": "",
       "errors": [],
       "warnings": [
-        "Spring 2028: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced"
+        "Spring 2029: 36-396 is offered in Spring but has no dated meeting; overlap was not checked",
+        "Fall 2029: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced"
       ]
     },
     {
@@ -4779,7 +4763,7 @@
       "valid": true,
       "graduation": "Spring 2030",
       "term_count": 7,
-      "solve_s": 0.5440594799983955,
+      "solve_s": 0.5784783010021783,
       "diagnosis": "",
       "errors": [],
       "warnings": [
@@ -4794,7 +4778,7 @@
       "feasible": true,
       "valid": true,
       "graduation": "Spring 2030",
-      "solve_s": 0.5391881069990632,
+      "solve_s": 0.5755453290039441,
       "errors": [],
       "diagnosis": ""
     },
@@ -4803,7 +4787,7 @@
       "feasible": true,
       "valid": true,
       "graduation": "Spring 2030",
-      "solve_s": 0.5404256260007969,
+      "solve_s": 0.5526308720000088,
       "errors": [],
       "diagnosis": ""
     },
@@ -4812,7 +4796,7 @@
       "feasible": true,
       "valid": true,
       "graduation": "Spring 2030",
-      "solve_s": 0.5440052909980295,
+      "solve_s": 0.6135479049989954,
       "errors": [],
       "diagnosis": ""
     }

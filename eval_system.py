@@ -558,6 +558,27 @@ def render_report(raw: dict, live_raw: dict | None = None) -> str:
             f"| `{obj}` | {len(times)} | {min(times):.3f}s | {_median(times):.3f}s | {max(times):.3f}s |"
         )
 
+    by_job = {(row["id"], row["objective"]): row for row in solver}
+    student_ids = sorted({row["id"] for row in solver})
+    same_term = sum(
+        1 for sid in student_ids
+        if by_job[(sid, "balanced")]["graduation"] == by_job[(sid, "fastest")]["graduation"]
+    )
+    balanced_same_note = (
+        f"`balanced` graduated in the same term as `fastest` for {same_term} / {len(student_ids)} students "
+        "(the objective minimizes the last term first, then the heaviest term, then extra elective units)."
+    )
+    fast_max = max(row["solve_s"] for row in solver if row["objective"] == "fastest" and row["solve_s"] is not None)
+    slowest = {
+        obj: max((row for row in solver if row["objective"] == obj and row["solve_s"] is not None), key=lambda r: r["solve_s"])
+        for obj in ("balanced", "preferences")
+    }
+    latency_note = (
+        f"`fastest` solved in under {fast_max + 0.05:.1f}s for all 12 students. The slowest `balanced` job took "
+        f"{slowest['balanced']['solve_s']:.1f}s and the slowest `preferences` job took {slowest['preferences']['solve_s']:.1f}s. "
+        "These objectives use larger multi-phase lexicographic search trees, which motivates the 60-second serverless timeout configured in `vercel.json`."
+    )
+
     t_lines = []
     for row in translation:
         model_note = "Yes" if row["model_input"] else "No"
@@ -784,7 +805,8 @@ To test solver reliability across majors and academic histories independently of
 
 **Result:** **{s3['feasible']} / {s3['total']}** jobs were feasible and **{s3['valid']} / {s3['total']}** passed `rules.validate_plan`.
 
-- **Latency observation:** `fastest` solved in under 0.35s for all 12 students. Two AI profiles (`syn_cmu_ai_fresh` under `balanced`/`preferences` and `syn_cmu_ai_behind` under `preferences`) took 15–32s due to larger multi-phase lexicographic search trees, which motivates the 60-second serverless timeout configured in `vercel.json`.
+- **Latency observation:** {latency_note}
+- **Graduation term under `balanced`:** {balanced_same_note}
 - **Stability repeat check:** Because `syn_cmu_stats_behind` under `preferences` showed an intermittent validation failure in an earlier branch (`DATA_COLLECTION.md`), we ran it {sr['total']} additional times in this process; **{sr['valid']} / {sr['total']}** were feasible and valid (recorded separately from the 36-job matrix).
 
 ---
