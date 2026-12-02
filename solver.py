@@ -415,6 +415,9 @@ def solve_schedule(
             transcript, major, catalog, offerings, start_term, softened,
         )
         if fallback.feasible:
+            # Say that the strict rule was relaxed instead of returning it silently.
+            fallback.meta["hard_windows_softened"] = True
+            _annotate_windows(fallback, offerings, softened)
             return fallback
 
     return SolveResult(
@@ -543,6 +546,36 @@ def _annotate_friday(result: SolveResult, offerings: dict, options: SolveOptions
             goal["reason"] = message
 
 
+def window_status_message(hits: list[str], unavoidable: list[str] | None = None,
+                          softened: bool = False) -> str | None:
+    """Honest time-window sentence, or None when no class meets in the window."""
+    if not hits:
+        return None
+    n = len(hits)
+    text = (
+        f"{n} class{'es' if n != 1 else ''} in this plan still meet{'s' if n == 1 else ''} "
+        f"in the requested time window: {_english_list(hits)}."
+    )
+    if softened:
+        text += (
+            " No plan could avoid that window completely, so it was treated as a strong "
+            "preference instead of a strict rule."
+        )
+    unavoidable = [code for code in (unavoidable or []) if code in hits]
+    if unavoidable:
+        text += f" These courses are only offered at that time: {_english_list(unavoidable)}."
+    return text
+
+
+def _window_only(code: str, offerings: dict, windows: list[dict]) -> bool:
+    """True when every dated meeting of the course, in every season offered, hits a window."""
+    info = offerings.get(code) or {}
+    meetings = [m for m in (_meeting(offerings, code, s) for s in info.get("terms") or []) if m]
+    return bool(meetings) and all(
+        any(_meeting_hits_window(m, window) for window in windows) for m in meetings
+    )
+
+
 def _annotate_windows(result: SolveResult, offerings: dict, options: SolveOptions) -> None:
     windows = [window for window in (_normalize_window(raw) for raw in (options.avoid_windows or ())) if window]
     if not result.feasible or not result.plans or not windows:
@@ -550,6 +583,11 @@ def _annotate_windows(result: SolveResult, offerings: dict, options: SolveOption
     hits = _window_hits(result.plans[0], offerings, windows)
     result.meta["avoid_window_hits"] = hits
     result.meta["avoid_window_met"] = not hits
+    ordered = list(dict.fromkeys(hits))
+    unavoidable = [code for code in ordered if _window_only(code, offerings, windows)]
+    result.meta["window_message"] = window_status_message(
+        ordered, unavoidable, bool(result.meta.get("hard_windows_softened")),
+    )
 
 
 def _attach_plan_notes(result: SolveResult, major: dict) -> None:
@@ -938,7 +976,9 @@ def _solve_once(
                 max_load = model.NewIntVar(0, limits["max_per_term"], "max_load")
                 for t in range(len(terms)):
                     model.Add(max_load >= term_credit_vars[t])
-                obj_parts.extend([max_load * 100, last_idx, total_elective])
+                # Graduation term first (on time outranks soft goals), then the heaviest
+                # term, then extra elective units. max_load * 100 <= 5400 < 10000.
+                obj_parts.extend([last_idx * 10000, max_load * 100, total_elective])
             else:  # fastest
                 obj_parts.append(last_idx * 1000)
                 obj_parts.append(total_elective)

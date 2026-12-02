@@ -514,6 +514,9 @@ def _window_from_goal(goal: dict) -> dict | None:
             name = _DAY_NAMES.get(str(day).lower(), str(day) if str(day) in {"Mon", "Tue", "Wed", "Thu", "Fri"} else "")
             if name and name not in days:
                 days.append(name)
+    if not days and not goal.get("days") and start and end:
+        # "No classes before 10am" names no days: it applies to every weekday.
+        days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
     if not days or not start or not end:
         return None
     return {"days": days, "start": start, "end": end, "hard": bool(goal.get("hard"))}
@@ -797,6 +800,7 @@ def solve_schedule_tool(ctx, preferences: dict | None = None) -> dict[str, Any]:
         "distinct_note": result.diagnosis if returned < requested else None,
         "planner_notes": result.meta.get("planner_notes") or [],
         "friday_message": result.meta.get("friday_message"),
+        "window_message": result.meta.get("window_message"),
         "term_caps": opts.term_caps or {},
         "unit_name": result.meta.get("unit_name"),
         "meta": {
@@ -878,6 +882,7 @@ def compact_for_model(full: dict) -> dict:
             break
     diagnosis = full.get("diagnosis")
     friday_message = full.get("friday_message")
+    window_message = full.get("window_message")
     return {
         "feasible": full.get("feasible"),
         "objective": full.get("objective"),
@@ -892,6 +897,7 @@ def compact_for_model(full: dict) -> dict:
         "returned_plans": full.get("returned_plans"),
         "diagnosis": None if diagnosis is None else str(diagnosis)[:500],
         "friday_message": None if not friday_message else str(friday_message)[:500],
+        "window_message": None if not window_message else str(window_message)[:500],
         "distinct_note": full.get("distinct_note"),
         "planner_notes": notes,
         "schedules": schedules,

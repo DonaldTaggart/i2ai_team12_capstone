@@ -66,17 +66,17 @@ Each solvable constraint produced by Layer 1 (11 cases) is passed directly into 
 
 | Case | Student Sentence | Degree Check | Constraint Kept | Solve Time | Observed Schedule Outcome |
 |---|---|---|---|---|---|
-| Soft avoid Friday | Please no Friday classes | Pass | Pass | 1.02s | Friday courses 3 -> 3, on time, met=False |
-| Hard avoid Friday | No Friday classes at all | Pass | Pass | 0.99s | hard ban infeasible; 3 Friday course(s). Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380. |
-| Soft Tuesday/Thursday afternoon | Avoid Tuesday/Thursday afternoon classes | Pass | Pass | 3.77s | no Tuesday/Thursday afternoon classes; 16-385 replaces 11-411 |
-| Hard Tuesday/Thursday afternoon | Never schedule Tuesday or Thursday afternoon classes | Pass | Pass | 2.00s | no Tuesday/Thursday afternoon classes; 16-385 replaces 11-411 |
+| Soft avoid Friday | Please no Friday classes | Pass | Pass | 1.05s | Friday courses 3 -> 3, on time, met=False |
+| Hard avoid Friday | No Friday classes at all | Pass | Pass | 1.02s | hard ban infeasible; 3 Friday course(s). Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380. |
+| Soft Tuesday/Thursday afternoon | Avoid Tuesday/Thursday afternoon classes | Pass | Pass | 4.09s | no Tuesday/Thursday afternoon classes; 16-385 replaces 11-411 |
+| Hard Tuesday/Thursday afternoon | Never schedule Tuesday or Thursday afternoon classes | Pass | Pass | 2.11s | no Tuesday/Thursday afternoon classes; 16-385 replaces 11-411 |
 | Graduate early | I want to graduate early | Pass | Pass | 0.15s | graduates Fall 2028; no-summer fastest is Spring 2029 |
-| Lighter junior spring | Keep a lighter junior spring | Pass | Pass | 2.20s | Spring 2028 45 -> 39, delay 0 |
-| Really need lighter | I really need a lighter junior spring | Pass | Pass | 2.29s | Spring 2028 45 -> 36, delay 0; medium was 39 |
-| Lighter next fall | Keep next fall lighter | Pass | Pass | 0.92s | Fall 2027 45 -> 39, delay 0 |
-| Delay is worth a lighter junior spring | I'd rather graduate a term later than have a heavy junior spring | Pass | Pass | 2.93s | Spring 2028 45 -> 39, delay 0, met=True |
-| Guessed year is overridden | Keep a lighter junior spring, max 45 units in junior spring | Pass | Pass | 1.08s | Spring 2028 is 45 units; Spring 2028 45 -> 45, delay 0 |
-| Graduate by Spring 2029 | must graduate by Spring 2029 | Pass | Pass | 1.60s | graduates Spring 2029 |
+| Lighter junior spring | Keep a lighter junior spring | Pass | Pass | 2.56s | Spring 2028 45 -> 39, delay 0 |
+| Really need lighter | I really need a lighter junior spring | Pass | Pass | 2.42s | Spring 2028 45 -> 36, delay 0; medium was 39 |
+| Lighter next fall | Keep next fall lighter | Pass | Pass | 0.93s | Fall 2027 45 -> 39, delay 0 |
+| Delay is worth a lighter junior spring | I'd rather graduate a term later than have a heavy junior spring | Pass | Pass | 2.90s | Spring 2028 45 -> 39, delay 0, met=True |
+| Guessed year is overridden | Keep a lighter junior spring, max 45 units in junior spring | Pass | Pass | 1.01s | Spring 2028 is 45 units; Spring 2028 45 -> 45, delay 0 |
+| Graduate by Spring 2029 | must graduate by Spring 2029 | Pass | Pass | 1.64s | graduates Spring 2029 |
 
 **Result:** **11 / 11** plans passed full degree validation and **11 / 11** honored the requested constraint:
 
@@ -93,30 +93,31 @@ To test solver reliability across majors and academic histories independently of
 
 | Student | Major | Scenario | `fastest` | `balanced` | `preferences` |
 |---|---|---|---|---|---|
-| `syn_cmu_cs_fresh` | Computer Science | `freshman` | Valid (Fall 2030, 0.25s) | Valid (Spring 2031, 0.82s) | Valid (Fall 2030, 0.77s) |
-| `syn_cmu_cs_soph` | Computer Science | `sophomore_on_track` | Valid (Spring 2029, 0.17s) | Valid (Spring 2030, 0.50s) | Valid (Spring 2029, 0.39s) |
-| `syn_cmu_cs_retake` | Computer Science | `retake_15-122` | Valid (Spring 2029, 0.16s) | Valid (Fall 2030, 0.61s) | Valid (Spring 2029, 0.35s) |
-| `syn_cmu_cs_behind` | Computer Science | `behind_pace` | Valid (Spring 2030, 0.29s) | Valid (Fall 2030, 0.49s) | Valid (Spring 2030, 0.83s) |
-| `syn_cmu_ai_fresh` | Artificial Intelligence | `freshman_ap_calculus` | Valid (Fall 2030, 0.27s) | Valid (Spring 2031, 20.09s) | Valid (Fall 2030, 15.63s) |
-| `syn_cmu_ai_soph` | Artificial Intelligence | `sophomore_on_track` | Valid (Spring 2029, 0.16s) | Valid (Spring 2030, 0.55s) | Valid (Spring 2029, 1.45s) |
-| `syn_cmu_ai_retake` | Artificial Intelligence | `retake_15-122` | Valid (Fall 2029, 0.25s) | Valid (Fall 2030, 0.48s) | Valid (Fall 2029, 5.89s) |
-| `syn_cmu_ai_behind` | Artificial Intelligence | `behind_pace` | Valid (Spring 2030, 0.34s) | Valid (Fall 2030, 2.04s) | Valid (Spring 2030, 31.94s) |
-| `syn_cmu_stats_fresh` | Statistics and Machine Learning | `freshman` | Valid (Fall 2030, 0.16s) | Valid (Spring 2031, 0.37s) | Valid (Fall 2030, 0.35s) |
-| `syn_cmu_stats_soph` | Statistics and Machine Learning | `sophomore_on_track` | Valid (Spring 2029, 0.08s) | Valid (Spring 2030, 0.36s) | Valid (Spring 2029, 0.23s) |
-| `syn_cmu_stats_retake` | Statistics and Machine Learning | `retake_15-122` | Valid (Fall 2029, 0.09s) | Valid (Fall 2030, 0.34s) | Valid (Fall 2029, 0.23s) |
-| `syn_cmu_stats_behind` | Statistics and Machine Learning | `behind_pace` | Valid (Spring 2030, 0.12s) | Valid (Fall 2030, 0.17s) | Valid (Spring 2030, 0.54s) |
+| `syn_cmu_cs_fresh` | Computer Science | `freshman` | Valid (Fall 2030, 0.23s) | Valid (Fall 2030, 0.42s) | Valid (Fall 2030, 0.75s) |
+| `syn_cmu_cs_soph` | Computer Science | `sophomore_on_track` | Valid (Spring 2029, 0.16s) | Valid (Spring 2029, 0.27s) | Valid (Spring 2029, 0.37s) |
+| `syn_cmu_cs_retake` | Computer Science | `retake_15-122` | Valid (Spring 2029, 0.15s) | Valid (Spring 2029, 0.29s) | Valid (Spring 2029, 0.32s) |
+| `syn_cmu_cs_behind` | Computer Science | `behind_pace` | Valid (Spring 2030, 0.26s) | Valid (Spring 2030, 0.35s) | Valid (Spring 2030, 0.86s) |
+| `syn_cmu_ai_fresh` | Artificial Intelligence | `freshman_ap_calculus` | Valid (Fall 2030, 0.27s) | Valid (Fall 2030, 7.18s) | Valid (Fall 2030, 16.34s) |
+| `syn_cmu_ai_soph` | Artificial Intelligence | `sophomore_on_track` | Valid (Spring 2029, 0.17s) | Valid (Spring 2029, 0.49s) | Valid (Spring 2029, 1.60s) |
+| `syn_cmu_ai_retake` | Artificial Intelligence | `retake_15-122` | Valid (Fall 2029, 0.26s) | Valid (Fall 2029, 1.54s) | Valid (Fall 2029, 6.36s) |
+| `syn_cmu_ai_behind` | Artificial Intelligence | `behind_pace` | Valid (Spring 2030, 0.36s) | Valid (Spring 2030, 4.48s) | Valid (Spring 2030, 35.11s) |
+| `syn_cmu_stats_fresh` | Statistics and Machine Learning | `freshman` | Valid (Fall 2030, 0.15s) | Valid (Fall 2030, 0.19s) | Valid (Fall 2030, 0.34s) |
+| `syn_cmu_stats_soph` | Statistics and Machine Learning | `sophomore_on_track` | Valid (Spring 2029, 0.11s) | Valid (Spring 2029, 0.16s) | Valid (Spring 2029, 0.20s) |
+| `syn_cmu_stats_retake` | Statistics and Machine Learning | `retake_15-122` | Valid (Fall 2029, 0.09s) | Valid (Fall 2029, 0.19s) | Valid (Fall 2029, 0.26s) |
+| `syn_cmu_stats_behind` | Statistics and Machine Learning | `behind_pace` | Valid (Spring 2030, 0.13s) | Valid (Spring 2030, 0.40s) | Valid (Spring 2030, 0.58s) |
 
 ### Solve-Time Distribution by Objective
 
 | Objective | Jobs | Min | Median | Max |
 |---|---|---|---|---|
-| `fastest` | 12 | 0.085s | 0.164s | 0.336s |
-| `balanced` | 12 | 0.166s | 0.496s | 20.091s |
-| `preferences` | 12 | 0.226s | 0.657s | 31.937s |
+| `fastest` | 12 | 0.092s | 0.167s | 0.364s |
+| `balanced` | 12 | 0.163s | 0.375s | 7.184s |
+| `preferences` | 12 | 0.202s | 0.664s | 35.111s |
 
 **Result:** **36 / 36** jobs were feasible and **36 / 36** passed `rules.validate_plan`.
 
-- **Latency observation:** `fastest` solved in under 0.35s for all 12 students. Two AI profiles (`syn_cmu_ai_fresh` under `balanced`/`preferences` and `syn_cmu_ai_behind` under `preferences`) took 15–32s due to larger multi-phase lexicographic search trees, which motivates the 60-second serverless timeout configured in `vercel.json`.
+- **Latency observation:** `fastest` solved in under 0.4s for all 12 students. The slowest `balanced` job took 7.2s and the slowest `preferences` job took 35.1s. These objectives use larger multi-phase lexicographic search trees, which motivates the 60-second serverless timeout configured in `vercel.json`.
+- **Graduation term under `balanced`:** `balanced` graduated in the same term as `fastest` for 12 / 12 students (the objective minimizes the last term first, then the heaviest term, then extra elective units).
 - **Stability repeat check:** Because `syn_cmu_stats_behind` under `preferences` showed an intermittent validation failure in an earlier branch (`DATA_COLLECTION.md`), we ran it 3 additional times in this process; **3 / 3** were feasible and valid (recorded separately from the 36-job matrix).
 
 ---

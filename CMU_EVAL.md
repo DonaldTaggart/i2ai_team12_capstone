@@ -19,7 +19,7 @@ Plans can land a few units over 360. Open gen-ed budgets are not reduced when a 
 | syn_cmu_ai_retake | Fall 2029 | 6 | 386 | 0.172 | yes |
 | syn_cmu_ai_behind | Spring 2030 | 7 | 386 | 0.228 | yes |
 
-`balanced` uses more terms and usually finishes in Fall 2030 or Spring 2031. `preferences` tracks `fastest` except for the slower AI freshman solve above. All 24 rows are valid.
+`balanced` graduates in the same term as `fastest` for all 8 students. `preferences` tracks `fastest` except for the slower AI freshman solve above. All 24 rows are valid.
 
 Warnings that do not fail validation: prerequisite leaves missing from `cmu_courses.json` are not enforced, and `99-101` has no meeting time in the offerings snapshot.
 

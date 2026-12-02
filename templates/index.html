@@ -850,6 +850,7 @@
       body.appendChild(solverBanner(validation));
       if (plan.summary) body.appendChild(el('p', plan.summary));
       if (data.friday_message) body.appendChild(el('p', data.friday_message, 'friday-note'));
+      if (data.window_message) body.appendChild(el('p', data.window_message, 'friday-note'));
       const summary = validation.summary || {};
       const total = summary.workload_after_plan != null ? summary.workload_after_plan : null;
       if (validation.valid) {
