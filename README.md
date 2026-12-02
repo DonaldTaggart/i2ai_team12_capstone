@@ -173,9 +173,21 @@ The latest [Evaluation and Guardrail Report](EVAL_REPORT.md) separates offline c
 
 Both live arms used the same model and six planning tasks. The LLM-only baseline had read-only lookup tools, but no CP-SAT solver or server repair loop. Four baseline sessions reached the 12-turn limit without a plan; two returned invalid plans. The full system produced six valid plans and met the report's preference-outcome criteria, including honestly reporting an infeasible Friday ban. One live request mapped `balanced` to `preferences`; the plan remained valid but workload balance was less even (live intent mapping 5/6). These are small-sample results, not universal guarantees or hosted-browser end-to-end tests.
 
+**Expanded evaluation (James Piper).** James extended the live evaluation to 30 paired tasks across the 12 synthetic students ([EVAL_LIVE_EXTENDED_gpt-6-luna-fixed.md](EVAL_LIVE_EXTENDED_gpt-6-luna-fixed.md)). These live runs were made with `OPENAI_API_KEY` against the `gpt-6-luna` model. The key is read from the environment and is not stored in the repository.
+
+| Extended evaluation | Result |
+|---|---|
+| Degree-valid plans: LLM-only vs. full system | 0/30 vs. 30/30 |
+| Stated preferences met or honestly disclosed (full system) | 26/30 (15/30 before his solver fixes, see [eval_archive/EVAL_LIVE_EXTENDED.md](eval_archive/EVAL_LIVE_EXTENDED.md)) |
+| Mean tokens per run: LLM-only vs. full system | 81,765 vs. 2,904 (about 28x fewer) |
+| Guardrail mutation suite ([MUTATION_EVAL.md](MUTATION_EVAL.md)) | 380/380 invalid mutations rejected; 0/83 valid edits falsely rejected |
+| Open-model comparison ([EVAL_MODEL_COMPARISON.md](EVAL_MODEL_COMPARISON.md)) | Preferences met: Qwen3-30B 27/30, Qwen3-4B 22/30 (28/30 valid plans, 2 refused with no plan returned) |
+
+The evaluation exposed three solver issues that James fixed: a time-of-day request with no weekday was dropped, courses that could not be avoided were not reported to the student, and the `balanced` objective could delay graduation. `balanced` now graduates in the same term as `fastest` for all 12 synthetic students. Each model ran once per task, so these are small-sample results.
+
 A concrete example: avoiding Tuesday/Thursday afternoons replaced 11-411 with 16-385 and produced zero meetings in the prohibited window. Live testing exposed and helped fix a weekday-name normalization bug. A lighter junior spring reduced modeled workload from 45 to 39 units without delaying graduation; stronger phrasing reduced it to 36 units in the offline test.
 
-The latest application regression suite has 121 tests, all passing in this checkout (`python -m unittest discover -v`; no API key required). Historical results: [CMU_EVAL.md](CMU_EVAL.md) (24/24 baseline), [EVAL_SUMMARY.md](EVAL_SUMMARY.md) (99/99 mock jobs), and [DATA_COLLECTION.md](DATA_COLLECTION.md) (107/108 across three earlier PR #3 runs; 103/103 local application tests at that time).
+The latest application regression suite has 131 tests, all passing in this checkout (`python -m unittest discover -v`; no API key required). Historical results: [CMU_EVAL.md](CMU_EVAL.md) (24/24 baseline), [EVAL_SUMMARY.md](EVAL_SUMMARY.md) (99/99 mock jobs), and [DATA_COLLECTION.md](DATA_COLLECTION.md) (107/108 across three earlier PR #3 runs; 103/103 local application tests at that time).
 
 ```bash
 python -m unittest discover -v
@@ -287,6 +299,6 @@ This prototype is a planning aid for simulated undergraduate degree planning in 
 - Hosted demo: [Degree Planner](https://degree-planner-kitkat.vercel.app)
 - Project board: [I2AI Team 12](https://github.com/users/DonaldTaggart/projects/1)
 - Skill documentation: [skill.md](skill.md)
-- Application regression tests: 121 passing (`python -m unittest discover -v`; no API key required)
+- Application regression tests: 131 passing (`python -m unittest discover -v`; no API key required)
 - Author bios are listed above.
 - Demo data is simulated, and credentials are limited to fictional accounts. Do not publish the client's identity or project details without permission.
