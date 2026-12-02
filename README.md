@@ -92,7 +92,7 @@ Advisors open `/advisor`, pick a caseload student, and approve or reject the stu
 | 1. Agentic workflow | [agent.py](agent.py) orchestrates tool calls, interprets preferences, obtains solver alternatives, checks results, and requests repairs. Feedback supports subsequent planning turns. |
 | 2. Pretrained model | An OpenAI chat model, configured through `OPENAI_MODEL` and `OPENAI_BASE_URL`, interprets requests and explains results. The checked-in default is `gpt-6-luna` through the CMU gateway; the actual hosted model must be confirmed. |
 | 3. Custom agentic tools | Six custom functions exposed via LLM-readable descriptions and parameter schemas in [tools.py](tools.py) and [solver_tool.py](solver_tool.py). See the tool list below. |
-| 4. Skill folder | [skill.md](skill.md) is available on the deployment owner’s main branch ([source](https://github.com/MoyangHuang/graydi_capstone/blob/main/skill.md)). It accompanies the agentic planning workflow. Example project workflow: interpret a student preference, invoke the solver, validate the returned alternatives, and explain the result. Confirm the skill file is also present in the submission repository. |
+| 4. Skill folder | [skill.md](skill.md) is in this repository. It accompanies the agentic planning workflow. Example project workflow: interpret a student preference, invoke the solver, validate the returned alternatives, and explain the result. |
 | 5. Evaluation | [eval_cmu.py](eval_cmu.py), [eval_solver.py](eval_solver.py), [eval_system.py](eval_system.py), [eval_live.py](eval_live.py), and the automated test suite measure modeled feasibility, plan validity, preferences, diversity and application behavior. See results below. |
 | 6. Data protection and simulation | Public academic catalog data and fictional student profiles; generation, integration and quality checks described below. |
 | 7. Safety guardrails | Session-bound tool context, solver constraints, independent validation, repair limits and advisor review. Measured with/without comparison: 7/7 invalid mutations rejected and 0/3 bad scripted replies shipped as valid; see Responsible AI. |
@@ -287,7 +287,7 @@ This prototype is a planning aid for simulated undergraduate degree planning in 
 
 - Hosted demo URL: [Degree Planner](https://graydi-planner-kitkat.vercel.app). Verify student and advisor logins and the full hosted workflow before submission.
 - Project board URL: pending team confirmation.
-- Skill documentation: [skill.md](https://github.com/MoyangHuang/graydi_capstone/blob/main/skill.md). Confirm local relative links and any required folder structure in the submission repository; confirm recent supporting paper with team.
+- Skill documentation: [skill.md](skill.md). Confirm recent supporting paper with team.
 - Latest application regression count and hosted-browser walkthrough: pending confirmation.
 - Four author bios included; obtain James Piper’s GitHub profile URL and confirm the bios with the team.
 - Confirm instructor and both assigned grading staff have repository access. Do not publish client identity or project details without client permission. Keep demo data simulated and credentials limited to fictional accounts.
