@@ -191,6 +191,18 @@ class SolverToolTests(unittest.TestCase):
         self.assertEqual(kwargs["base_url"], "https://ai-gateway.andrew.cmu.edu")
         self.assertEqual(kwargs["api_key"], "sk-test-not-real")
 
+    def test_course_meeting_keeps_offering_days_and_clock_times(self):
+        offerings = {
+            "CS101": {"schedule": {"Fall": {"days": ["Fri", "Mon", "Wed"], "start": "09:00", "end": "09:50"}}},
+        }
+        self.assertEqual(
+            agent._course_meeting(offerings, "CS101", "Fall 2027"),
+            {"days": ["Mon", "Wed", "Fri"], "start": "09:00", "end": "09:50"},
+        )
+        self.assertTrue(agent._meets_friday(offerings, "CS101", "Fall 2027"))
+        self.assertIsNone(agent._course_meeting(offerings, "ELECTIVE", "Fall 2027"))
+        self.assertIsNone(agent._course_meeting(offerings, "CS101", "not a term"))
+
 
 class DatasetWordingTests(unittest.TestCase):
     def test_prompt_is_solver_first_and_dataset_aware(self):

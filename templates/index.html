@@ -126,6 +126,29 @@
     .learn, .prereq, .note { display:block; color:var(--muted); font-size:.8rem; margin-top:.15rem; }
     .fri-badge { display:inline-block; margin-left:.35rem; padding:.02rem .42rem; border-radius:999px;
                  background:#fff4d6; color:#7a5200; font-size:.72rem; font-weight:700; }
+    .plan-view-bar { display:flex; justify-content:flex-end; margin:0 0 .65rem; }
+    .view-toggle { display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:#eef1f4; }
+    .view-toggle button { background:transparent; color:var(--muted); border-radius:0; padding:.28rem .8rem; font-size:.82rem; }
+    .view-toggle button.on { background:var(--brand); color:#fff; }
+    .term-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 .7rem; }
+    .term-chips button { background:#eef4fb; color:var(--brand); font-size:.82rem; padding:.32rem .7rem; }
+    .term-chips button.on { background:var(--brand); color:#fff; }
+    .week { border:1px solid var(--line); border-radius:12px; background:#fff; overflow-x:auto; overflow-y:hidden; }
+    .week-head { display:grid; grid-template-columns:3.4rem repeat(5, minmax(4.6rem, 1fr)); min-width:36rem;
+                 background:#f4f7fb; border-bottom:1px solid var(--line); font-size:.78rem; font-weight:700; color:var(--muted); text-align:center; }
+    .week-head div { padding:.45rem 0; }
+    .week-body { position:relative; display:grid; grid-template-columns:3.4rem minmax(0, 1fr); min-width:36rem; }
+    .week-times { position:relative; height:100%; }
+    .week-time { position:absolute; right:.35rem; margin-top:-.45em; font-size:.72rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .week-lines, .week-days { position:absolute; left:3.4rem; right:0; top:0; bottom:0; }
+    .week-days { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); }
+    .week-line { position:absolute; left:0; right:0; border-top:1px solid #eef0f2; }
+    .week-col { position:relative; border-left:1px solid #eef0f2; }
+    .slot { position:absolute; box-sizing:border-box; overflow:hidden; border-radius:6px; padding:.12rem .28rem;
+            background:#e7f0fb; color:#1d4e89; font-size:.74rem; line-height:1.2; }
+    .slot.fri { background:#fff4d6; color:#7a5200; }
+    .slot strong { display:block; font-size:.76rem; }
+    .week-note { margin:.45rem 0 0; }
     .chip-tag { display:inline-block; max-width:12rem; margin:.35rem .3rem 0 0; padding:.1rem .48rem; border-radius:999px; font-size:.72rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
     details.prereq { margin-top:.25rem; }
     details.prereq summary { cursor:pointer; font-size:.78rem; font-weight:600; color:var(--muted); }
@@ -361,6 +384,158 @@
       chip.title = also.length ? full + '. Also counts toward ' + also.join(', ') + '.' : full;
       wrap.appendChild(chip);
       return wrap;
+    }
+
+    const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const HOUR_PX = 46;
+
+    function clockMinutes(value) {
+      const parts = String(value || '').split(':');
+      return Number(parts[0]) * 60 + Number(parts[1] || 0);
+    }
+
+    function planPanels(plan, termCaps) {
+      const wrap = el('div', '', 'plan-panels');
+      const bar = el('div', '', 'plan-view-bar');
+      const toggle = el('div', '', 'view-toggle');
+      toggle.setAttribute('role', 'group');
+      toggle.setAttribute('aria-label', 'Plan view');
+      const listBtn = el('button', 'List');
+      const weekBtn = el('button', 'Week');
+      listBtn.type = 'button';
+      weekBtn.type = 'button';
+      const listPane = termsGrid(plan, termCaps);
+      const weekPane = weekView(plan);
+      function show(week) {
+        listBtn.classList.toggle('on', !week);
+        weekBtn.classList.toggle('on', week);
+        listBtn.setAttribute('aria-pressed', String(!week));
+        weekBtn.setAttribute('aria-pressed', String(week));
+        listPane.hidden = week;
+        weekPane.hidden = !week;
+      }
+      listBtn.addEventListener('click', () => show(false));
+      weekBtn.addEventListener('click', () => show(true));
+      show(false);
+      toggle.append(listBtn, weekBtn);
+      bar.appendChild(toggle);
+      wrap.append(bar, listPane, weekPane);
+      return wrap;
+    }
+
+    function weekView(plan) {
+      const wrap = el('div', '', 'week-view');
+      const chips = el('div', '', 'term-chips');
+      chips.setAttribute('role', 'tablist');
+      chips.setAttribute('aria-label', 'Term');
+      const stage = el('div');
+      const terms = plan.terms || [];
+      let selected = 0;
+      function paint() {
+        stage.replaceChildren(weekGrid(terms[selected] || { courses: [] }));
+        Array.from(chips.children).forEach((button, index) => {
+          const on = index === selected;
+          button.classList.toggle('on', on);
+          button.setAttribute('aria-selected', String(on));
+        });
+      }
+      terms.forEach((term, index) => {
+        const button = el('button', term.term || 'Term');
+        button.type = 'button';
+        button.setAttribute('role', 'tab');
+        button.addEventListener('click', () => { selected = index; paint(); });
+        chips.appendChild(button);
+      });
+      wrap.append(chips, stage);
+      paint();
+      return wrap;
+    }
+
+    function weekGrid(term) {
+      const courses = term.courses || [];
+      const scheduled = courses.filter(course => course.code !== 'ELECTIVE' && course.meeting && course.meeting.start && course.meeting.end);
+      const undated = courses.filter(course => course.code !== 'ELECTIVE' && !(course.meeting && course.meeting.start));
+      const open = courses.filter(course => course.code === 'ELECTIVE');
+      let startMin = 8 * 60;
+      let endMin = 18 * 60;
+      scheduled.forEach(course => {
+        startMin = Math.min(startMin, clockMinutes(course.meeting.start));
+        endMin = Math.max(endMin, clockMinutes(course.meeting.end));
+      });
+      startMin = Math.floor(startMin / 60) * 60;
+      endMin = Math.ceil(endMin / 60) * 60;
+      const height = ((endMin - startMin) / 60) * HOUR_PX;
+      const grid = el('div', '', 'week');
+      const head = el('div', '', 'week-head');
+      head.appendChild(el('div', ''));
+      WEEK_DAYS.forEach(day => head.appendChild(el('div', day)));
+      const body = el('div', '', 'week-body');
+      body.style.height = height + 'px';
+      const times = el('div', '', 'week-times');
+      for (let minute = startMin; minute <= endMin; minute += 60) {
+        const label = el('div', String(Math.floor(minute / 60)).padStart(2, '0') + ':00', 'week-time');
+        label.style.top = ((minute - startMin) / 60) * HOUR_PX + 'px';
+        times.appendChild(label);
+      }
+      const lines = el('div', '', 'week-lines');
+      for (let minute = startMin; minute <= endMin; minute += 60) {
+        const line = el('div', '', 'week-line');
+        line.style.top = ((minute - startMin) / 60) * HOUR_PX + 'px';
+        lines.appendChild(line);
+      }
+      const days = el('div', '', 'week-days');
+      WEEK_DAYS.forEach(day => days.appendChild(dayColumn(scheduled, day, startMin, endMin)));
+      body.append(times, lines, days);
+      grid.append(head, body);
+      const box = el('div');
+      box.appendChild(grid);
+      const notes = [];
+      if (undated.length) notes.push(undated.map(course => course.code).join(', ') + ' have no listed meeting time');
+      if (open.length) {
+        const units = open.reduce((sum, course) => sum + (course.units != null ? course.units : (course.credits || 0)), 0);
+        const noun = open.length === 1 ? 'open elective' : 'open electives';
+        notes.push(open.length + ' ' + noun + ' · ' + units + ' ' + UNIT_SHORT);
+      }
+      if (notes.length) box.appendChild(el('p', notes.join(' · '), 'hint week-note'));
+      return box;
+    }
+
+    function dayColumn(courses, day, startMin, endMin) {
+      const col = el('div', '', 'week-col');
+      const items = courses
+        .filter(course => (course.meeting.days || []).indexOf(day) !== -1)
+        .map(course => ({
+          course: course,
+          start: clockMinutes(course.meeting.start),
+          end: clockMinutes(course.meeting.end),
+        }))
+        .sort((a, b) => a.start - b.start || a.end - b.end);
+      const laneEnds = [];
+      items.forEach(item => {
+        let lane = laneEnds.findIndex(end => end <= item.start);
+        if (lane < 0) {
+          lane = laneEnds.length;
+          laneEnds.push(item.end);
+        } else {
+          laneEnds[lane] = item.end;
+        }
+        item.lane = lane;
+      });
+      const laneCount = Math.max(1, laneEnds.length);
+      items.forEach(item => {
+        const topMin = Math.max(startMin, item.start);
+        const bottomMin = Math.min(endMin, item.end);
+        const block = el('div', '', 'slot' + (day === 'Fri' ? ' fri' : ''));
+        block.style.top = ((topMin - startMin) / 60) * HOUR_PX + 'px';
+        block.style.height = Math.max(20, ((bottomMin - topMin) / 60) * HOUR_PX - 3) + 'px';
+        block.style.left = 'calc(' + item.lane + ' * (100% / ' + laneCount + ') + 2px)';
+        block.style.width = 'calc(100% / ' + laneCount + ' - 4px)';
+        const title = (item.course.title ? item.course.title + ', ' : '') + item.course.meeting.start + '–' + item.course.meeting.end;
+        block.title = item.course.code + ', ' + title;
+        block.append(el('strong', item.course.code), el('span', item.course.meeting.start + '–' + item.course.meeting.end));
+        col.appendChild(block);
+      });
+      return col;
     }
 
     function termsGrid(plan, termCaps) {
@@ -635,7 +810,7 @@
         box.appendChild(el('p', plan.review_reason || '', 'advisor-reason'));
         block.appendChild(box);
       }
-      block.appendChild(termsGrid(plan.plan || {terms: []}));
+      block.appendChild(planPanels(plan.plan || {terms: []}));
       tentativeEl.appendChild(block);
     }
     fetch('/api/plan/tentative').then(r => r.ok ? r.json() : null).then(data => { if (data) showTentative(data.tentative); });
@@ -712,7 +887,7 @@
         }
         body.appendChild(extra);
       }
-      body.appendChild(termsGrid(plan, data.term_caps));
+      body.appendChild(planPanels(plan, data.term_caps));
       body.appendChild(approveBar(data, scheduleIndex));
       return body;
     }

@@ -316,19 +316,35 @@ def _learning_value(course: dict, info: dict, major_name: str, requirement: dict
     return honest_learning_value(info, major_name, str(course.get("code") or ""))
 
 
-def _meets_friday(offerings: dict, code: str, term_label: str) -> bool:
+_DAY_ORDER = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def _course_meeting(offerings: dict, code: str, term_label: str) -> dict | None:
+    """Dated meeting for this course in the term's season, or None when it has none."""
     if not offerings or str(code).upper() in rules.ELECTIVE_CODES:
-        return False
+        return None
     try:
         season = rules.parse_term(term_label)[1]
     except ValueError:
-        return False
+        return None
     info = offerings.get(code) or {}
     schedule = (info.get("schedule") or {}).get(season)
     if not isinstance(schedule, dict):
-        return False
-    meeting = rules._meeting_interval(schedule)
-    return bool(meeting and "Fri" in meeting[0])
+        return None
+    parsed = rules._meeting_interval(schedule)
+    if parsed is None:
+        return None
+    days = parsed[0]
+    return {
+        "days": [day for day in _DAY_ORDER if day in days],
+        "start": schedule["start"],
+        "end": schedule["end"],
+    }
+
+
+def _meets_friday(offerings: dict, code: str, term_label: str) -> bool:
+    meeting = _course_meeting(offerings, code, term_label)
+    return bool(meeting and "Fri" in meeting["days"])
 
 
 def _prereq_label(info: dict) -> str:
@@ -367,7 +383,10 @@ def enrich_plan_rationales(plan: dict, catalog: dict, major: dict | None,
             prereq = _prereq_label(info)
             if prereq:
                 course["prerequisites"] = prereq
-            course["meets_friday"] = _meets_friday(offerings, code, label)
+            meeting = _course_meeting(offerings, code, label)
+            if meeting:
+                course["meeting"] = meeting
+            course["meets_friday"] = bool(meeting and "Fri" in meeting["days"])
     return plan
 
 
@@ -445,7 +464,10 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None,
             prereq = _prereq_label(info or {})
             if prereq:
                 course["prerequisites"] = prereq
-            course["meets_friday"] = _meets_friday(offerings, code, label)
+            meeting = _course_meeting(offerings, code, label)
+            if meeting:
+                course["meeting"] = meeting
+            course["meets_friday"] = bool(meeting and "Fri" in meeting["days"])
             courses.append(course)
         term_total = sum(int(course["units"] if unit == "units" else course["credits"]) for course in courses)
         if unit == "units":
