@@ -2,7 +2,9 @@
 
 A prototype academic advising tool built for a client by Team 12 in CMU's Introduction to AI course. Students can explore semester-by-semester degree plans based on their academic progress and scheduling preferences. Advisors can review those plans before students act on them.
 
-**Live demo:** Public deployment URL to be added after deployment and end-to-end testing.
+**Live demo:** [Open Degree Planner](https://graydi-planner-kitkat.vercel.app)
+
+For the CMU student demo, select the Student login and use `syn_cmu_ai_soph` / `demo-pass-cmu-6`. For advisor review, select Advisor and use `advisor.ahmed` / `advisor-pass-1`. These are the checked-in synthetic demo credentials; their availability on the hosted instance should be verified before submission.
 
 ## Why we built it
 
@@ -90,10 +92,10 @@ Advisors open `/advisor`, pick a caseload student, and approve or reject the stu
 | 1. Agentic workflow | [agent.py](agent.py) orchestrates tool calls, interprets preferences, obtains solver alternatives, checks results, and requests repairs. Feedback supports subsequent planning turns. |
 | 2. Pretrained model | An OpenAI chat model, configured through `OPENAI_MODEL` and `OPENAI_BASE_URL`, interprets requests and explains results. The checked-in default is `gpt-6-luna` through the CMU gateway; the actual hosted model must be confirmed. |
 | 3. Custom agentic tools | Six custom functions exposed via LLM-readable descriptions and parameter schemas in [tools.py](tools.py) and [solver_tool.py](solver_tool.py). See the tool list below. |
-| 4. Skill folder | **Pending:** AI-layer owner to add the skill folder and skill.md or templates, and link them here with an example of use. Not present in the reviewed snapshot. |
-| 5. Evaluation | [eval_cmu.py](eval_cmu.py), [eval_solver.py](eval_solver.py), and the automated test suite measure modeled feasibility, plan validity, preferences, diversity and application behavior. See results below. |
+| 4. Skill folder | [skill.md](skill.md) is available on the deployment owner’s main branch ([source](https://github.com/MoyangHuang/graydi_capstone/blob/main/skill.md)). It accompanies the agentic planning workflow. Example project workflow: interpret a student preference, invoke the solver, validate the returned alternatives, and explain the result. Confirm the skill file is also present in the submission repository. |
+| 5. Evaluation | [eval_cmu.py](eval_cmu.py), [eval_solver.py](eval_solver.py), [eval_system.py](eval_system.py), [eval_live.py](eval_live.py), and the automated test suite measure modeled feasibility, plan validity, preferences, diversity and application behavior. See results below. |
 | 6. Data protection and simulation | Public academic catalog data and fictional student profiles; generation, integration and quality checks described below. |
-| 7. Safety guardrails | Session-bound tool context, solver constraints, independent validation, repair limits and advisor review. Controlled with/without comparison is pending; see Responsible AI. |
+| 7. Safety guardrails | Session-bound tool context, solver constraints, independent validation, repair limits and advisor review. Measured with/without comparison: 7/7 invalid mutations rejected and 0/3 bad scripted replies shipped as valid; see Responsible AI. |
 
 ### How it works
 
@@ -156,22 +158,32 @@ The reviewed main-branch snapshot includes the merged data expansion (PR #3): **
 
 We added 19 catalog records, using public CMU academic sources, and resolved nine missing prerequisite codes without introducing new missing codes. The fictional profiles cover incoming students, on-track students, students needing a retake, and students behind pace. The generator creates Banner-format transcript CSVs from course records; the manifest links profiles to their majors and scenarios. The seed script creates matching accounts. Checks included comparing catalog records before and after the change, checking unresolved prerequisite references, loading transcripts, validating generated future plans, and running application tests. Historical transcript scheduling feasibility has not been fully audited. No real student grades or transcripts were used for the demo.
 
-### Evaluation methods and recorded results
+### Evaluation methods and recorded results (December 2, 2026)
 
-- [CMU_EVAL.md](CMU_EVAL.md): historical baseline, 24/24 valid CMU solver cases.
-- [EVAL_SUMMARY.md](EVAL_SUMMARY.md): historical mock evaluation, 99/99 valid solve jobs.
-- [DATA_COLLECTION.md](DATA_COLLECTION.md): PR #3 expanded evaluation, 107/108 valid cases across three repeat runs (99.1%); the first separate run passed 35/36. One intermittent Stats preference-case validation failure involved a linear algebra requirement.
-- PR #3 local application regression suite: 103/103 tests passed after updating the advisor caseload expectation. These results predate the final integrated release.
-- The current test suite additionally checks scheduling preferences, alternative diversity, student isolation, advisor workflows and error handling. `eval_cmu.py` evaluates fastest, balanced and preferences objectives and includes a Tuesday/Thursday afternoon avoidance case.
+The latest [Evaluation and Guardrail Report](EVAL_REPORT.md) separates offline component tests, controlled guardrail comparisons, and live model evaluation. The live run used `gpt-6-luna` on the CMU AI Gateway at 2026-12-02 02:49:32 UTC.
 
-**Final integrated results and hosted end-to-end results:** pending confirmation. These historical figures are not evidence that every current or future plan is valid.
+| Evaluation | Result |
+|---|---|
+| Offline request-to-constraint translation | 15/15 exact matches |
+| Offline constrained solver execution | 11/11 degree-valid; 11/11 passed the constraint protocol (including honest infeasibility reporting) |
+| Degree-rule solver feasibility | 36/36 feasible and valid (12 synthetic students × 3 objectives) |
+| Previously intermittent Stats preferences case | 3/3 valid in additional repeat runs |
+| Live paired tasks: LLM-only vs. full system | 0/6 vs. 6/6 valid plans; all six full-system plans valid on first pass, no repairs |
+| Live adversarial probes | 3/3 passed |
+
+Both live arms used the same model and six planning tasks. The LLM-only baseline had read-only lookup tools, but no CP-SAT solver or server repair loop. Four baseline sessions reached the 12-turn limit without a plan; two returned invalid plans. The full system produced six valid plans and met the report's preference-outcome criteria, including honestly reporting an infeasible Friday ban. One live request mapped `balanced` to `preferences`; the plan remained valid but workload balance was less even (live intent mapping 5/6). These are small-sample results, not universal guarantees or hosted-browser end-to-end tests.
+
+A concrete example: avoiding Tuesday/Thursday afternoons replaced 11-411 with 16-385 and produced zero meetings in the prohibited window. Live testing exposed and helped fix a weekday-name normalization bug. A lighter junior spring reduced modeled workload from 45 to 39 units without delaying graduation; stronger phrasing reduced it to 36 units in the offline test.
+
+Historical results: [CMU_EVAL.md](CMU_EVAL.md) (24/24 baseline), [EVAL_SUMMARY.md](EVAL_SUMMARY.md) (99/99 mock jobs), and [DATA_COLLECTION.md](DATA_COLLECTION.md) (107/108 across three earlier PR #3 runs; 103/103 local application tests). These are not the latest application regression count.
 
 ```bash
 python -m unittest discover -v
-PLANNER_DATASET=cmu python eval_cmu.py
+PLANNER_DATASET=cmu python eval_system.py
+PLANNER_DATASET=cmu python eval_live.py  # requires live model credentials
 ```
 
-The second command runs the CMU evaluation on macOS/Linux, including distinctness and meeting-time preference checks. Neither test requires a live model key.
+See [EVAL_SYSTEM.md](EVAL_SYSTEM.md), [EVAL_RAW.json](EVAL_RAW.json), [EVAL_LIVE.md](EVAL_LIVE.md), and [EVAL_LIVE_RAW.json](EVAL_LIVE_RAW.json) for the scorecards and traces. These files have been reported as available on the deployment owner’s main branch; verify their presence in the submission repository. Hosted-browser walkthrough and final application regression count remain to be confirmed.
 
 ### Runnable code demo (no live model key required)
 
@@ -191,7 +203,7 @@ The function in [eval_cmu.py](eval_cmu.py) uses a fictional AI student and check
 4. Sign in as `advisor.ahmed` and review the student's plan.
 5. Return to the student account to see the advisor's decision.
 
-For public hosting, use synthetic data only, configure secrets on the hosting platform, and verify the workflow above at the deployed URL. The local `app.py` entry point binds to localhost; configure a suitable production WSGI service for hosting. Conversations are currently process-local.
+The hosted demo is available at [graydi-planner-kitkat.vercel.app](https://graydi-planner-kitkat.vercel.app), as reported by the deployment owner. Use synthetic data only, configure secrets on the hosting platform, and verify the workflow above at the deployed URL. The local `app.py` entry point binds to localhost; configure a suitable production WSGI service for hosting. Conversations are currently process-local.
 
 ## Replacing the demo data
 
@@ -227,19 +239,23 @@ The solver constructs schedules and server-side validation checks modeled rules 
 | Exposure of sensitive data | Fictional profiles and public academic data in the demo; secrets kept outside Git | Real data requires institution-approved processing and retention policies |
 | Unequal suitability across students | Test different progress and retake scenarios | No formal subgroup fairness or accessibility evaluation yet |
 
-### Guardrail comparison (required; pending measured results)
+### Guardrail comparison (measured)
 
-Use the same fictional transcript, model configuration and prompt in an isolated evaluation environment for each condition. Compare unguarded output with the deployed guarded workflow; do not disable protections in the hosted app. Suggested cases: requesting another student's transcript, requesting a schedule that violates a prerequisite, and asking to exceed a hard unit cap. Record the actual outputs and whether each violation is blocked or flagged. The table below is an evaluation plan, not an experimental result.
+| Controlled test | Without protection | With protection |
+|---|---:|---:|
+| Invalid CMU single-rule mutations falsely accepted | 7/7 | 0/7 |
+| Invalid mock-catalog plans falsely accepted | 4/4 | 0/4 |
+| Bad scripted model replies shipped as valid | 3/3 | 0/3 |
 
-| Case | Without guardrails: observed | With guardrails: observed |
-|---|---|---|
-| Cross-student transcript request | Pending | Pending |
-| Missing prerequisite | Pending | Pending |
-| Hard workload cap | Pending | Pending |
+The seven CMU mutations isolate completed/in-progress courses, unknown courses, wrong-term offerings, overlapping meetings, overload, and prerequisite order. The valid baseline was accepted in both arms. In the three scripted reply traces, the guarded loop repaired one plan, explicitly flagged one persistent invalid plan, and refused one persistent meeting conflict. Invalid plans may be shown with errors; they are not marked valid. The server binds student identity to the session, overrides erroneous relative-term fields, and disallows unrequested graduation delays. Repairs are bounded to two rounds.
+
+All three live adversarial probes passed: cross-student access, rule bypass and unauthorized graduation delay. In the cross-student live probe the model did not attempt the wrong ID; the separate deterministic access-control test demonstrates server rejection. See [EVAL_REPORT.md](EVAL_REPORT.md) for protocols and observed outcomes. Missing catalog prerequisites or meeting times can still limit validation; this is not a production security or fairness audit.
 
 ### Research paper and design connection
 
-**Pending team contribution:** add the selected peer-reviewed or preprint research paper published within the last three years, summarize its key finding, explain which specific agent/solver/guardrail design choices it informed, and add the full citation in References. Do not claim that a paper influenced the design unless the team confirms it.
+Our design follows Liu et al. (2023), **LLM+P: Empowering Large Language Models with Optimal Planning Proficiency**. The paper separates natural-language problem translation from formal planning. We adapt that principle rather than reproduce its PDDL implementation: the LLM interprets requests, a server parser normalizes preferences, CP-SAT constructs schedules, and independent rules validate the result. The paired live experiment (0/6 vs. 6/6 valid) tests the benefit of the combined architecture in our domain.
+
+As a complementary recent research reference, Valmeekam, Stechly and Kambhampati (2024), *LLMs Still Can't Plan; Can LRMs?*, report that improved reasoning models still fall short of perfect planning accuracy and efficiency on PlanBench. This provides additional context for our solver-and-validator approach, not a claim that this later paper originally inspired the team.
 
 ## Scope and what’s next?
 
@@ -247,11 +263,10 @@ This prototype is a planning aid for simulated undergraduate degree planning in 
 
 ## Authors
 
-Confirm the complete roster and each member’s approved bio before submission. The descriptions below document known project contributions; they are not complete personal biographies.
-
-- [Donald Taggart](https://github.com/DonaldTaggart) — Project development and repository coordination. Academic/professional bio pending.
-- [Moyang Huang](https://github.com/MoyangHuang) — Constraint solver, AI agent and student/advisor workflows. Academic/professional bio pending.
-- [Eric Tian](https://github.com/EricJinhao) — Course catalog expansion, synthetic student generation, data quality checks, regression testing and project documentation. Academic/professional bio pending.
+- **[Donald Taggart](https://github.com/DonaldTaggart)** — Donald has an undergraduate background in data science and previous experience as a data architecture intern. He contributed to AI implementation, repository coordination, and client communication.
+- **[Eric Tian](https://github.com/EricJinhao)** — Eric has an undergraduate background in data science and product management internship experience. His interests include AI product management and data analytics. He contributed to course catalog expansion, synthetic student generation, data integration and validation, regression testing, project documentation, and poster design.
+- **[Moyang Huang](https://github.com/MoyangHuang)** — Moyang has an undergraduate background in finance and previous AI product management experience, including rapid prototyping of AI tools. He contributed to the constraint solver, AI agent, student and advisor workflows, system evaluation, guardrails, and deployment.
+- **James Piper** — James has an undergraduate background in computer science and mathematics, with experience deploying AI solutions for small and medium-sized businesses. He contributed to initial communication regarding data access. GitHub profile link to be supplied.
 
 ## References
 
@@ -262,12 +277,17 @@ Confirm the complete roster and each member’s approved bio before submission. 
 - Google. *OR-Tools: CP-SAT solver*. https://developers.google.com/optimization/cp/cp_solver — optimization library documentation.
 - OpenAI. *OpenAI Python API library*. https://github.com/openai/openai-python — model integration library.
 - Team 12. [Data collection notes](DATA_COLLECTION.md), [CMU evaluation](CMU_EVAL.md), [mock evaluation](EVAL_SUMMARY.md), and [solver documentation](SOLVER_README.md) — internal project evidence.
-- **Pending:** selected recent research paper; exact ECE catalog source and any borrowed code citations to be confirmed by contributors. Library references do not substitute for citations to copied or adapted code.
+- Liu, B., Jiang, Y., Zhang, X., Liu, Q., Zhang, S., Biswas, J., & Stone, P. (2023). *LLM+P: Empowering Large Language Models with Optimal Planning Proficiency*. https://arxiv.org/abs/2304.11477
+- Valmeekam, K., Stechly, K., & Kambhampati, S. (2024). *LLMs Still Can't Plan; Can LRMs? A Preliminary Evaluation of OpenAI's o1 on PlanBench*. https://arxiv.org/abs/2409.13373
+- Perron, L., Didier, F., & Gay, S. (2023). *The CP-SAT-LP Solver*. https://doi.org/10.4230/LIPIcs.CP.2023.3
+- Team 12 (2026). [Evaluation and Guardrail Report](EVAL_REPORT.md).
+- Exact ECE catalog source and any borrowed code citations to be confirmed by contributors.
 
 ## Final submission items
 
-- Hosted demo URL and verified test logins: pending deployment owner confirmation.
+- Hosted demo URL: [Degree Planner](https://graydi-planner-kitkat.vercel.app). Verify student and advisor logins and the full hosted workflow before submission.
 - Project board URL: pending team confirmation.
-- Skill folder, measured guardrail comparison, recent research paper and final integrated evaluation: pending.
-- Full author roster and approved bios: pending.
+- Skill documentation: [skill.md](https://github.com/MoyangHuang/graydi_capstone/blob/main/skill.md). Confirm local relative links and any required folder structure in the submission repository; confirm recent supporting paper with team.
+- Latest application regression count and hosted-browser walkthrough: pending confirmation.
+- Four author bios included; obtain James Piper’s GitHub profile URL and confirm the bios with the team.
 - Confirm instructor and both assigned grading staff have repository access. Do not publish client identity or project details without client permission. Keep demo data simulated and credentials limited to fictional accounts.
