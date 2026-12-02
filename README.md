@@ -265,7 +265,7 @@ This prototype is a planning aid for simulated undergraduate degree planning in 
 
 - **[Donald Taggart](https://github.com/DonaldTaggart)** — Donald has an undergraduate background in data science and previous experience as a data architecture intern. He contributed to AI implementation, repository coordination, and client communication.
 - **[Eric Tian](https://github.com/EricJinhao)** — Eric has an undergraduate background in data science and product management internship experience. His interests include AI product management and data analytics. He contributed to course catalog expansion, synthetic student generation, data integration and validation, regression testing, project documentation, and poster design.
-- **[Moyang Huang](https://github.com/MoyangHuang)** — Moyang has an undergraduate background in finance and previous AI product management experience, including rapid prototyping of AI tools. She contributed to the constraint solver, AI agent, student and advisor workflows, system evaluation, guardrails, and deployment.
+- **[Moyang Huang](https://github.com/MoyangHuang)** — Moyang has an undergraduate background in finance and previous AI product management experience, including rapid prototyping of AI tools. He contributed to the constraint solver, AI agent, student and advisor workflows, system evaluation, guardrails, and deployment.
 - **[James Piper](https://github.com/JamesPiperWork)** — James has an undergraduate background in computer science and mathematics, with experience deploying AI solutions for small and medium-sized businesses. He contributed to initial communication regarding data access.
 
 ## References
