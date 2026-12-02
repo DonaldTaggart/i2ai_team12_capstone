@@ -287,7 +287,7 @@ def run_llm_only_baseline(client, task: dict, catalog: dict, majors: dict, offer
             max_completion_tokens=config.MAX_COMPLETION_TOKENS,
             tools=ro_schemas,
             messages=messages,
-            reasoning_effort="none",
+            **config.reasoning_kwargs(),
         )
         choice = resp.choices[0]
         msg = choice.message
@@ -361,6 +361,7 @@ def run_llm_only_baseline(client, task: dict, catalog: dict, majors: dict, offer
         "preference_detail": pref_detail,
         "plan": plan_terms,
         "error_note": error_note,
+        "final_text": final_text,
     }
 
 
@@ -465,9 +466,11 @@ def run_full_system(client, task: dict, catalog: dict, offerings: dict) -> dict:
         "preference_met": pref_ok,
         "preference_detail": pref_detail,
         "friday_message": res.get("friday_message"),
+        "window_message": res.get("window_message"),
         "schedule_summary": sched["plan"].get("summary", ""),
         "plan": plan_terms,
         "plan_error": plan_error,
+        "final_text": tele["final_text"],
     }
 
 

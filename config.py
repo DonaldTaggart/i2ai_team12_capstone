@@ -47,6 +47,13 @@ def openai_base_url() -> str:
 
 MODEL = model_name()
 MAX_COMPLETION_TOKENS = 12000
+
+
+def reasoning_kwargs() -> dict:
+    """reasoning_effort for chat.completions.create. Default 'none' (gpt-6-luna).
+    Set OPENAI_REASONING_EFFORT=omit for servers that reject the parameter (e.g. vLLM)."""
+    value = os.environ.get("OPENAI_REASONING_EFFORT", "none").strip()
+    return {} if value.lower() in ("", "omit") else {"reasoning_effort": value}
 MAX_AGENT_TURNS = 25   # model calls per plan (tool rounds + repair rounds)
 MAX_REPAIRS = 2        # times we send validation errors back to the model
 DEFAULT_SCHEDULE_COUNT = 2
