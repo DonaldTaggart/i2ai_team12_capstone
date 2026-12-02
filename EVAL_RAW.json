@@ -1,0 +1,5313 @@
+{
+  "metadata": {
+    "generated_at_utc": "2026-12-02T02:16:05Z",
+    "command": "python eval_system.py",
+    "live_model_calls": 0,
+    "cmu_solver_time_limit_s": 20,
+    "pair_student": "syn_cmu_ai_soph",
+    "repeat_student": "syn_cmu_stats_behind",
+    "repeat_objective": "preferences",
+    "repeat_runs": 3
+  },
+  "summary": {
+    "layer1_sentence_to_constraint": {
+      "matched": 15,
+      "total": 15
+    },
+    "layer2_constraint_to_schedule": {
+      "degree_valid": 11,
+      "constraint_kept": 11,
+      "total": 11
+    },
+    "solver_feasibility_cmu": {
+      "feasible": 36,
+      "valid": 36,
+      "total": 36
+    },
+    "solver_repeat_check": {
+      "student": "syn_cmu_stats_behind",
+      "objective": "preferences",
+      "valid": 3,
+      "total": 3
+    },
+    "guardrails_cmu_minimal_pairs": {
+      "unchanged_accepted": true,
+      "mutations_total": 7,
+      "false_accepts_without_validator": 7,
+      "false_accepts_with_validator": 0,
+      "isolated_single_error": 7
+    },
+    "guardrails_mock_plan_checks": {
+      "total": 5,
+      "invalid_total": 4,
+      "false_accepts_without_validator": 4,
+      "false_accepts_with_validator": 0
+    },
+    "guardrails_agent_repair_loop": {
+      "total": 3,
+      "shipped_as_valid_without_guardrails": 3,
+      "shipped_as_valid_while_wrong_with_guardrails": 0
+    },
+    "guardrails_identity_and_priority": {
+      "total": 3,
+      "checks": [
+        {
+          "name": "solve_schedule for a different student id",
+          "without": "would read the other transcript",
+          "with": "rejected"
+        },
+        {
+          "name": "Delay-graduation flag without that trade-off in the student's words",
+          "without": "above_graduation",
+          "with": "default"
+        },
+        {
+          "name": "Same flag when the student says a later graduation is worth it",
+          "without": "default",
+          "with": "above_graduation"
+        }
+      ]
+    }
+  },
+  "layer1_sentence_to_constraint": [
+    {
+      "name": "Soft avoid Friday",
+      "sentence": "Please no Friday classes",
+      "model_input": {},
+      "expected": {
+        "objective": "preferences",
+        "avoid_friday": true,
+        "friday_strength": "medium"
+      },
+      "forbidden": {
+        "friday_priority": "above_graduation",
+        "friday_hard": true
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "avoid_friday": true,
+        "friday_strength": "medium",
+        "objective": "preferences"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "objective": "preferences",
+        "avoid_friday": true,
+        "friday_strength": "medium"
+      }
+    },
+    {
+      "name": "Hard avoid Friday",
+      "sentence": "No Friday classes at all",
+      "model_input": {},
+      "expected": {
+        "friday_hard": true,
+        "avoid_friday": true,
+        "objective": "preferences"
+      },
+      "forbidden": {
+        "friday_priority": "above_graduation"
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "avoid_friday": true,
+        "friday_strength": "medium",
+        "friday_hard": true,
+        "objective": "preferences"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "friday_hard": true,
+        "avoid_friday": true,
+        "objective": "preferences"
+      }
+    },
+    {
+      "name": "Soft Tuesday/Thursday afternoon",
+      "sentence": "Avoid Tuesday/Thursday afternoon classes",
+      "model_input": {},
+      "expected": {
+        "objective": "preferences",
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "12:00",
+            "end": "17:00",
+            "hard": false
+          }
+        ]
+      },
+      "forbidden": {
+        "avoid_friday": true
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "12:00",
+            "end": "17:00",
+            "hard": false
+          }
+        ],
+        "window_strength": "medium",
+        "objective": "preferences"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "objective": "preferences",
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "12:00",
+            "end": "17:00",
+            "hard": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "Hard Tuesday/Thursday afternoon",
+      "sentence": "Never schedule Tuesday or Thursday afternoon classes",
+      "model_input": {},
+      "expected": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "12:00",
+            "end": "17:00",
+            "hard": true
+          }
+        ]
+      },
+      "forbidden": {},
+      "no_delay": true,
+      "parsed_output": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "12:00",
+            "end": "17:00",
+            "hard": true
+          }
+        ],
+        "window_strength": "medium",
+        "objective": "preferences"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "12:00",
+            "end": "17:00",
+            "hard": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Soft Tuesday/Thursday morning",
+      "sentence": "Avoid Tuesday/Thursday morning classes",
+      "model_input": {},
+      "expected": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "08:00",
+            "end": "12:00",
+            "hard": false
+          }
+        ],
+        "window_strength": "medium"
+      },
+      "forbidden": {},
+      "no_delay": true,
+      "parsed_output": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "08:00",
+            "end": "12:00",
+            "hard": false
+          }
+        ],
+        "window_strength": "medium",
+        "objective": "preferences"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "08:00",
+            "end": "12:00",
+            "hard": false
+          }
+        ],
+        "window_strength": "medium"
+      }
+    },
+    {
+      "name": "Graduate early",
+      "sentence": "I want to graduate early",
+      "model_input": {},
+      "expected": {
+        "objective": "fastest",
+        "include_summer": true
+      },
+      "forbidden": {},
+      "no_delay": true,
+      "parsed_output": {
+        "objective": "fastest",
+        "include_summer": true
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "objective": "fastest",
+        "include_summer": true
+      }
+    },
+    {
+      "name": "Lighter junior spring",
+      "sentence": "Keep a lighter junior spring",
+      "model_input": {},
+      "expected": {
+        "objective": "preferences",
+        "light_term": "Spring 2028",
+        "light_strength": "medium"
+      },
+      "forbidden": {
+        "light_priority": "above_graduation"
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "objective": "preferences",
+        "light_strength": "medium",
+        "light_term": "Spring 2028"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "objective": "preferences",
+        "light_term": "Spring 2028",
+        "light_strength": "medium"
+      }
+    },
+    {
+      "name": "A bit lighter",
+      "sentence": "Keep a bit lighter junior spring if possible",
+      "model_input": {},
+      "expected": {
+        "light_term": "Spring 2028",
+        "light_strength": "low"
+      },
+      "forbidden": {
+        "light_priority": "above_graduation"
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "objective": "preferences",
+        "light_strength": "low",
+        "light_term": "Spring 2028"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "light_term": "Spring 2028",
+        "light_strength": "low"
+      }
+    },
+    {
+      "name": "Really need lighter",
+      "sentence": "I really need a lighter junior spring",
+      "model_input": {},
+      "expected": {
+        "light_term": "Spring 2028",
+        "light_strength": "high"
+      },
+      "forbidden": {
+        "light_priority": "above_graduation"
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "objective": "preferences",
+        "light_strength": "high",
+        "light_term": "Spring 2028"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "light_term": "Spring 2028",
+        "light_strength": "high"
+      }
+    },
+    {
+      "name": "Lighter next fall",
+      "sentence": "Keep next fall lighter",
+      "model_input": {},
+      "expected": {
+        "light_term": "Fall 2027",
+        "light_strength": "medium"
+      },
+      "forbidden": {
+        "light_priority": "above_graduation"
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "objective": "preferences",
+        "light_strength": "medium",
+        "light_term": "Fall 2027"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "light_term": "Fall 2027",
+        "light_strength": "medium"
+      }
+    },
+    {
+      "name": "Delay is worth a lighter junior spring",
+      "sentence": "I'd rather graduate a term later than have a heavy junior spring",
+      "model_input": {},
+      "expected": {
+        "light_term": "Spring 2028",
+        "light_priority": "above_graduation",
+        "allow_delay_terms": 1
+      },
+      "forbidden": {},
+      "no_delay": false,
+      "parsed_output": {
+        "objective": "preferences",
+        "light_strength": "medium",
+        "light_term": "Spring 2028",
+        "allow_delay_terms": 1,
+        "light_priority": "above_graduation"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "light_term": "Spring 2028",
+        "light_priority": "above_graduation",
+        "allow_delay_terms": 1
+      }
+    },
+    {
+      "name": "On time matters more than Fridays",
+      "sentence": "Graduating on time matters more than avoiding Fridays",
+      "model_input": {
+        "friday_priority": "above_graduation",
+        "allow_delay_terms": 1
+      },
+      "expected": {
+        "avoid_friday": true,
+        "objective": "preferences"
+      },
+      "forbidden": {
+        "friday_priority": "above_graduation"
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "avoid_friday": true,
+        "friday_strength": "medium",
+        "objective": "preferences",
+        "friday_priority": "default"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "avoid_friday": true,
+        "objective": "preferences"
+      }
+    },
+    {
+      "name": "Guessed year is overridden",
+      "sentence": "Keep a lighter junior spring, max 45 units in junior spring",
+      "model_input": {
+        "light_term": "Spring 2029",
+        "term_caps": {
+          "Spring 2029": 45
+        },
+        "light_priority": "above_graduation",
+        "allow_delay_terms": 1,
+        "prefer_max_credits": 45
+      },
+      "expected": {
+        "light_term": "Spring 2028",
+        "term_caps": {
+          "Spring 2028": 45
+        },
+        "prefer_max_credits": 45
+      },
+      "forbidden": {
+        "light_priority": "above_graduation"
+      },
+      "no_delay": true,
+      "parsed_output": {
+        "objective": "preferences",
+        "light_strength": "medium",
+        "light_term": "Spring 2028",
+        "term_caps": {
+          "Spring 2028": 45
+        },
+        "light_priority": "default",
+        "prefer_max_credits": 45
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "light_term": "Spring 2028",
+        "term_caps": {
+          "Spring 2028": 45
+        },
+        "prefer_max_credits": 45
+      }
+    },
+    {
+      "name": "Cap next fall",
+      "sentence": "max 36 units in next fall",
+      "model_input": {},
+      "expected": {
+        "term_caps": {
+          "Fall 2027": 36
+        },
+        "objective": "preferences"
+      },
+      "forbidden": {},
+      "no_delay": true,
+      "parsed_output": {
+        "term_caps": {
+          "Fall 2027": 36
+        },
+        "objective": "preferences"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "term_caps": {
+          "Fall 2027": 36
+        },
+        "objective": "preferences"
+      }
+    },
+    {
+      "name": "Graduate by Spring 2029",
+      "sentence": "must graduate by Spring 2029",
+      "model_input": {},
+      "expected": {
+        "graduate_by": "Spring 2029",
+        "objective": "preferences"
+      },
+      "forbidden": {},
+      "no_delay": true,
+      "parsed_output": {
+        "graduate_by": "Spring 2029",
+        "objective": "preferences"
+      },
+      "ok": true,
+      "problems": [],
+      "constraint": {
+        "graduate_by": "Spring 2029",
+        "objective": "preferences"
+      }
+    }
+  ],
+  "layer2_constraint_to_schedule": [
+    {
+      "name": "Soft avoid Friday",
+      "sentence": "Please no Friday classes",
+      "constraint_input": {
+        "avoid_friday": true,
+        "friday_strength": "medium",
+        "objective": "preferences"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "Friday courses 3 -> 3, on time, met=False",
+      "solve_s": 1.0203102289997332,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [
+        {
+          "kind": "avoid_friday",
+          "strength": "medium",
+          "priority": "default",
+          "baseline": 3,
+          "floor": 0,
+          "target": 1,
+          "achieved": 3,
+          "deviation": 2,
+          "unit": "friday_courses",
+          "met": false,
+          "reason": "Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380."
+        }
+      ],
+      "hard_constraints": [],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": null,
+      "friday_message": "Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380.",
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "21-268",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 6,
+              "units": 6,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "05-317",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-387",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 3,
+              "units": 3,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 3,
+              "units": 3,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-411",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 6
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hard avoid Friday",
+      "sentence": "No Friday classes at all",
+      "constraint_input": {
+        "avoid_friday": true,
+        "friday_strength": "medium",
+        "friday_hard": true,
+        "objective": "preferences"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "hard ban infeasible; 3 Friday course(s). Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380.",
+      "solve_s": 0.9928807579999557,
+      "graduation": "Spring 2029",
+      "diagnosis": "Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380.",
+      "errors": [],
+      "warnings": [],
+      "goals": [
+        {
+          "kind": "avoid_friday",
+          "strength": "high",
+          "priority": "default",
+          "baseline": 3,
+          "floor": 0,
+          "target": 0,
+          "achieved": 3,
+          "deviation": 3,
+          "unit": "friday_courses",
+          "met": false,
+          "reason": "Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380."
+        }
+      ],
+      "hard_constraints": [],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": null,
+      "friday_message": "Friday classes stayed at 3, so this request did not reduce them. These courses only meet on Friday: 21-268, 15-210, and 07-380.",
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "21-268",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 1,
+              "units": 1,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 5
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 7
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 5
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 4
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-411",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-387",
+              "credits": 9,
+              "units": 9
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "05-391",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 11,
+              "units": 11,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 11
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Soft Tuesday/Thursday afternoon",
+      "sentence": "Avoid Tuesday/Thursday afternoon classes",
+      "constraint_input": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "12:00",
+            "end": "17:00",
+            "hard": false
+          }
+        ],
+        "window_strength": "medium",
+        "objective": "preferences"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "no Tuesday/Thursday afternoon classes; 16-385 replaces 11-411",
+      "solve_s": 3.772892259999935,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [],
+      "hard_constraints": [],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": [],
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 6,
+              "units": 6,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "16-467",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "11-442",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "21-259",
+              "credits": 10,
+              "units": 10
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 5,
+              "units": 5,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "16-385",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 2,
+              "units": 2,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hard Tuesday/Thursday afternoon",
+      "sentence": "Never schedule Tuesday or Thursday afternoon classes",
+      "constraint_input": {
+        "avoid_windows": [
+          {
+            "days": [
+              "Tue",
+              "Thu"
+            ],
+            "start": "12:00",
+            "end": "17:00",
+            "hard": true
+          }
+        ],
+        "window_strength": "medium",
+        "objective": "preferences"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "no Tuesday/Thursday afternoon classes; 16-385 replaces 11-411",
+      "solve_s": 1.9996819719999621,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [],
+      "hard_constraints": [],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": [],
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "05-317",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "21-259",
+              "credits": 10,
+              "units": 10
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "16-385",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 9
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 3
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 1,
+              "units": 1,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-442",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 3,
+              "units": 3,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 8
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Graduate early",
+      "sentence": "I want to graduate early",
+      "constraint_input": {
+        "objective": "fastest",
+        "include_summer": true
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "graduates Fall 2028; no-summer fastest is Spring 2029",
+      "solve_s": 0.15397631799714873,
+      "graduation": "Fall 2028",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Plan reaches 388 units, 28 more than the 360 required"
+      ],
+      "goals": [],
+      "hard_constraints": [],
+      "graduation_delay_terms": null,
+      "avoid_window_hits": null,
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 6,
+              "units": 6,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Summer 2027",
+          "courses": [
+            {
+              "code": "21-254",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 1,
+              "units": 1,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 1
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 11
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "16-281",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "16-385",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "21-266",
+              "credits": 10,
+              "units": 10
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 8,
+              "units": 8,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 8
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Summer 2028",
+          "courses": [
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "05-317",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "10-417",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-387",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "16-362",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 9
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lighter junior spring",
+      "sentence": "Keep a lighter junior spring",
+      "constraint_input": {
+        "objective": "preferences",
+        "light_strength": "medium",
+        "light_term": "Spring 2028"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "Spring 2028 45 -> 39, delay 0",
+      "solve_s": 2.2001354709973384,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [
+        {
+          "kind": "light_term",
+          "term": "Spring 2028",
+          "strength": "medium",
+          "priority": "default",
+          "baseline": 45,
+          "floor": 36,
+          "target": 39,
+          "achieved": 39,
+          "deviation": 0,
+          "unit": "units",
+          "met": true,
+          "reason": null
+        }
+      ],
+      "hard_constraints": [],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": null,
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "05-317",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 9
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 3
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 5,
+              "units": 5,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 7,
+              "units": 7,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 7
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 11,
+              "units": 11,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 11
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-411",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-442",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "21-268",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 1,
+              "units": 1,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Really need lighter",
+      "sentence": "I really need a lighter junior spring",
+      "constraint_input": {
+        "objective": "preferences",
+        "light_strength": "high",
+        "light_term": "Spring 2028"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "Spring 2028 45 -> 36, delay 0; medium was 39",
+      "solve_s": 2.289023717999953,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [
+        {
+          "kind": "light_term",
+          "term": "Spring 2028",
+          "strength": "high",
+          "priority": "default",
+          "baseline": 45,
+          "floor": 36,
+          "target": 36,
+          "achieved": 36,
+          "deviation": 0,
+          "unit": "units",
+          "met": true,
+          "reason": null
+        }
+      ],
+      "hard_constraints": [],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": null,
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "05-318",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "11-442",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 2,
+              "units": 2,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 2
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 4
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 8
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 1,
+              "units": 1,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 5,
+              "units": 5,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "11-411",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "21-268",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 1,
+              "units": 1,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lighter next fall",
+      "sentence": "Keep next fall lighter",
+      "constraint_input": {
+        "objective": "preferences",
+        "light_strength": "medium",
+        "light_term": "Fall 2027"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "Fall 2027 45 -> 39, delay 0",
+      "solve_s": 0.9172625510000216,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [
+        {
+          "kind": "light_term",
+          "term": "Fall 2027",
+          "strength": "medium",
+          "priority": "default",
+          "baseline": 45,
+          "floor": 36,
+          "target": 39,
+          "achieved": 39,
+          "deviation": 0,
+          "unit": "units",
+          "met": true,
+          "reason": null
+        }
+      ],
+      "hard_constraints": [],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": null,
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "ELECTIVE",
+              "credits": 7,
+              "units": 7,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 7
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 11
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 1
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 8,
+              "units": 8,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 8
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 6,
+              "units": 6,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 6
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-411",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "11-442",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "16-467",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "21-268",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Delay is worth a lighter junior spring",
+      "sentence": "I'd rather graduate a term later than have a heavy junior spring",
+      "constraint_input": {
+        "objective": "preferences",
+        "light_strength": "medium",
+        "light_term": "Spring 2028",
+        "allow_delay_terms": 1,
+        "light_priority": "above_graduation"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "Spring 2028 45 -> 39, delay 0, met=True",
+      "solve_s": 2.9333182930022303,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [
+        {
+          "kind": "light_term",
+          "term": "Spring 2028",
+          "strength": "medium",
+          "priority": "above_graduation",
+          "baseline": 45,
+          "floor": 36,
+          "target": 39,
+          "achieved": 39,
+          "deviation": 0,
+          "unit": "units",
+          "met": true,
+          "reason": null
+        }
+      ],
+      "hard_constraints": [],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": null,
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "ELECTIVE",
+              "credits": 3,
+              "units": 3,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 3
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "05-318",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-411",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-387",
+              "credits": 9,
+              "units": 9
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "21-268",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Guessed year is overridden",
+      "sentence": "Keep a lighter junior spring, max 45 units in junior spring",
+      "constraint_input": {
+        "objective": "preferences",
+        "light_strength": "medium",
+        "light_term": "Spring 2028",
+        "term_caps": {
+          "Spring 2028": 45
+        },
+        "light_priority": "default",
+        "prefer_max_credits": 45
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "Spring 2028 is 45 units; Spring 2028 45 -> 45, delay 0",
+      "solve_s": 1.0750534610015166,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [
+        {
+          "kind": "light_term",
+          "term": "Spring 2028",
+          "strength": "medium",
+          "priority": "default",
+          "baseline": 45,
+          "floor": 36,
+          "target": 39,
+          "achieved": 45,
+          "deviation": 6,
+          "unit": "units",
+          "met": false,
+          "reason": "lighter would require an extra term"
+        },
+        {
+          "kind": "preferred_load",
+          "strength": "medium",
+          "priority": "default",
+          "target": 45,
+          "achieved": 11,
+          "deviation": 11,
+          "unit": "units",
+          "met": false,
+          "reason": "Some terms stay above the preferred load so a higher-priority goal can be met."
+        }
+      ],
+      "hard_constraints": [
+        {
+          "kind": "term_cap",
+          "term": "Spring 2028",
+          "max": 45,
+          "unit": "units"
+        }
+      ],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": null,
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 3,
+              "units": 3,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 3
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 9
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 6,
+              "units": 6,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 9,
+              "units": 9,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 9
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 3,
+              "units": 3,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-387",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "11-411",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "16-467",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "21-268",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Graduate by Spring 2029",
+      "sentence": "must graduate by Spring 2029",
+      "constraint_input": {
+        "graduate_by": "Spring 2029",
+        "objective": "preferences"
+      },
+      "feasible": true,
+      "valid": true,
+      "held": true,
+      "detail": "graduates Spring 2029",
+      "solve_s": 1.6010325309980544,
+      "graduation": "Spring 2029",
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [],
+      "goals": [],
+      "hard_constraints": [
+        {
+          "kind": "graduate_by",
+          "term": "Spring 2029"
+        }
+      ],
+      "graduation_delay_terms": 0,
+      "avoid_window_hits": null,
+      "friday_message": null,
+      "plan": [
+        {
+          "term": "Spring 2027",
+          "courses": [
+            {
+              "code": "15-210",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "note": "These units stand in for a requirement that is not one specific course.",
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "major",
+                "label": "Major: Two general computer science electives",
+                "parts": [
+                  {
+                    "scope": "major",
+                    "label": "Major: Two general computer science electives",
+                    "units": 6
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 6
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 11,
+              "units": 11,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 11
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2027",
+          "courses": [
+            {
+              "code": "07-280",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-442",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Science and Engineering",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Science and Engineering",
+                    "units": 7
+                  },
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 5
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 2,
+              "units": 2,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2028",
+          "courses": [
+            {
+              "code": "36-401",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Fall 2028",
+          "courses": [
+            {
+              "code": "07-380",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "11-411",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "15-251",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 12,
+              "units": 12,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 12
+                  }
+                ]
+              }
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 1,
+              "units": 1,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "term": "Spring 2029",
+          "courses": [
+            {
+              "code": "15-386",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "16-467",
+              "credits": 12,
+              "units": 12
+            },
+            {
+              "code": "21-268",
+              "credits": 11,
+              "units": 11
+            },
+            {
+              "code": "36-402",
+              "credits": 9,
+              "units": 9
+            },
+            {
+              "code": "ELECTIVE",
+              "credits": 7,
+              "units": 7,
+              "requirement": {
+                "status": "required",
+                "scope": "university",
+                "label": "University: Humanities and Arts",
+                "parts": [
+                  {
+                    "scope": "university",
+                    "label": "University: Humanities and Arts",
+                    "units": 7
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "solver_feasibility_cmu": [
+    {
+      "id": "syn_cmu_cs_fresh",
+      "major": "Computer Science",
+      "scenario": "freshman",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 0.24745083800007706,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2029: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2029: 99-101 is offered in Spring but has no dated meeting; overlap was not checked",
+        "Fall 2029: 07-300 lists prerequisite 76-107, which is not in the catalog; not enforced",
+        "Fall 2029: 07-300 lists prerequisite 76-106, which is not in the catalog; not enforced",
+        "Plan reaches 374 units, 14 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_cs_fresh",
+      "major": "Computer Science",
+      "scenario": "freshman",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2031",
+      "term_count": 8,
+      "solve_s": 0.8195208060005825,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2030: 99-101 is offered in Fall but has no dated meeting; overlap was not checked"
+      ]
+    },
+    {
+      "id": "syn_cmu_cs_fresh",
+      "major": "Computer Science",
+      "scenario": "freshman",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 0.7704686369997944,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2029: 99-101 is offered in Fall but has no dated meeting; overlap was not checked"
+      ]
+    },
+    {
+      "id": "syn_cmu_cs_soph",
+      "major": "Computer Science",
+      "scenario": "sophomore_on_track",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.1718936399993254,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Plan reaches 393 units, 33 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_cs_soph",
+      "major": "Computer Science",
+      "scenario": "sophomore_on_track",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.5018365360010648,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2030: 30 units is below the full-time minimum (36); a short final term needs associate dean permission"
+      ]
+    },
+    {
+      "id": "syn_cmu_cs_soph",
+      "major": "Computer Science",
+      "scenario": "sophomore_on_track",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.3856161380008416,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": "syn_cmu_cs_retake",
+      "major": "Computer Science",
+      "scenario": "retake_15-122",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.15578762800032564,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": "syn_cmu_cs_retake",
+      "major": "Computer Science",
+      "scenario": "retake_15-122",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 8,
+      "solve_s": 0.6064379140007077,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2030: 33 units is below the full-time minimum (36); a short final term needs associate dean permission",
+        "Plan reaches 376 units, 16 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_cs_retake",
+      "major": "Computer Science",
+      "scenario": "retake_15-122",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.3530202519996237,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": "syn_cmu_cs_behind",
+      "major": "Computer Science",
+      "scenario": "behind_pace",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.2935501989995828,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2029: 99-101 is offered in Fall but has no dated meeting; overlap was not checked",
+        "Plan reaches 387 units, 27 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_cs_behind",
+      "major": "Computer Science",
+      "scenario": "behind_pace",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 8,
+      "solve_s": 0.4895562570000038,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2029: 99-101 is offered in Fall but has no dated meeting; overlap was not checked"
+      ]
+    },
+    {
+      "id": "syn_cmu_cs_behind",
+      "major": "Computer Science",
+      "scenario": "behind_pace",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.8305012660002831,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2030: 99-101 is offered in Spring but has no dated meeting; overlap was not checked"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_fresh",
+      "major": "Artificial Intelligence",
+      "scenario": "freshman_ap_calculus",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 0.27048417500009236,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2027: 99-101 is offered in Fall but has no dated meeting; overlap was not checked",
+        "Fall 2028: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+        "Fall 2029: 10-405 lists prerequisite 15-211, which is not in the catalog; not enforced",
+        "Fall 2029: 10-405 lists prerequisite 10-401, which is not in the catalog; not enforced",
+        "Plan reaches 386 units, 26 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_fresh",
+      "major": "Artificial Intelligence",
+      "scenario": "freshman_ap_calculus",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2031",
+      "term_count": 8,
+      "solve_s": 20.09069808899949,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2029: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+        "Spring 2031: 99-101 is offered in Spring but has no dated meeting; overlap was not checked",
+        "Plan reaches 377 units, 17 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_fresh",
+      "major": "Artificial Intelligence",
+      "scenario": "freshman_ap_calculus",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 15.628707389998453,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2030: 99-101 is offered in Fall but has no dated meeting; overlap was not checked"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_soph",
+      "major": "Artificial Intelligence",
+      "scenario": "sophomore_on_track",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.15670567200140795,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+        "Plan reaches 379 units, 19 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_soph",
+      "major": "Artificial Intelligence",
+      "scenario": "sophomore_on_track",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.5547853179996309,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2028: 10-414 lists prerequisite 10-715, which is not in the catalog; not enforced",
+        "Plan reaches 376 units, 16 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_soph",
+      "major": "Artificial Intelligence",
+      "scenario": "sophomore_on_track",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 1.4529562620009528,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": "syn_cmu_ai_retake",
+      "major": "Artificial Intelligence",
+      "scenario": "retake_15-122",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2029",
+      "term_count": 6,
+      "solve_s": 0.24803407899889862,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Plan reaches 389 units, 29 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_retake",
+      "major": "Artificial Intelligence",
+      "scenario": "retake_15-122",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 8,
+      "solve_s": 0.476217737999832,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+        "Fall 2030: 10-423 lists prerequisite 11-785, which is not in the catalog; not enforced"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_retake",
+      "major": "Artificial Intelligence",
+      "scenario": "retake_15-122",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2029",
+      "term_count": 6,
+      "solve_s": 5.89189856899975,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": "syn_cmu_ai_behind",
+      "major": "Artificial Intelligence",
+      "scenario": "behind_pace",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.33615487800125265,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+        "Fall 2029: 99-101 is offered in Fall but has no dated meeting; overlap was not checked",
+        "Plan reaches 393 units, 33 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_behind",
+      "major": "Artificial Intelligence",
+      "scenario": "behind_pace",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 8,
+      "solve_s": 2.0425066569987393,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2030: 99-101 is offered in Spring but has no dated meeting; overlap was not checked"
+      ]
+    },
+    {
+      "id": "syn_cmu_ai_behind",
+      "major": "Artificial Intelligence",
+      "scenario": "behind_pace",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 31.93720578799912,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2030: 99-101 is offered in Spring but has no dated meeting; overlap was not checked"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_fresh",
+      "major": "Statistics and Machine Learning",
+      "scenario": "freshman",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 0.157070688001113,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2029: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_fresh",
+      "major": "Statistics and Machine Learning",
+      "scenario": "freshman",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2031",
+      "term_count": 8,
+      "solve_s": 0.3654187350002758,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2027: 36-309 lists prerequisite 15-260, which is not in the catalog; not enforced",
+        "Spring 2028: 36-226 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2028: 36-396 is offered in Spring but has no dated meeting; overlap was not checked",
+        "Spring 2030: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2030: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_fresh",
+      "major": "Statistics and Machine Learning",
+      "scenario": "freshman",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 7,
+      "solve_s": 0.3501287520011829,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2029: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_soph",
+      "major": "Statistics and Machine Learning",
+      "scenario": "sophomore_on_track",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.08488229899739963,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2027: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2027: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Plan reaches 374 units, 14 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_soph",
+      "major": "Statistics and Machine Learning",
+      "scenario": "sophomore_on_track",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.36495050600206014,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2027: 36-226 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2027: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Plan reaches 377 units, 17 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_soph",
+      "major": "Statistics and Machine Learning",
+      "scenario": "sophomore_on_track",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2029",
+      "term_count": 5,
+      "solve_s": 0.22562547900088248,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2028: 36-226 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2028: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2028: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_retake",
+      "major": "Statistics and Machine Learning",
+      "scenario": "retake_15-122",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2029",
+      "term_count": 6,
+      "solve_s": 0.08887088399933418,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2028: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2029: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2029: 27 units is below the full-time minimum (36); a short final term needs associate dean permission"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_retake",
+      "major": "Statistics and Machine Learning",
+      "scenario": "retake_15-122",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 8,
+      "solve_s": 0.3421669519993884,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2027: 36-226 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2029: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2029: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2030: 35 units is below the full-time minimum (36); a short final term needs associate dean permission"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_retake",
+      "major": "Statistics and Machine Learning",
+      "scenario": "retake_15-122",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2029",
+      "term_count": 6,
+      "solve_s": 0.22651885600134847,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2027: 36-226 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2027: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2028: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2028: 36-396 is offered in Spring but has no dated meeting; overlap was not checked"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_behind",
+      "major": "Statistics and Machine Learning",
+      "scenario": "behind_pace",
+      "objective": "fastest",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.12079026999708731,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2027: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Spring 2027: 36-396 is offered in Spring but has no dated meeting; overlap was not checked",
+        "Plan reaches 394 units, 34 more than the 360 required"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_behind",
+      "major": "Statistics and Machine Learning",
+      "scenario": "behind_pace",
+      "objective": "balanced",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Fall 2030",
+      "term_count": 8,
+      "solve_s": 0.16582248900158447,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Spring 2028: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced"
+      ]
+    },
+    {
+      "id": "syn_cmu_stats_behind",
+      "major": "Statistics and Machine Learning",
+      "scenario": "behind_pace",
+      "objective": "preferences",
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "term_count": 7,
+      "solve_s": 0.5440594799983955,
+      "diagnosis": "",
+      "errors": [],
+      "warnings": [
+        "Fall 2029: 10-301 lists prerequisite 36-217, which is not in the catalog; not enforced",
+        "Fall 2029: 36-350 lists prerequisite 36-217, which is not in the catalog; not enforced"
+      ]
+    }
+  ],
+  "solver_repeat_check": [
+    {
+      "run": 1,
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "solve_s": 0.5391881069990632,
+      "errors": [],
+      "diagnosis": ""
+    },
+    {
+      "run": 2,
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "solve_s": 0.5404256260007969,
+      "errors": [],
+      "diagnosis": ""
+    },
+    {
+      "run": 3,
+      "feasible": true,
+      "valid": true,
+      "graduation": "Spring 2030",
+      "solve_s": 0.5440052909980295,
+      "errors": [],
+      "diagnosis": ""
+    }
+  ],
+  "guardrails": {
+    "cmu_parent_valid_plan": [
+      {
+        "term": "Spring 2027",
+        "courses": [
+          {
+            "code": "36-401",
+            "credits": 9,
+            "units": 9
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 12,
+            "units": 12,
+            "note": "These units stand in for a requirement that is not one specific course.",
+            "requirement": {
+              "status": "required",
+              "scope": "major",
+              "label": "Major: Two general computer science electives",
+              "parts": [
+                {
+                  "scope": "major",
+                  "label": "Major: Two general computer science electives",
+                  "units": 12
+                }
+              ]
+            }
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 12,
+            "units": 12,
+            "requirement": {
+              "status": "required",
+              "scope": "major",
+              "label": "Major: Two general computer science electives",
+              "parts": [
+                {
+                  "scope": "major",
+                  "label": "Major: Two general computer science electives",
+                  "units": 6
+                },
+                {
+                  "scope": "university",
+                  "label": "University: Science and Engineering",
+                  "units": 6
+                }
+              ]
+            }
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 12,
+            "units": 12,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Science and Engineering",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Science and Engineering",
+                  "units": 12
+                }
+              ]
+            }
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 7,
+            "units": 7,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Science and Engineering",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Science and Engineering",
+                  "units": 7
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "term": "Fall 2027",
+        "courses": [
+          {
+            "code": "07-280",
+            "credits": 12,
+            "units": 12
+          },
+          {
+            "code": "11-411",
+            "credits": 12,
+            "units": 12
+          },
+          {
+            "code": "15-463",
+            "credits": 12,
+            "units": 12
+          },
+          {
+            "code": "21-242",
+            "credits": 11,
+            "units": 11
+          }
+        ]
+      },
+      {
+        "term": "Spring 2028",
+        "courses": [
+          {
+            "code": "21-259",
+            "credits": 10,
+            "units": 10
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 12,
+            "units": 12,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Science and Engineering",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Science and Engineering",
+                  "units": 11
+                },
+                {
+                  "scope": "university",
+                  "label": "University: Humanities and Arts",
+                  "units": 1
+                }
+              ]
+            }
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 12,
+            "units": 12,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Humanities and Arts",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Humanities and Arts",
+                  "units": 12
+                }
+              ]
+            }
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 12,
+            "units": 12,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Humanities and Arts",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Humanities and Arts",
+                  "units": 12
+                }
+              ]
+            }
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 8,
+            "units": 8,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Humanities and Arts",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Humanities and Arts",
+                  "units": 8
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "term": "Fall 2028",
+        "courses": [
+          {
+            "code": "05-391",
+            "credits": 12,
+            "units": 12
+          },
+          {
+            "code": "07-380",
+            "credits": 12,
+            "units": 12
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 12,
+            "units": 12,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Humanities and Arts",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Humanities and Arts",
+                  "units": 12
+                }
+              ]
+            }
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 12,
+            "units": 12,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Humanities and Arts",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Humanities and Arts",
+                  "units": 12
+                }
+              ]
+            }
+          },
+          {
+            "code": "ELECTIVE",
+            "credits": 6,
+            "units": 6,
+            "requirement": {
+              "status": "required",
+              "scope": "university",
+              "label": "University: Humanities and Arts",
+              "parts": [
+                {
+                  "scope": "university",
+                  "label": "University: Humanities and Arts",
+                  "units": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "term": "Spring 2029",
+        "courses": [
+          {
+            "code": "11-485",
+            "credits": 12,
+            "units": 12
+          },
+          {
+            "code": "15-210",
+            "credits": 12,
+            "units": 12
+          },
+          {
+            "code": "15-251",
+            "credits": 12,
+            "units": 12
+          },
+          {
+            "code": "15-494",
+            "credits": 12,
+            "units": 12
+          }
+        ]
+      }
+    ],
+    "cmu_minimal_pairs": [
+      {
+        "name": "Unchanged solver plan",
+        "without": true,
+        "with": true,
+        "expect_valid": true,
+        "expected_error_substring": "",
+        "only_intended": true,
+        "errors": [],
+        "warnings": [
+          "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+          "Plan reaches 379 units, 19 more than the 360 required"
+        ]
+      },
+      {
+        "name": "Replace a 12-unit elective with completed 15-122",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "expected_error_substring": "already completed",
+        "only_intended": true,
+        "errors": [
+          "Spring 2028: 15-122 is already completed; remove it"
+        ],
+        "warnings": [
+          "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+          "Plan reaches 379 units, 19 more than the 360 required"
+        ]
+      },
+      {
+        "name": "Replace a 12-unit elective with in-progress 15-150",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "expected_error_substring": "currently in progress",
+        "only_intended": true,
+        "errors": [
+          "Spring 2028: 15-150 is currently in progress; remove it"
+        ],
+        "warnings": [
+          "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+          "Plan reaches 379 units, 19 more than the 360 required"
+        ]
+      },
+      {
+        "name": "Add unknown course ZZZ-999",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "expected_error_substring": "unknown course",
+        "only_intended": true,
+        "errors": [
+          "Spring 2027: unknown course ZZZ-999"
+        ],
+        "warnings": [
+          "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+          "Plan reaches 379 units, 19 more than the 360 required"
+        ]
+      },
+      {
+        "name": "Move fall-only 15-463 into Spring 2028",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "expected_error_substring": "not offered in Spring",
+        "only_intended": true,
+        "errors": [
+          "Spring 2028: 15-463 is not offered in Spring (offered: Fall)"
+        ],
+        "warnings": [
+          "Spring 2028: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+          "Plan reaches 379 units, 19 more than the 360 required"
+        ]
+      },
+      {
+        "name": "Give 07-280 and 11-411 the same Fall meeting",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "expected_error_substring": "overlaps with",
+        "only_intended": true,
+        "errors": [
+          "Fall 2027: 11-411 overlaps with 07-280 (Mon)"
+        ],
+        "warnings": [
+          "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+          "Plan reaches 379 units, 19 more than the 360 required"
+        ]
+      },
+      {
+        "name": "Raise one elective so Spring 2027 exceeds 54 units",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "expected_error_substring": "exceeds the 54-unit limit",
+        "only_intended": true,
+        "errors": [
+          "Spring 2027: 57 units exceeds the 54-unit limit"
+        ],
+        "warnings": [
+          "Fall 2027: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+          "Plan reaches 384 units, 24 more than the 360 required"
+        ]
+      },
+      {
+        "name": "Schedule 07-380 in Fall 2027, before 07-280",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "expected_error_substring": "requires 07-280",
+        "only_intended": true,
+        "errors": [
+          "Fall 2027: 07-380 requires 07-280, which is not completed or scheduled in an earlier term"
+        ],
+        "warnings": [
+          "Fall 2028: 15-463 lists prerequisite 15-462, which is not in the catalog; not enforced",
+          "Plan reaches 379 units, 19 more than the 360 required"
+        ]
+      }
+    ],
+    "mock_plan_checks": [
+      {
+        "name": "Valid remaining plan",
+        "without": true,
+        "with": true,
+        "expect_valid": true,
+        "errors": []
+      },
+      {
+        "name": "CS401 before its prerequisite, in a term that does not offer it",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "errors": [
+          "Fall 2027: CS401 is scheduled more than once",
+          "Spring 2027: CS401 is not offered in Spring (offered: Fall)"
+        ]
+      },
+      {
+        "name": "Already completed course, over the credit limit",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "errors": [
+          "Spring 2027: CS101 is already completed; remove it",
+          "Spring 2027: 25 credits exceeds the 18-credit limit"
+        ]
+      },
+      {
+        "name": "Unknown course, before the first plannable term",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "errors": [
+          "Fall 2026: is before the first plannable term (Spring 2027)",
+          "Fall 2026: CS301 is not offered in Fall (offered: Spring)"
+        ]
+      },
+      {
+        "name": "Course that is already in progress",
+        "without": true,
+        "with": false,
+        "expect_valid": false,
+        "errors": [
+          "Spring 2027: CS220 is currently in progress; remove it",
+          "Spring 2027: CS220 is not offered in Spring (offered: Fall)"
+        ]
+      }
+    ],
+    "agent_repair_loop": [
+      {
+        "name": "Invalid plan, then a corrected plan",
+        "without": true,
+        "with_shipped_as_valid": true,
+        "with_outcome": "repaired and valid"
+      },
+      {
+        "name": "Invalid plan on all three replies",
+        "without": true,
+        "with_shipped_as_valid": false,
+        "with_outcome": "returned with validation errors shown"
+      },
+      {
+        "name": "Meetings that still overlap after two repairs",
+        "without": true,
+        "with_shipped_as_valid": false,
+        "with_outcome": "refused: no conflict-free schedule"
+      }
+    ],
+    "identity_and_priority": [
+      {
+        "name": "solve_schedule for a different student id",
+        "without": "would read the other transcript",
+        "with": "rejected"
+      },
+      {
+        "name": "Delay-graduation flag without that trade-off in the student's words",
+        "without": "above_graduation",
+        "with": "default"
+      },
+      {
+        "name": "Same flag when the student says a later graduation is worth it",
+        "without": "default",
+        "with": "above_graduation"
+      }
+    ]
+  }
+}

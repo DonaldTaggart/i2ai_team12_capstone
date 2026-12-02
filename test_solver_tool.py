@@ -118,6 +118,27 @@ class PreferenceParseTests(unittest.TestCase):
         self.assertNotEqual(on_time.get("friday_priority"), "above_graduation")
         self.assertFalse(on_time.get("allow_delay_terms"))
 
+    def test_model_avoid_windows_part_and_full_day_names_normalize(self):
+        from solver_tool import finalize_preferences
+        merged = finalize_preferences(
+            {
+                "objective": "preferences",
+                "avoid_windows": [{
+                    "days": ["Tuesday", "Thursday"],
+                    "part": "afternoon",
+                    "hard": False,
+                    "strength": "medium",
+                }],
+                "preferences_text": "Avoid Tuesday/Thursday afternoon classes",
+            },
+            [],
+            "Spring 2027",
+        )
+        self.assertEqual(merged["avoid_windows"], [{
+            "days": ["Tue", "Thu"], "start": "12:00", "end": "17:00", "hard": False,
+        }])
+        self.assertEqual(merged["window_strength"], "medium")
+
 
 class SolverToolTests(unittest.TestCase):
     @classmethod
@@ -139,21 +160,21 @@ class SolverToolTests(unittest.TestCase):
         self.assertTrue(result["schedules"][0]["valid"])
         self.assertLess(len(json.dumps(result)), 20000)
 
-    def test_agent_can_call_solver_with_mocked_client(self):
+    def test_agent_returns_solver_plans_without_another_model_turn(self):
         client = FakeClient([
             reply(tool_use("solve_schedule", {
                 "preferences_text": "no Friday classes",
                 "num_plans": 1,
                 "objective": "preferences",
             }, "s")),
-            final(ALEX_PLAN, ALEX_PLAN_ALT),
         ])
         with patch.dict(os.environ, {"OPENAI_MODEL": "gpt-6-luna", "OPENAI_BASE_URL": "https://ai-gateway.andrew.cmu.edu"}):
             out = agent.generate_plan(self.alex, "Computer Science", "no Friday classes", client=client)
-        self.assertTrue(all(item["validation"]["valid"] for item in out["schedules"]))
-        tool_message = client.calls[1]["messages"][-1]
-        self.assertEqual(tool_message["role"], "tool")
-        self.assertIn("feasible", tool_message["content"])
+        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(len(out["schedules"]), 1)
+        self.assertTrue(out["schedules"][0]["validation"]["valid"])
+        self.assertTrue(out["schedules"][0]["plan"]["terms"][0]["courses"][0]["title"])
+        self.assertEqual(out["tool_calls"], 1)
         self.assertEqual(client.calls[0]["model"], "gpt-6-luna")
 
     def test_client_factory_uses_gateway_env(self):
@@ -169,6 +190,18 @@ class SolverToolTests(unittest.TestCase):
         kwargs = ctor.call_args.kwargs
         self.assertEqual(kwargs["base_url"], "https://ai-gateway.andrew.cmu.edu")
         self.assertEqual(kwargs["api_key"], "sk-test-not-real")
+
+    def test_course_meeting_keeps_offering_days_and_clock_times(self):
+        offerings = {
+            "CS101": {"schedule": {"Fall": {"days": ["Fri", "Mon", "Wed"], "start": "09:00", "end": "09:50"}}},
+        }
+        self.assertEqual(
+            agent._course_meeting(offerings, "CS101", "Fall 2027"),
+            {"days": ["Mon", "Wed", "Fri"], "start": "09:00", "end": "09:50"},
+        )
+        self.assertTrue(agent._meets_friday(offerings, "CS101", "Fall 2027"))
+        self.assertIsNone(agent._course_meeting(offerings, "ELECTIVE", "Fall 2027"))
+        self.assertIsNone(agent._course_meeting(offerings, "CS101", "not a term"))
 
 
 class DatasetWordingTests(unittest.TestCase):

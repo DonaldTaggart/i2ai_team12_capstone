@@ -37,6 +37,8 @@ if config.SESSION_RESET_TOKEN_PATH.is_file():
     ).hexdigest()
 app.secret_key = _session_secret
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+if os.environ.get("VERCEL"):
+    app.config["SESSION_COOKIE_SECURE"] = True
 
 
 # In-memory chat state (single process; lost on restart). Keyed by an unguessable id and owner-checked.
