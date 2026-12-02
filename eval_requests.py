@@ -232,6 +232,11 @@ def translation_rows(transcript, start) -> list[dict]:
         rows.append({
             "name": case["name"],
             "sentence": case["sentence"],
+            "model_input": dict(case.get("model") or {}),
+            "expected": dict(case.get("expect") or {}),
+            "forbidden": dict(case.get("forbid") or {}),
+            "no_delay": bool(case.get("no_delay")),
+            "parsed_output": merged,
             "ok": not problems,
             "problems": problems,
             "constraint": {key: merged.get(key) for key in case.get("expect", {})},
@@ -429,9 +434,22 @@ def constrained_solver_rows(transcript, major, catalog, offerings, start) -> lis
         row = {
             "name": case["name"],
             "sentence": case["sentence"],
+            "constraint_input": merged,
+            "feasible": bool(result.feasible and result.plans),
             "valid": bool(verdict["valid"]),
             "held": held,
             "detail": detail.replace("|", "/"),
+            "solve_s": result.solve_times_s[0] if result.solve_times_s else None,
+            "graduation": verdict.get("summary", {}).get("projected_graduation_term") or "",
+            "diagnosis": result.diagnosis or "",
+            "errors": list(verdict.get("errors") or []),
+            "warnings": list(verdict.get("warnings") or []),
+            "goals": result.meta.get("goals") or [],
+            "hard_constraints": result.meta.get("hard_constraints") or [],
+            "graduation_delay_terms": result.meta.get("graduation_delay_terms"),
+            "avoid_window_hits": result.meta.get("avoid_window_hits"),
+            "friday_message": result.meta.get("friday_message"),
+            "plan": plan,
         }
         rows.append(row)
         print(f"{'OK' if held else 'BAD':4} solve {case['name']}: {detail}")

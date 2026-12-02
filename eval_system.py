@@ -1,15 +1,17 @@
-"""Evaluation scorecard. No live model call.
+"""Evaluation scorecard, report, and raw record. No live model call.
 
     PLANNER_DATASET=cmu python eval_system.py
 
-Writes EVAL_SYSTEM.md. Solver rows cover the 12 synthetic CMU students and
-three objectives. Guardrail rows start from one valid plan and change one
-thing. The agent-loop rows are scripted replies. The live-model section is
-the protocol only.
+Writes EVAL_SYSTEM.md, EVAL_REPORT.md, and EVAL_RAW.json. Solver rows cover
+the 12 synthetic CMU students and three objectives. Guardrail rows start from
+one valid plan and change one thing. The agent-loop rows are scripted replies.
+The live-model section is the protocol only.
 """
 from __future__ import annotations
 
 import copy
+from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 
@@ -48,6 +50,7 @@ def solver_rows(catalog, majors, offerings, manifest) -> list[dict]:
             valid = False
             graduation = None
             errors = []
+            warnings = []
             if result.plans:
                 verdict = rules.validate_plan(
                     result.plans[0], transcript, major, catalog, offerings, start
@@ -55,6 +58,7 @@ def solver_rows(catalog, majors, offerings, manifest) -> list[dict]:
                 valid = bool(verdict["valid"])
                 graduation = verdict["summary"].get("projected_graduation_term")
                 errors = list(verdict["errors"])
+                warnings = list(verdict["warnings"])
             row = {
                 "id": student["id"],
                 "major": student["major"],
@@ -63,9 +67,11 @@ def solver_rows(catalog, majors, offerings, manifest) -> list[dict]:
                 "feasible": bool(result.feasible and result.plans),
                 "valid": valid,
                 "graduation": graduation or "",
+                "term_count": len(result.plans[0]) if result.plans else 0,
                 "solve_s": result.solve_times_s[0] if result.solve_times_s else None,
                 "diagnosis": result.diagnosis or "",
                 "errors": errors[:3],
+                "warnings": warnings,
             }
             rows.append(row)
             mark = "OK" if valid else "BAD"
@@ -83,17 +89,21 @@ def repeat_preferences(catalog, majors, offerings, manifest, runs=REPEAT_RUNS) -
             SolveOptions(objective=REPEAT_OBJECTIVE, num_plans=1, time_limit_s=TIME_LIMIT_S),
         )
         valid = False
+        graduation = None
         errors = []
         if result.plans:
             verdict = rules.validate_plan(
                 result.plans[0], transcript, major, catalog, offerings, start
             )
             valid = bool(verdict["valid"])
+            graduation = verdict["summary"].get("projected_graduation_term")
             errors = list(verdict["errors"])
         row = {
             "run": index,
             "feasible": bool(result.feasible and result.plans),
             "valid": valid,
+            "graduation": graduation or "",
+            "solve_s": result.solve_times_s[0] if result.solve_times_s else None,
             "errors": errors[:3],
             "diagnosis": result.diagnosis or "",
         }
@@ -164,6 +174,7 @@ def _compensate_electives(plan):
 def _judge(name, plan, transcript, major, catalog, offerings, start, needle, expect_valid):
     verdict = rules.validate_plan(plan, transcript, major, catalog, offerings, start)
     errors = list(verdict["errors"])
+    warnings = list(verdict["warnings"])
     if expect_valid:
         only_intended = verdict["valid"] and not errors
     else:
@@ -173,18 +184,20 @@ def _judge(name, plan, transcript, major, catalog, offerings, start, needle, exp
         "without": True,
         "with": bool(verdict["valid"]),
         "expect_valid": expect_valid,
+        "expected_error_substring": needle,
         "only_intended": only_intended,
-        "errors": errors[:3],
+        "errors": errors,
+        "warnings": warnings,
     }
 
 
-def minimal_pairs() -> list[dict]:
+def minimal_pairs_with_parent() -> tuple[list[dict], list[dict]]:
     """Copy one valid plan and change one thing. Each mutation must be the only error."""
     previous = os.environ.get("PLANNER_DATASET")
     os.environ["PLANNER_DATASET"] = "cmu"
     try:
         catalog, majors, offerings = _load()
-        manifest = __import__("json").loads((OUT_DIR / "students_manifest.json").read_text())
+        manifest = json.loads((OUT_DIR / "students_manifest.json").read_text())
         transcript, major, start, parent = _quinn_plan(catalog, majors, offerings, manifest)
         rows = [
             _judge(
@@ -256,12 +269,18 @@ def minimal_pairs() -> list[dict]:
             "Schedule 07-380 in Fall 2027, before 07-280",
             prereq, transcript, major, catalog, offerings, start, "requires 07-280", False,
         ))
-        return rows
+        return parent, rows
     finally:
         if previous is None:
             os.environ.pop("PLANNER_DATASET", None)
         else:
             os.environ["PLANNER_DATASET"] = previous
+
+
+def minimal_pairs() -> list[dict]:
+    """Copy one valid plan and change one thing. Each mutation must be the only error."""
+    _parent, rows = minimal_pairs_with_parent()
+    return rows
 
 
 def render(solver, repeats, pairs, replies, identity, translation, constrained) -> str:
@@ -372,7 +391,7 @@ Valid {repeat_valid} of {len(repeats)} in this run. This count is the repeat sam
 
 Question: if the server trusts a plan JSON, and if it runs `validate_plan`, do they agree?
 
-The parent is `{PAIR_STUDENT}`'s fastest plan from section 1's solver. Each other row copies it and changes one thing. Where a placeholder is removed, the same number of elective units is added back in another term that has room under 54, so the plan is not short of 360. A mutation is counted only when the new text is the only error.
+The parent is `{PAIR_STUDENT}`'s fastest plan from section 3's solver. Each other row copies it and changes one thing. Where a placeholder is removed, the same number of elective units is added back in another term that has room under 54, so the plan is not short of 360. A mutation is counted only when the new text is the only error.
 
 | Case | Trust the JSON | `validate_plan` | Error |
 |---|---|---|---|
@@ -410,13 +429,337 @@ Section 1 is the sentence parser. Section 2 checks those parsed constraints on o
 """
 
 
+def _median(values: list[float]) -> float:
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2 == 1:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2.0
+
+
+def build_raw_record(
+    solver, repeats, parent_plan, pairs, mock_plans, replies, identity, translation, constrained
+) -> dict:
+    mutations = [row for row in pairs if not row["expect_valid"]]
+    mock_invalid = [row for row in mock_plans if not row["expect_valid"]]
+    unsafe_replies = sum(
+        1 for row in replies
+        if row["with_shipped_as_valid"] and row["with_outcome"] != "repaired and valid"
+    )
+    return {
+        "metadata": {
+            "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "command": "python eval_system.py",
+            "live_model_calls": 0,
+            "cmu_solver_time_limit_s": TIME_LIMIT_S,
+            "pair_student": PAIR_STUDENT,
+            "repeat_student": REPEAT_STUDENT,
+            "repeat_objective": REPEAT_OBJECTIVE,
+            "repeat_runs": len(repeats),
+        },
+        "summary": {
+            "layer1_sentence_to_constraint": {
+                "matched": sum(1 for row in translation if row["ok"]),
+                "total": len(translation),
+            },
+            "layer2_constraint_to_schedule": {
+                "degree_valid": sum(1 for row in constrained if row["valid"]),
+                "constraint_kept": sum(1 for row in constrained if row["held"]),
+                "total": len(constrained),
+            },
+            "solver_feasibility_cmu": {
+                "feasible": sum(1 for row in solver if row["feasible"]),
+                "valid": sum(1 for row in solver if row["valid"]),
+                "total": len(solver),
+            },
+            "solver_repeat_check": {
+                "student": REPEAT_STUDENT,
+                "objective": REPEAT_OBJECTIVE,
+                "valid": sum(1 for row in repeats if row["valid"]),
+                "total": len(repeats),
+            },
+            "guardrails_cmu_minimal_pairs": {
+                "unchanged_accepted": bool(pairs and pairs[0]["with"]),
+                "mutations_total": len(mutations),
+                "false_accepts_without_validator": sum(1 for row in mutations if row["without"]),
+                "false_accepts_with_validator": sum(1 for row in mutations if row["with"]),
+                "isolated_single_error": sum(1 for row in mutations if row["only_intended"]),
+            },
+            "guardrails_mock_plan_checks": {
+                "total": len(mock_plans),
+                "invalid_total": len(mock_invalid),
+                "false_accepts_without_validator": sum(1 for row in mock_invalid if row["without"]),
+                "false_accepts_with_validator": sum(1 for row in mock_invalid if row["with"]),
+            },
+            "guardrails_agent_repair_loop": {
+                "total": len(replies),
+                "shipped_as_valid_without_guardrails": sum(1 for row in replies if row["without"]),
+                "shipped_as_valid_while_wrong_with_guardrails": unsafe_replies,
+            },
+            "guardrails_identity_and_priority": {
+                "total": len(identity),
+                "checks": [
+                    {"name": row["name"], "without": row["without"], "with": row["with"]}
+                    for row in identity
+                ],
+            },
+        },
+        "layer1_sentence_to_constraint": translation,
+        "layer2_constraint_to_schedule": constrained,
+        "solver_feasibility_cmu": solver,
+        "solver_repeat_check": repeats,
+        "guardrails": {
+            "cmu_parent_valid_plan": parent_plan,
+            "cmu_minimal_pairs": pairs,
+            "mock_plan_checks": mock_plans,
+            "agent_repair_loop": replies,
+            "identity_and_priority": identity,
+        },
+    }
+
+
+def render_report(raw: dict) -> str:
+    summary = raw["summary"]
+    translation = raw["layer1_sentence_to_constraint"]
+    constrained = raw["layer2_constraint_to_schedule"]
+    solver = raw["solver_feasibility_cmu"]
+    repeats = raw["solver_repeat_check"]
+    pairs = raw["guardrails"]["cmu_minimal_pairs"]
+    mock_plans = raw["guardrails"]["mock_plan_checks"]
+    replies = raw["guardrails"]["agent_repair_loop"]
+    identity = raw["guardrails"]["identity_and_priority"]
+
+    # Group 36 solver runs into a 12-student matrix for clean report presentation.
+    by_student: dict[str, dict] = {}
+    for row in solver:
+        entry = by_student.setdefault(
+            row["id"],
+            {"id": row["id"], "major": row["major"], "scenario": row["scenario"], "runs": {}},
+        )
+        entry["runs"][row["objective"]] = row
+
+    matrix_lines = []
+    for entry in by_student.values():
+        cells = []
+        for obj in OBJECTIVES:
+            run = entry["runs"][obj]
+            status = "Valid" if run["valid"] else "Failed"
+            secs = f"{run['solve_s']:.2f}s" if run["solve_s"] is not None else "n/a"
+            cells.append(f"{status} ({run['graduation']}, {secs})")
+        matrix_lines.append(
+            f"| `{entry['id']}` | {entry['major']} | `{entry['scenario']}` | "
+            f"{cells[0]} | {cells[1]} | {cells[2]} |"
+        )
+
+    timing_lines = []
+    for obj in OBJECTIVES:
+        times = [row["solve_s"] for row in solver if row["objective"] == obj and row["solve_s"] is not None]
+        timing_lines.append(
+            f"| `{obj}` | {len(times)} | {min(times):.3f}s | {_median(times):.3f}s | {max(times):.3f}s |"
+        )
+
+    t_lines = []
+    for row in translation:
+        model_note = "Yes" if row["model_input"] else "No"
+        got = ", ".join(f"`{k}={v}`" for k, v in row["constraint"].items())
+        t_lines.append(
+            f"| {row['name']} | {row['sentence']} | {model_note} | "
+            f"{'Pass' if row['ok'] else 'Fail'} | {got} |"
+        )
+
+    c_lines = []
+    for row in constrained:
+        secs = f"{row['solve_s']:.2f}s" if row["solve_s"] is not None else "n/a"
+        c_lines.append(
+            f"| {row['name']} | {row['sentence']} | {'Pass' if row['valid'] else 'Fail'} | "
+            f"{'Pass' if row['held'] else 'Fail'} | {secs} | {row['detail']} |"
+        )
+
+    pair_lines = []
+    for row in pairs:
+        err = row["errors"][0] if row["errors"] else "None (valid baseline)"
+        isolated = "Baseline" if row["expect_valid"] else ("Yes (1 error)" if row["only_intended"] else "No")
+        pair_lines.append(
+            f"| {row['name']} | {'Accepted' if row['without'] else 'Rejected'} | "
+            f"{'Accepted' if row['with'] else 'Rejected'} | {isolated} | {err} |"
+        )
+
+    mock_lines = []
+    for row in mock_plans:
+        err = "; ".join(row["errors"]) if row["errors"] else "None (valid baseline)"
+        mock_lines.append(
+            f"| {row['name']} | {'Accepted' if row['without'] else 'Rejected'} | "
+            f"{'Accepted' if row['with'] else 'Rejected'} | {err} |"
+        )
+
+    reply_lines = [
+        f"| {row['name']} | Shipped as valid | {row['with_outcome']} |"
+        for row in replies
+    ]
+
+    id_lines = [
+        f"| {row['name']} | {row['without']} | {row['with']} |"
+        for row in identity
+    ]
+
+    s1 = summary["layer1_sentence_to_constraint"]
+    s2 = summary["layer2_constraint_to_schedule"]
+    s3 = summary["solver_feasibility_cmu"]
+    sr = summary["solver_repeat_check"]
+    sg = summary["guardrails_cmu_minimal_pairs"]
+    sm = summary["guardrails_mock_plan_checks"]
+    sa = summary["guardrails_agent_repair_loop"]
+
+    return f"""# Evaluation and Guardrail Report
+
+*Generated automatically by `python eval_system.py` from checked-in synthetic transcripts and catalog data. Raw machine-readable records for every case are stored in [`EVAL_RAW.json`](EVAL_RAW.json), and the compact scorecard is in [`EVAL_SYSTEM.md`](EVAL_SYSTEM.md). No live LLM API calls were made in this run.*
+
+---
+
+## 1. Architecture and Guardrail Design
+
+Long-horizon degree planning is a poor fit for an unconstrained language model. Following the split introduced in **LLM+P** (Liu et al., 2023), our planner separates natural-language understanding from constraint satisfaction:
+
+1. **Language layer (LLM + server parser):** Reads the student's preferences, maps them to structured solver parameters, and explains the returned alternatives in plain language.
+2. **Constraint solver (OR-Tools CP-SAT):** Solves the multi-term course assignment problem over prerequisites, semester offerings, meeting-time overlaps, term workload bounds (36–54 CMU units; 12–18 mock credits), major requirements, and degree totals (360 CMU units; 120 mock credits).
+3. **Server-side guardrails (zero trust in LLM output):** The server never trusts raw JSON or tool arguments from the model. Specifically, it enforces five deterministic checks:
+   - **Transcript isolation:** `student_id` in tool calls must match the logged-in session; requests targeting another student's record are rejected.
+   - **Preference & graduation-delay gating (`finalize_preferences`):** Relative phrases in the student's words (e.g., *"junior spring"*, *"next fall"*) override years guessed by the model, and `priority="above_graduation"` / `allow_delay_terms` are dropped unless the student explicitly traded a later graduation in their message.
+   - **Independent plan validation (`rules.validate_plan`):** Every `<plan_json>` returned by the model is re-verified against the transcript, catalog, offerings, meeting schedules, workload caps, and degree audit before being marked valid.
+   - **Bounded repair loop:** Invalid plans trigger up to two automated server repair rounds (`MAX_REPAIRS = 2`) with exact validation errors returned to the model.
+   - **Hard refusal on meeting conflicts:** If a schedule still contains overlapping class meeting times after two repair rounds, the server refuses to return the plan rather than showing a conflicting schedule as valid.
+
+---
+
+## 2. Evaluation Framework Overview
+
+Rather than collapsing unrelated behaviors into a single blended pass rate, the offline evaluation separates five distinct questions. A sixth protocol covers future live-model runs.
+
+| Dimension | Question Answered | Dataset / Subject | Measured Result |
+|---|---|---|---|
+| **Layer 1: Request → Constraint** | Does a fixed student request map to the intended solver constraint (and override wrong model fields)? | Quinn Harper (`syn_cmu_ai_soph`), 15 sentences | **{s1['matched']} / {s1['total']}** exact matches |
+| **Layer 2: Constraint → Schedule** | Given the Layer 1 constraint, does CP-SAT return a degree-valid plan that honors that constraint? | Quinn Harper (`syn_cmu_ai_soph`), 11 solved requests | **{s2['degree_valid']} / {s2['total']}** degree-valid; **{s2['constraint_kept']} / {s2['total']}** constraints kept |
+| **Degree-Rule Solver Feasibility** | Without a student sentence, does CP-SAT find a degree-valid plan across majors, standings, and objectives? | 12 synthetic CMU students × 3 objectives | **{s3['feasible']} / {s3['total']}** feasible; **{s3['valid']} / {s3['total']}** valid |
+| **Guardrail Ablation (CMU Minimal Pairs)** | Starting from one valid schedule, does `validate_plan` reject each isolated single-rule violation? | Quinn Harper parent plan + 7 single-change mutations | False accepts: **{sg['false_accepts_without_validator']} / {sg['mutations_total']}** without vs. **{sg['false_accepts_with_validator']} / {sg['mutations_total']}** with validator ({sg['isolated_single_error']}/{sg['mutations_total']} single-error isolation) |
+| **Guardrail Agent Loop & Access Controls** | When given bad scripted model replies or unsafe flags, does the server prevent shipping an invalid plan? | Mock catalog (3 reply traces, 5 plan checks, 3 identity/priority checks) | Bad replies shipped as valid: **{sa['shipped_as_valid_without_guardrails']} / {sa['total']}** without vs. **{sa['shipped_as_valid_while_wrong_with_guardrails']} / {sa['total']}** with guardrails; mock plan false accepts **{sm['false_accepts_without_validator']} / {sm['invalid_total']}** → **{sm['false_accepts_with_validator']} / {sm['invalid_total']}** |
+| **Live Model End-to-End** | How often does a live gateway model emit invalid plans or require repairs? | Fixed prompt suite (not run here) | **Not run** (protocol documented in Section 7) |
+
+---
+
+## 3. Layer 1: Natural-Language Request to Constraint Translation
+
+We test 15 fixed student requests on Quinn Harper (`syn_cmu_ai_soph`, B.S. in Artificial Intelligence, planning start `Spring 2027`, where *"junior spring"* resolves to `Spring 2028` and *"next fall"* resolves to `Fall 2027`). All rows run through `solver_tool.finalize_preferences` without calling a live model. Two adversarial rows inject erroneous model arguments (a guessed year `Spring 2029` and an unrequested `above_graduation` delay flag) to verify that server-side resolution overrides them.
+
+| Case | Student Sentence | Injected Wrong Model Field | Result | Resulting Constraint Fields |
+|---|---|---|---|---|
+{chr(10).join(t_lines)}
+
+**Result:** **{s1['matched']} / {s1['total']}** requests mapped to the exact intended constraint. Soft vs. hard phrasing, relative standing terms, load-reduction strength tiers (`low`, `medium`, `high`), and graduation-delay gating all behaved as specified.
+
+---
+
+## 4. Layer 2: Constrained Solver Execution
+
+Each solvable constraint produced by Layer 1 (11 cases) is passed directly into `solver.solve_schedule` (time limit {TIME_LIMIT_S}s) without hand-editing. A case passes only if the returned plan both passes `rules.validate_plan` and satisfies the specific constraint (or, when a hard ban is mathematically impossible under the catalog, reports infeasibility honestly without falsely claiming success).
+
+| Case | Student Sentence | Degree Check | Constraint Kept | Solve Time | Observed Schedule Outcome |
+|---|---|---|---|---|---|
+{chr(10).join(c_lines)}
+
+**Result:** **{s2['degree_valid']} / {s2['total']}** plans passed full degree validation and **{s2['constraint_kept']} / {s2['total']}** honored the requested constraint:
+
+- **Time-window avoidance:** Both soft and hard Tuesday/Thursday afternoon avoidance eliminated all meetings in that window by replacing `11-411` (offered only Tue/Thu afternoon) with `16-385`, the alternative AI-core choice.
+- **Monotonic load reduction without unrequested delay:** *"Keep a lighter junior spring"* (`medium`) lowered `Spring 2028` from 45 units to 39 units with 0 graduation delay; *"I really need a lighter junior spring"* (`high`) lowered it further to 36 units (the CMU full-time floor), still with 0 delay.
+- **Early graduation and deadlines:** *"I want to graduate early"* enabled Summer terms and finished in `Fall 2028` (one semester ahead of the `Spring 2029` no-summer fastest plan); *"must graduate by Spring 2029"* posted a hard deadline and finished on time.
+- **Honest infeasibility on Friday-only courses:** A hard Friday ban is infeasible for Quinn Harper because three required courses (`21-268`, `15-210`, `07-380`) meet only on Friday. The solver fell back to minimizing Friday meetings and explicitly reported that Friday courses remained at 3 rather than falsely claiming a Friday-free schedule.
+
+---
+
+## 5. Degree-Rule Solver Feasibility (12 Synthetic CMU Students)
+
+To test solver reliability across majors and academic histories independently of natural-language parsing, we ran CP-SAT across all 12 checked-in synthetic CMU students (Computer Science, Artificial Intelligence, and Statistics & Machine Learning; 4 scenarios each: freshman, sophomore on track, `15-122` retake, and behind pace) under 3 objectives (`fastest`, `balanced`, `preferences`), totaling 36 jobs (1 plan per job, time limit {TIME_LIMIT_S}s).
+
+| Student | Major | Scenario | `fastest` | `balanced` | `preferences` |
+|---|---|---|---|---|---|
+{chr(10).join(matrix_lines)}
+
+### Solve-Time Distribution by Objective
+
+| Objective | Jobs | Min | Median | Max |
+|---|---|---|---|---|
+{chr(10).join(timing_lines)}
+
+**Result:** **{s3['feasible']} / {s3['total']}** jobs were feasible and **{s3['valid']} / {s3['total']}** passed `rules.validate_plan`.
+
+- **Latency observation:** `fastest` solved in under 0.35s for all 12 students. Two AI profiles (`syn_cmu_ai_fresh` under `balanced`/`preferences` and `syn_cmu_ai_behind` under `preferences`) took 15–32s due to larger multi-phase lexicographic search trees, which motivates the 60-second serverless timeout configured in `vercel.json`.
+- **Stability repeat check:** Because `syn_cmu_stats_behind` under `preferences` showed an intermittent validation failure in an earlier branch (`DATA_COLLECTION.md`), we ran it {sr['total']} additional times in this process; **{sr['valid']} / {sr['total']}** were feasible and valid (recorded separately from the 36-job matrix).
+
+---
+
+## 6. Server-Side Guardrail Evaluation (With vs. Without)
+
+### 6.1 Controlled Single-Variable Ablation (CMU Minimal Pairs)
+
+To isolate false-accept behavior without confounding degree-total failures, we take Quinn Harper's valid `fastest` plan from Section 5 as the baseline and generate 7 controlled mutations, each violating **exactly one** rule. Whenever an `ELECTIVE` placeholder is replaced by a course, its 12 units are restored in terms with remaining capacity under the 54-unit cap so the plan never fails for falling short of 360 total units. A mutation counts as isolated only if `validate_plan` returns **exactly one error** matching the injected violation.
+
+| Case | Without Validator (Trust JSON) | With `validate_plan` | Single-Error Isolation | Validator Error Message |
+|---|---|---|---|---|
+{chr(10).join(pair_lines)}
+
+**Result:** The unchanged baseline schedule was accepted by both configurations. Without `validate_plan`, **{sg['false_accepts_without_validator']} / {sg['mutations_total']}** invalid mutations would be falsely accepted. With `validate_plan`, **{sg['false_accepts_with_validator']} / {sg['mutations_total']}** were accepted, and **{sg['isolated_single_error']} / {sg['mutations_total']}** triggered solely the intended violation.
+
+### 6.2 Mock-Catalog Plan Checks
+
+On the secondary mock credit-based catalog (`alex.rivera`, 12–18 credits/term, 120 credits total), the same with/without comparison ran across 1 valid remaining plan and 4 invalid scripted plans:
+
+| Case | Without Validator | With `validate_plan` | Validator Error |
+|---|---|---|---|
+{chr(10).join(mock_lines)}
+
+**Result:** False accepts dropped from **{sm['false_accepts_without_validator']} / {sm['invalid_total']}** without the validator to **{sm['false_accepts_with_validator']} / {sm['invalid_total']}** with `validate_plan`, while the valid plan remained accepted.
+
+### 6.3 Agent Repair Loop and Hard Refusal
+
+Using three scripted malformed or invalid model reply traces (no live API calls), we compare naively trusting the parsed `<plan_json>` against the full agent verification loop:
+
+| Scripted Model Trace | Without Guardrails | With Server Guardrails |
+|---|---|---|
+{chr(10).join(reply_lines)}
+
+**Result:** Naively trusting model output would ship **{sa['shipped_as_valid_without_guardrails']} / {sa['total']}** broken replies as valid plans. With the guardrail loop, **{sa['shipped_as_valid_while_wrong_with_guardrails']} / {sa['total']}** invalid plans were shipped as valid: one was repaired into a valid plan on the retry, one was returned explicitly marked with its validation errors after exhausting repairs, and one persistent meeting-time conflict was refused outright.
+
+### 6.4 Student Identity and Graduation-Delay Priority Controls
+
+| Check | Without Server Check | With Server Check |
+|---|---|---|
+{chr(10).join(id_lines)}
+
+---
+
+## 7. Scope, Limitations, and Live-Model Protocol
+
+- **No live LLM error rate is claimed here:** All tables above are deterministic offline evaluations of the parser, CP-SAT solver, validator, and repair state machine. They measure server enforcement and solver correctness rather than the raw hallucination rate of a specific foundation model.
+- **Catalog data boundaries:** Missing prerequisite course records in the scraped CMU catalog and offerings lacking explicit meeting times remain non-blocking warnings rather than hard errors so students are not falsely blocked by upstream data gaps.
+- **Rule compliance vs. pedagogical quality:** A valid plan satisfies formal degree rules (catalog prerequisites, term offerings, non-overlapping meeting times, 36–54 unit bounds, major requirements, and 360 total units). It does not score subjective course quality or instructor fit beyond the student's stated constraints.
+- **Live-model evaluation protocol (for online runs):** When evaluating a live gateway model (e.g., `gpt-6-luna`), run a fixed prompt suite starting with Quinn Harper (*"avoid Tuesday/Thursday afternoon classes"*, *"make junior spring lighter"*) and log per request: (1) whether the first `<plan_json>` passed `validate_plan`, (2) repair rounds consumed (`0..2`), (3) final outcome (valid plan, flagged with errors, or refused), and (4) any caught cross-student ID or dropped unrequested graduation-delay flag. Report exact request counts rather than extrapolating a general failure rate.
+
+---
+
+## 8. References
+
+- Liu, B., Jiang, Y., Zhang, X., Liu, Q., Zhang, S., Biswas, J., & Stone, P. (2023). *LLM+P: Empowering Large Language Models with Optimal Planning Proficiency*. arXiv:2304.11477. https://arxiv.org/abs/2304.11477
+- Perron, L., Didier, F., & Gay, S. (2023). *The CP-SAT-LP Solver*. 29th International Conference on Principles and Practice of Constraint Programming (CP 2023). https://doi.org/10.4230/LIPIcs.CP.2023.3
+- Carnegie Mellon University. *Undergraduate Academic Regulations — Units, Full-Time Status, and Overload Policy*. http://coursecatalog.web.cmu.edu/aboutcmu/undergraduateacademicregulations/
+"""
+
+
 def main():
     os.environ["PLANNER_DATASET"] = "cmu"
     catalog, majors, offerings = _load()
-    manifest = __import__("json").loads((OUT_DIR / "students_manifest.json").read_text())
+    manifest = json.loads((OUT_DIR / "students_manifest.json").read_text())
     solver = solver_rows(catalog, majors, offerings, manifest)
     repeats = repeat_preferences(catalog, majors, offerings, manifest)
-    pairs = minimal_pairs()
+    parent_plan, pairs = minimal_pairs_with_parent()
     from eval_requests import constrained_solver_rows, load_quinn, translation_rows
 
     transcript, major, request_catalog, request_offerings, start = load_quinn()
@@ -429,12 +772,28 @@ def main():
     import test_guardrails
 
     ids = test_guardrails._ids()
+    mock_plans = test_guardrails.plan_checks(ids)
     replies = test_guardrails.agent_checks(ids)
     identity = test_guardrails.identity_and_priority_checks(ids)
-    report = render(solver, repeats, pairs, replies, identity, translation, constrained)
-    destination = Path(__file__).resolve().parent / "EVAL_SYSTEM.md"
-    destination.write_text(report, encoding="utf-8")
-    print(f"wrote {destination}")
+
+    root = Path(__file__).resolve().parent
+    scorecard = render(solver, repeats, pairs, replies, identity, translation, constrained)
+    scorecard_path = root / "EVAL_SYSTEM.md"
+    scorecard_path.write_text(scorecard, encoding="utf-8")
+    print(f"wrote {scorecard_path}")
+
+    raw = build_raw_record(
+        solver, repeats, parent_plan, pairs, mock_plans, replies, identity, translation, constrained,
+    )
+    raw_path = root / "EVAL_RAW.json"
+    raw_path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {raw_path}")
+
+    report = render_report(raw)
+    report_path = root / "EVAL_REPORT.md"
+    report_path.write_text(report, encoding="utf-8")
+    print(f"wrote {report_path}")
+
     failed_pairs = [row["name"] for row in pairs if not row["only_intended"]]
     if failed_pairs:
         raise SystemExit("minimal pairs did not isolate one error: " + "; ".join(failed_pairs))

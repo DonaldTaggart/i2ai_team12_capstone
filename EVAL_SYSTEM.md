@@ -60,42 +60,42 @@ Population: the 12 synthetic CMU students checked in under `data/cmu/synthetic/`
 
 | Student | Scenario | Objective | Feasible | Valid | Graduates | Solve (s) | Problem |
 |---|---|---|---|---|---|---|---|
-| syn_cmu_cs_fresh | freshman | fastest | yes | yes | Fall 2030 | 0.239 |  |
-| syn_cmu_cs_fresh | freshman | balanced | yes | yes | Spring 2031 | 0.879 |  |
-| syn_cmu_cs_fresh | freshman | preferences | yes | yes | Fall 2030 | 0.799 |  |
-| syn_cmu_cs_soph | sophomore_on_track | fastest | yes | yes | Spring 2029 | 0.184 |  |
-| syn_cmu_cs_soph | sophomore_on_track | balanced | yes | yes | Spring 2030 | 0.512 |  |
-| syn_cmu_cs_soph | sophomore_on_track | preferences | yes | yes | Spring 2029 | 0.402 |  |
-| syn_cmu_cs_retake | retake_15-122 | fastest | yes | yes | Spring 2029 | 0.161 |  |
-| syn_cmu_cs_retake | retake_15-122 | balanced | yes | yes | Fall 2030 | 0.597 |  |
-| syn_cmu_cs_retake | retake_15-122 | preferences | yes | yes | Spring 2029 | 0.330 |  |
-| syn_cmu_cs_behind | behind_pace | fastest | yes | yes | Spring 2030 | 0.275 |  |
-| syn_cmu_cs_behind | behind_pace | balanced | yes | yes | Fall 2030 | 0.483 |  |
-| syn_cmu_cs_behind | behind_pace | preferences | yes | yes | Spring 2030 | 0.837 |  |
-| syn_cmu_ai_fresh | freshman_ap_calculus | fastest | yes | yes | Fall 2030 | 0.275 |  |
-| syn_cmu_ai_fresh | freshman_ap_calculus | balanced | yes | yes | Spring 2031 | 20.093 |  |
-| syn_cmu_ai_fresh | freshman_ap_calculus | preferences | yes | yes | Fall 2030 | 15.340 |  |
+| syn_cmu_cs_fresh | freshman | fastest | yes | yes | Fall 2030 | 0.247 |  |
+| syn_cmu_cs_fresh | freshman | balanced | yes | yes | Spring 2031 | 0.820 |  |
+| syn_cmu_cs_fresh | freshman | preferences | yes | yes | Fall 2030 | 0.770 |  |
+| syn_cmu_cs_soph | sophomore_on_track | fastest | yes | yes | Spring 2029 | 0.172 |  |
+| syn_cmu_cs_soph | sophomore_on_track | balanced | yes | yes | Spring 2030 | 0.502 |  |
+| syn_cmu_cs_soph | sophomore_on_track | preferences | yes | yes | Spring 2029 | 0.386 |  |
+| syn_cmu_cs_retake | retake_15-122 | fastest | yes | yes | Spring 2029 | 0.156 |  |
+| syn_cmu_cs_retake | retake_15-122 | balanced | yes | yes | Fall 2030 | 0.606 |  |
+| syn_cmu_cs_retake | retake_15-122 | preferences | yes | yes | Spring 2029 | 0.353 |  |
+| syn_cmu_cs_behind | behind_pace | fastest | yes | yes | Spring 2030 | 0.294 |  |
+| syn_cmu_cs_behind | behind_pace | balanced | yes | yes | Fall 2030 | 0.490 |  |
+| syn_cmu_cs_behind | behind_pace | preferences | yes | yes | Spring 2030 | 0.831 |  |
+| syn_cmu_ai_fresh | freshman_ap_calculus | fastest | yes | yes | Fall 2030 | 0.270 |  |
+| syn_cmu_ai_fresh | freshman_ap_calculus | balanced | yes | yes | Spring 2031 | 20.091 |  |
+| syn_cmu_ai_fresh | freshman_ap_calculus | preferences | yes | yes | Fall 2030 | 15.629 |  |
 | syn_cmu_ai_soph | sophomore_on_track | fastest | yes | yes | Spring 2029 | 0.157 |  |
-| syn_cmu_ai_soph | sophomore_on_track | balanced | yes | yes | Spring 2030 | 0.582 |  |
+| syn_cmu_ai_soph | sophomore_on_track | balanced | yes | yes | Spring 2030 | 0.555 |  |
 | syn_cmu_ai_soph | sophomore_on_track | preferences | yes | yes | Spring 2029 | 1.453 |  |
-| syn_cmu_ai_retake | retake_15-122 | fastest | yes | yes | Fall 2029 | 0.245 |  |
-| syn_cmu_ai_retake | retake_15-122 | balanced | yes | yes | Fall 2030 | 0.479 |  |
-| syn_cmu_ai_retake | retake_15-122 | preferences | yes | yes | Fall 2029 | 6.043 |  |
-| syn_cmu_ai_behind | behind_pace | fastest | yes | yes | Spring 2030 | 0.345 |  |
-| syn_cmu_ai_behind | behind_pace | balanced | yes | yes | Fall 2030 | 2.053 |  |
-| syn_cmu_ai_behind | behind_pace | preferences | yes | yes | Spring 2030 | 32.341 |  |
-| syn_cmu_stats_fresh | freshman | fastest | yes | yes | Fall 2030 | 0.158 |  |
-| syn_cmu_stats_fresh | freshman | balanced | yes | yes | Spring 2031 | 0.364 |  |
-| syn_cmu_stats_fresh | freshman | preferences | yes | yes | Fall 2030 | 0.359 |  |
-| syn_cmu_stats_soph | sophomore_on_track | fastest | yes | yes | Spring 2029 | 0.083 |  |
-| syn_cmu_stats_soph | sophomore_on_track | balanced | yes | yes | Spring 2030 | 0.368 |  |
-| syn_cmu_stats_soph | sophomore_on_track | preferences | yes | yes | Spring 2029 | 0.199 |  |
-| syn_cmu_stats_retake | retake_15-122 | fastest | yes | yes | Fall 2029 | 0.088 |  |
-| syn_cmu_stats_retake | retake_15-122 | balanced | yes | yes | Fall 2030 | 0.344 |  |
-| syn_cmu_stats_retake | retake_15-122 | preferences | yes | yes | Fall 2029 | 0.229 |  |
-| syn_cmu_stats_behind | behind_pace | fastest | yes | yes | Spring 2030 | 0.128 |  |
-| syn_cmu_stats_behind | behind_pace | balanced | yes | yes | Fall 2030 | 0.174 |  |
-| syn_cmu_stats_behind | behind_pace | preferences | yes | yes | Spring 2030 | 0.654 |  |
+| syn_cmu_ai_retake | retake_15-122 | fastest | yes | yes | Fall 2029 | 0.248 |  |
+| syn_cmu_ai_retake | retake_15-122 | balanced | yes | yes | Fall 2030 | 0.476 |  |
+| syn_cmu_ai_retake | retake_15-122 | preferences | yes | yes | Fall 2029 | 5.892 |  |
+| syn_cmu_ai_behind | behind_pace | fastest | yes | yes | Spring 2030 | 0.336 |  |
+| syn_cmu_ai_behind | behind_pace | balanced | yes | yes | Fall 2030 | 2.043 |  |
+| syn_cmu_ai_behind | behind_pace | preferences | yes | yes | Spring 2030 | 31.937 |  |
+| syn_cmu_stats_fresh | freshman | fastest | yes | yes | Fall 2030 | 0.157 |  |
+| syn_cmu_stats_fresh | freshman | balanced | yes | yes | Spring 2031 | 0.365 |  |
+| syn_cmu_stats_fresh | freshman | preferences | yes | yes | Fall 2030 | 0.350 |  |
+| syn_cmu_stats_soph | sophomore_on_track | fastest | yes | yes | Spring 2029 | 0.085 |  |
+| syn_cmu_stats_soph | sophomore_on_track | balanced | yes | yes | Spring 2030 | 0.365 |  |
+| syn_cmu_stats_soph | sophomore_on_track | preferences | yes | yes | Spring 2029 | 0.226 |  |
+| syn_cmu_stats_retake | retake_15-122 | fastest | yes | yes | Fall 2029 | 0.089 |  |
+| syn_cmu_stats_retake | retake_15-122 | balanced | yes | yes | Fall 2030 | 0.342 |  |
+| syn_cmu_stats_retake | retake_15-122 | preferences | yes | yes | Fall 2029 | 0.227 |  |
+| syn_cmu_stats_behind | behind_pace | fastest | yes | yes | Spring 2030 | 0.121 |  |
+| syn_cmu_stats_behind | behind_pace | balanced | yes | yes | Fall 2030 | 0.166 |  |
+| syn_cmu_stats_behind | behind_pace | preferences | yes | yes | Spring 2030 | 0.544 |  |
 
 Valid 36 of 36. Feasible 36 of 36.
 
@@ -115,7 +115,7 @@ Valid 3 of 3 in this run. This count is the repeat sample, not part of the 36 ab
 
 Question: if the server trusts a plan JSON, and if it runs `validate_plan`, do they agree?
 
-The parent is `syn_cmu_ai_soph`'s fastest plan from section 1's solver. Each other row copies it and changes one thing. Where a placeholder is removed, the same number of elective units is added back in another term that has room under 54, so the plan is not short of 360. A mutation is counted only when the new text is the only error.
+The parent is `syn_cmu_ai_soph`'s fastest plan from section 3's solver. Each other row copies it and changes one thing. Where a placeholder is removed, the same number of elective units is added back in another term that has room under 54, so the plan is not short of 360. A mutation is counted only when the new text is the only error.
 
 | Case | Trust the JSON | `validate_plan` | Error |
 |---|---|---|---|
