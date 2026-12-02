@@ -2,9 +2,9 @@
 
 A prototype academic advising tool built for a client by Team 12 in CMU's Introduction to AI course. Students can explore semester-by-semester degree plans based on their academic progress and scheduling preferences. Advisors can review those plans before students act on them.
 
-**Live demo:** [Open Degree Planner](https://graydi-planner-kitkat.vercel.app)
+**Live demo:** [Open Degree Planner](https://degree-planner-kitkat.vercel.app)
 
-For the CMU student demo, select the Student login and use `syn_cmu_ai_soph` / `demo-pass-cmu-6`. For advisor review, select Advisor and use `advisor.ahmed` / `advisor-pass-1`. These are the checked-in synthetic demo credentials; their availability on the hosted instance should be verified before submission.
+For the CMU student demo, select the Student login and use `syn_cmu_ai_soph` / `demo-pass-cmu-6`. For advisor review, select Advisor and use `advisor.ahmed` / `advisor-pass-1`. These are the checked-in synthetic demo credentials used on the hosted instance.
 
 ## Why we built it
 
@@ -90,7 +90,7 @@ Advisors open `/advisor`, pick a caseload student, and approve or reject the stu
 | Requirement | Implementation and evidence |
 |---|---|
 | 1. Agentic workflow | [agent.py](agent.py) orchestrates tool calls, interprets preferences, obtains solver alternatives, checks results, and requests repairs. Feedback supports subsequent planning turns. |
-| 2. Pretrained model | An OpenAI chat model, configured through `OPENAI_MODEL` and `OPENAI_BASE_URL`, interprets requests and explains results. The checked-in default is `gpt-6-luna` through the CMU gateway; the actual hosted model must be confirmed. |
+| 2. Pretrained model | An OpenAI chat model, configured through `OPENAI_MODEL` and `OPENAI_BASE_URL`, interprets requests and explains results. The default is `gpt-6-luna` through the CMU AI gateway. |
 | 3. Custom agentic tools | Six custom functions exposed via LLM-readable descriptions and parameter schemas in [tools.py](tools.py) and [solver_tool.py](solver_tool.py). See the tool list below. |
 | 4. Skill folder | [skill.md](skill.md) is in this repository. It accompanies the agentic planning workflow. Example project workflow: interpret a student preference, invoke the solver, validate the returned alternatives, and explain the result. |
 | 5. Evaluation | [eval_cmu.py](eval_cmu.py), [eval_solver.py](eval_solver.py), [eval_system.py](eval_system.py), [eval_live.py](eval_live.py), and the automated test suite measure modeled feasibility, plan validity, preferences, diversity and application behavior. See results below. |
@@ -107,7 +107,7 @@ login page ──► Flask session (student_id) ──► /api/plan ──► ag
                                                    catalog.json · majors.json · offerings.html
 ```
 
-The six tools are documented with model-facing descriptions and argument schemas returned by `tool_schemas()`. The descriptions specify when to use each tool, what arguments are allowed, and when to avoid unnecessary calls. Python function docstrings and the skill documentation should be reviewed against the instructor's documentation requirement before submission.
+The six tools are documented with model-facing descriptions and argument schemas returned by `tool_schemas()`. The descriptions specify when to use each tool, what arguments are allowed, and when to avoid unnecessary calls. The planning workflow is documented in [skill.md](skill.md).
 
 The tools:
 
@@ -173,9 +173,21 @@ The latest [Evaluation and Guardrail Report](EVAL_REPORT.md) separates offline c
 
 Both live arms used the same model and six planning tasks. The LLM-only baseline had read-only lookup tools, but no CP-SAT solver or server repair loop. Four baseline sessions reached the 12-turn limit without a plan; two returned invalid plans. The full system produced six valid plans and met the report's preference-outcome criteria, including honestly reporting an infeasible Friday ban. One live request mapped `balanced` to `preferences`; the plan remained valid but workload balance was less even (live intent mapping 5/6). These are small-sample results, not universal guarantees or hosted-browser end-to-end tests.
 
+**Expanded evaluation (James Piper).** James extended the live evaluation to 30 paired tasks across the 12 synthetic students ([EVAL_LIVE_EXTENDED_gpt-6-luna-fixed.md](EVAL_LIVE_EXTENDED_gpt-6-luna-fixed.md)). These live runs were made with `OPENAI_API_KEY` against the `gpt-6-luna` model. The key is read from the environment and is not stored in the repository.
+
+| Extended evaluation | Result |
+|---|---|
+| Degree-valid plans: LLM-only vs. full system | 0/30 vs. 30/30 |
+| Stated preferences met or honestly disclosed (full system) | 26/30 (15/30 before his solver fixes, see [eval_archive/EVAL_LIVE_EXTENDED.md](eval_archive/EVAL_LIVE_EXTENDED.md)) |
+| Mean tokens per run: LLM-only vs. full system | 81,765 vs. 2,904 (about 28x fewer) |
+| Guardrail mutation suite ([MUTATION_EVAL.md](MUTATION_EVAL.md)) | 380/380 invalid mutations rejected; 0/83 valid edits falsely rejected |
+| Open-model comparison ([EVAL_MODEL_COMPARISON.md](EVAL_MODEL_COMPARISON.md)) | Preferences met: Qwen3-30B 27/30, Qwen3-4B 22/30 (28/30 valid plans, 2 refused with no plan returned) |
+
+The evaluation exposed three solver issues that James fixed: a time-of-day request with no weekday was dropped, courses that could not be avoided were not reported to the student, and the `balanced` objective could delay graduation. `balanced` now graduates in the same term as `fastest` for all 12 synthetic students. Each model ran once per task, so these are small-sample results.
+
 A concrete example: avoiding Tuesday/Thursday afternoons replaced 11-411 with 16-385 and produced zero meetings in the prohibited window. Live testing exposed and helped fix a weekday-name normalization bug. A lighter junior spring reduced modeled workload from 45 to 39 units without delaying graduation; stronger phrasing reduced it to 36 units in the offline test.
 
-Historical results: [CMU_EVAL.md](CMU_EVAL.md) (24/24 baseline), [EVAL_SUMMARY.md](EVAL_SUMMARY.md) (99/99 mock jobs), and [DATA_COLLECTION.md](DATA_COLLECTION.md) (107/108 across three earlier PR #3 runs; 103/103 local application tests). These are not the latest application regression count.
+The latest application regression suite has 131 tests, all passing in this checkout (`python -m unittest discover -v`; no API key required). Historical results: [CMU_EVAL.md](CMU_EVAL.md) (24/24 baseline), [EVAL_SUMMARY.md](EVAL_SUMMARY.md) (99/99 mock jobs), and [DATA_COLLECTION.md](DATA_COLLECTION.md) (107/108 across three earlier PR #3 runs; 103/103 local application tests at that time).
 
 ```bash
 python -m unittest discover -v
@@ -183,7 +195,7 @@ PLANNER_DATASET=cmu python eval_system.py
 PLANNER_DATASET=cmu python eval_live.py  # requires live model credentials
 ```
 
-See [EVAL_SYSTEM.md](EVAL_SYSTEM.md), [EVAL_RAW.json](EVAL_RAW.json), [EVAL_LIVE.md](EVAL_LIVE.md), and [EVAL_LIVE_RAW.json](EVAL_LIVE_RAW.json) for the scorecards and traces. These files have been reported as available on the deployment owner’s main branch; verify their presence in the submission repository. Hosted-browser walkthrough and final application regression count remain to be confirmed.
+See [EVAL_SYSTEM.md](EVAL_SYSTEM.md), [EVAL_RAW.json](EVAL_RAW.json), [EVAL_LIVE.md](EVAL_LIVE.md), and [EVAL_LIVE_RAW.json](EVAL_LIVE_RAW.json) for the scorecards and traces.
 
 ### Runnable code demo (no live model key required)
 
@@ -193,7 +205,7 @@ From a configured local checkout, run the targeted solver test below to illustra
 PLANNER_DATASET=cmu python -c "from eval_cmu import evaluate_avoid_tuesday_thursday_afternoon; evaluate_avoid_tuesday_thursday_afternoon()"
 ```
 
-The function in [eval_cmu.py](eval_cmu.py) uses a fictional AI student and checks whether the alternative satisfies modeled constraints and avoids Tuesday/Thursday afternoon meetings. Explain the preference-to-constraint translation and validation output during the presentation. Rehearse this command on the final checkout before Demo Day.
+The function in [eval_cmu.py](eval_cmu.py) uses a fictional AI student and checks whether the alternative satisfies modeled constraints and avoids Tuesday/Thursday afternoon meetings. Explain the preference-to-constraint translation and validation output during the presentation.
 
 ## Demo walkthrough
 
@@ -203,7 +215,7 @@ The function in [eval_cmu.py](eval_cmu.py) uses a fictional AI student and check
 4. Sign in as `advisor.ahmed` and review the student's plan.
 5. Return to the student account to see the advisor's decision.
 
-The hosted demo is available at [graydi-planner-kitkat.vercel.app](https://graydi-planner-kitkat.vercel.app), as reported by the deployment owner. Use synthetic data only, configure secrets on the hosting platform, and verify the workflow above at the deployed URL. The local `app.py` entry point binds to localhost; configure a suitable production WSGI service for hosting. Conversations are currently process-local.
+The hosted demo is available at [degree-planner-kitkat.vercel.app](https://degree-planner-kitkat.vercel.app). Use synthetic data only and configure secrets on the hosting platform. The local `app.py` entry point binds to localhost; configure a suitable production WSGI service for hosting. Conversations are currently process-local.
 
 ## Replacing the demo data
 
@@ -259,35 +271,34 @@ As a complementary recent research reference, Valmeekam, Stechly and Kambhampati
 
 ## Scope and what’s next?
 
-This prototype is a planning aid for simulated undergraduate degree planning in four modeled CMU majors. Three majors have demo profiles. It is not an official degree audit, registration system, enrollment guarantee, or live student information system. Priorities include completing prerequisite and offering data, validating approximated degree requirements, replacing elective placeholders with actual course options, supporting multiple sections and fractional units, and improving production authentication and data storage.
+This prototype is a planning aid for simulated undergraduate degree planning in four modeled CMU majors. Three majors have demo profiles. It is not an official degree audit, registration system, enrollment guarantee, or live student information system. Rule-based risk flags and major-switch what-if analysis were deferred and are not implemented. Priorities include completing prerequisite and offering data, validating approximated degree requirements, replacing elective placeholders with actual course options, supporting multiple sections and fractional units, and improving production authentication and data storage.
 
 ## Authors
 
 - **[Donald Taggart](https://github.com/DonaldTaggart)** — Donald has an undergraduate background in data science and previous experience as a data architecture intern. He contributed to AI implementation, repository coordination, and client communication.
 - **[Eric Tian](https://github.com/EricJinhao)** — Eric has an undergraduate background in data science and product management internship experience. His interests include AI product management and data analytics. He contributed to course catalog expansion, synthetic student generation, data integration and validation, regression testing, project documentation, and poster design.
 - **[Moyang Huang](https://github.com/MoyangHuang)** — Moyang has an undergraduate background in finance and previous AI product management experience, including rapid prototyping of AI tools. He contributed to the constraint solver, AI agent, student and advisor workflows, system evaluation, guardrails, and deployment.
-- **James Piper** — James has an undergraduate background in computer science and mathematics, with experience deploying AI solutions for small and medium-sized businesses. He contributed to initial communication regarding data access. GitHub profile link to be supplied.
+- **[James Piper](https://github.com/JamesPiperWork)** — James has an undergraduate background in computer science and mathematics, with experience deploying AI solutions for small and medium-sized businesses. He contributed to initial communication regarding data access.
 
 ## References
 
-- Carnegie Mellon University. *Undergraduate Course Catalog*. https://coursecatalog.web.cmu.edu/ — degree and course requirements.
-- Carnegie Mellon University. *Undergraduate Academic Regulations*. https://coursecatalog.web.cmu.edu/aboutcmu/undergraduateacademicregulations/ — units and workload policies.
-- Carnegie Mellon University. *School of Computer Science*. https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/ — SCS requirements and overload rules.
-- Carnegie Mellon University. *Course Overload*. https://www.cmu.edu/hub/registrar/registration/course-overload.html — registration policies.
-- Google. *OR-Tools: CP-SAT solver*. https://developers.google.com/optimization/cp/cp_solver — optimization library documentation.
-- OpenAI. *OpenAI Python API library*. https://github.com/openai/openai-python — model integration library.
-- Team 12. [Data collection notes](DATA_COLLECTION.md), [CMU evaluation](CMU_EVAL.md), [mock evaluation](EVAL_SUMMARY.md), and [solver documentation](SOLVER_README.md) — internal project evidence.
-- Liu, B., Jiang, Y., Zhang, X., Liu, Q., Zhang, S., Biswas, J., & Stone, P. (2023). *LLM+P: Empowering Large Language Models with Optimal Planning Proficiency*. https://arxiv.org/abs/2304.11477
-- Valmeekam, K., Stechly, K., & Kambhampati, S. (2024). *LLMs Still Can't Plan; Can LRMs? A Preliminary Evaluation of OpenAI's o1 on PlanBench*. https://arxiv.org/abs/2409.13373
-- Perron, L., Didier, F., & Gay, S. (2023). *The CP-SAT-LP Solver*. https://doi.org/10.4230/LIPIcs.CP.2023.3
-- Team 12 (2026). [Evaluation and Guardrail Report](EVAL_REPORT.md).
-- Exact ECE catalog source and any borrowed code citations to be confirmed by contributors.
+- Carnegie Mellon University. (2026–2027). *Undergraduate course catalog*. https://coursecatalog.web.cmu.edu/
+- Carnegie Mellon University. (n.d.). *Undergraduate academic regulations*. https://coursecatalog.web.cmu.edu/aboutcmu/undergraduateacademicregulations/
+- Carnegie Mellon University. (n.d.). *School of Computer Science*. https://coursecatalog.web.cmu.edu/schools-colleges/schoolofcomputerscience/
+- Carnegie Mellon University. (n.d.). *Course overload*. https://www.cmu.edu/hub/registrar/registration/course-overload.html
+- Google. (n.d.). *OR-Tools: CP-SAT solver*. https://developers.google.com/optimization/cp/cp_solver
+- OpenAI. (n.d.). *OpenAI Python API library*. https://github.com/openai/openai-python
+- Liu, B., Jiang, Y., Zhang, X., Liu, Q., Zhang, S., Biswas, J., & Stone, P. (2023). *LLM+P: Empowering large language models with optimal planning proficiency*. https://arxiv.org/abs/2304.11477
+- Valmeekam, K., Stechly, K., & Kambhampati, S. (2024). *LLMs still can't plan; can LRMs? A preliminary evaluation of OpenAI's o1 on PlanBench*. https://arxiv.org/abs/2409.13373
+- Perron, L., Didier, F., & Gay, S. (2023). *The CP-SAT-LP solver*. https://doi.org/10.4230/LIPIcs.CP.2023.3
+- Team 12. (2026). [Data collection notes](DATA_COLLECTION.md), [CMU evaluation](CMU_EVAL.md), [mock evaluation](EVAL_SUMMARY.md), and [solver documentation](SOLVER_README.md).
+- Team 12. (2026). [Evaluation and guardrail report](EVAL_REPORT.md).
 
 ## Final submission items
 
-- Hosted demo URL: [Degree Planner](https://graydi-planner-kitkat.vercel.app). Verify student and advisor logins and the full hosted workflow before submission.
-- Project board URL: pending team confirmation.
-- Skill documentation: [skill.md](skill.md). Confirm recent supporting paper with team.
-- Latest application regression count and hosted-browser walkthrough: pending confirmation.
-- Four author bios included; obtain James Piper’s GitHub profile URL and confirm the bios with the team.
-- Confirm instructor and both assigned grading staff have repository access. Do not publish client identity or project details without client permission. Keep demo data simulated and credentials limited to fictional accounts.
+- Hosted demo: [Degree Planner](https://degree-planner-kitkat.vercel.app)
+- Project board: [I2AI Team 12](https://github.com/users/DonaldTaggart/projects/1)
+- Skill documentation: [skill.md](skill.md)
+- Application regression tests: 131 passing (`python -m unittest discover -v`; no API key required)
+- Author bios are listed above.
+- Demo data is simulated, and credentials are limited to fictional accounts. Do not publish the client's identity or project details without permission.
