@@ -9,7 +9,7 @@
 | Objective | What is minimized |
 |---|---|
 | `fastest` | Last term used, then elective-placeholder units |
-| `balanced` | The heaviest term, then the last term |
+| `balanced` | The last term first (on time outranks balance), then the heaviest term, then elective-placeholder units |
 | `preferences` | Same as fastest, plus penalties for overloaded terms, light terms, and Friday meetings |
 
 Asking for `num_plans` greater than 1 adds a no-good cut after each solution. The next plan must differ from every previous plan by at least `MIN_PLAN_ASSIGNMENT_DISTANCE` course-term assignments (default 4). The distance is the size of the symmetric difference of `(course, term)` pairs, ignoring `ELECTIVE` placeholders. Moving one course from Fall to Spring is distance 2, so it does not count as a distinct alternative under the default.
