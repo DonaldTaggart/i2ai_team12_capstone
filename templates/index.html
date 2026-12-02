@@ -943,7 +943,9 @@
       if (resp.status === 401) { window.location = '/login'; return null; }
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
-        const error = new Error(data.error || 'Something went wrong.');
+        const error = new Error(data.error || (resp.status === 504
+          ? 'Planning took too long and was stopped. Please try again.'
+          : 'Something went wrong.'));
         error.payload = data;
         throw error;
       }

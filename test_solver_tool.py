@@ -160,21 +160,21 @@ class SolverToolTests(unittest.TestCase):
         self.assertTrue(result["schedules"][0]["valid"])
         self.assertLess(len(json.dumps(result)), 20000)
 
-    def test_agent_can_call_solver_with_mocked_client(self):
+    def test_agent_returns_solver_plans_without_another_model_turn(self):
         client = FakeClient([
             reply(tool_use("solve_schedule", {
                 "preferences_text": "no Friday classes",
                 "num_plans": 1,
                 "objective": "preferences",
             }, "s")),
-            final(ALEX_PLAN, ALEX_PLAN_ALT),
         ])
         with patch.dict(os.environ, {"OPENAI_MODEL": "gpt-6-luna", "OPENAI_BASE_URL": "https://ai-gateway.andrew.cmu.edu"}):
             out = agent.generate_plan(self.alex, "Computer Science", "no Friday classes", client=client)
-        self.assertTrue(all(item["validation"]["valid"] for item in out["schedules"]))
-        tool_message = client.calls[1]["messages"][-1]
-        self.assertEqual(tool_message["role"], "tool")
-        self.assertIn("feasible", tool_message["content"])
+        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(len(out["schedules"]), 1)
+        self.assertTrue(out["schedules"][0]["validation"]["valid"])
+        self.assertTrue(out["schedules"][0]["plan"]["terms"][0]["courses"][0]["title"])
+        self.assertEqual(out["tool_calls"], 1)
         self.assertEqual(client.calls[0]["model"], "gpt-6-luna")
 
     def test_client_factory_uses_gateway_env(self):

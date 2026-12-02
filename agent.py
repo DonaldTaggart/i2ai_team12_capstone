@@ -483,6 +483,34 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None,
     }
 
 
+def _schedules_from_solver(ctx: ToolContext, catalog: dict) -> list | None:
+    """Turn a finished solver result into the response the page renders.
+
+    The model call that asked for the solve is enough. Waiting for another call
+    to rewrite every course pushes the request past the 60-second host limit.
+    """
+    usable = [
+        item for item in (getattr(ctx, "solver_schedules", None) or [])
+        if (item.get("validation") or {}).get("valid") and item.get("terms")
+    ]
+    if not usable:
+        return None
+    major = da.load_majors().get(ctx.major)
+    schedules = []
+    for item in usable:
+        plan = normalize_plan(
+            {"terms": item["terms"], "summary": "", "reasoning": "", "notes": list(item.get("planner_notes") or [])},
+            catalog, ctx.solver_plans, major, ctx.major,
+        )
+        validation = dict(item["validation"])
+        validation["warnings"] = student_warnings(validation.get("warnings"))
+        schedules.append({"plan": plan, "validation": validation})
+    signatures = [_plan_signature(item["plan"]) for item in schedules]
+    if len(set(signatures)) != len(schedules):
+        return None
+    return schedules
+
+
 def _run_tool_call(tool_call, ctx: ToolContext) -> dict:
     try:
         args = json.loads(tool_call.function.arguments)
@@ -547,6 +575,12 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
                 log.info("tool call: %s", tool_call.function.name)
                 results.append(_run_tool_call(tool_call, ctx))
             messages.extend(results)
+            ready = _schedules_from_solver(ctx, catalog)
+            if ready is not None:
+                log.info("returning %s solver plan(s) without another model rewrite", len(ready))
+                payload = {"schedules": ready, "tool_calls": tool_calls}
+                payload.update(getattr(ctx, "solver_meta", None) or {})
+                return payload
             continue
         if choice.finish_reason == "length":
             raise PlanError("The response was cut off before the plan was finished. Please try again.")
