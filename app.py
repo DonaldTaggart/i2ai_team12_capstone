@@ -24,7 +24,7 @@ import data_access as da
 import rules
 from agent import Conversation, PlanError, enrich_plan_rationales, revise_plan, start_conversation
 from solver_tool import explain_if_infeasible
-from student_copy import progress_cards
+from student_copy import progress_cards, student_notes
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("planner.app")
@@ -391,12 +391,20 @@ def _tentative_plan_with_rationales(student_id):
     if not tentative:
         return None
     major_name = tentative["major"]
+    major = da.load_majors().get(major_name)
     enrich_plan_rationales(
         tentative["plan"],
         da.load_catalog(),
-        da.load_majors().get(major_name),
+        major,
         major_name,
     )
+    plan = tentative.get("plan")
+    if isinstance(plan, dict):
+        plan["notes"] = student_notes(
+            plan.get("notes"),
+            (major or {}).get("unit_budgets"),
+            config.workload()["name"],
+        )
     return tentative
 
 

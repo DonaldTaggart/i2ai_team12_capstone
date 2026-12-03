@@ -60,6 +60,8 @@
     .chip-major { background:#e7f0fb; color:#1d4e89; }
     .chip-department { background:#e7f6f4; color:#0f6e6e; }
     .chip-elective, .chip-null { background:#eef1f4; color:#52606d; }
+    .notes { margin:.8rem 0 0 1.1rem; padding:0; color:var(--muted); }
+    .reasoning { background:#f7f9fc; border-radius:8px; padding:.45rem .7rem; margin:0 0 .8rem; }
     .actions { display:flex; gap:.75rem; margin-top:1rem; flex-wrap:wrap; }
     .actions[hidden] { display:none; }
     .reject-box { margin-top:1rem; display:none; }
@@ -299,7 +301,20 @@
       statusEl.appendChild(badge);
       const banner = el('div', '', 'solver-banner');
       banner.appendChild(el('strong', 'Verified by solver'));
-      planEl.append(banner, termsGrid(tentative.plan || {terms: []}));
+      const saved = tentative.plan || {terms: []};
+      planEl.appendChild(banner);
+      if (saved.summary) planEl.appendChild(el('p', saved.summary));
+      if (saved.reasoning) {
+        const why = el('div', '', 'reasoning');
+        why.append(el('strong', 'Why this plan'), el('p', saved.reasoning));
+        planEl.appendChild(why);
+      }
+      if (saved.notes && saved.notes.length) {
+        const list = el('ul', '', 'notes');
+        saved.notes.forEach(note => list.appendChild(el('li', note)));
+        planEl.appendChild(list);
+      }
+      planEl.appendChild(termsGrid(saved));
       const locked = status !== 'pending';
       actionsEl.hidden = locked;
       document.getElementById('approve').disabled = locked;
