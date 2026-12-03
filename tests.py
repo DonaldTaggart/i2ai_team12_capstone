@@ -514,20 +514,30 @@ class FeedbackTests(unittest.TestCase):
 
     def test_revision_reuses_history_and_includes_reasoning(self):
         client = FakeClient([
-            final(ALEX_PLAN, ALEX_PLAN_ALT), final(ALEX_PLAN, ALEX_PLAN_ALT),
+            final(ALEX_PLAN, ALEX_PLAN_ALT),
+            reply(content="not json", finish_reason="stop"),
+            final(ALEX_PLAN, ALEX_PLAN_ALT),
         ])
         conv, first = agent.start_conversation(self.ids["alex.rivera"], "Computer Science", client=client)
         out = agent.revise_plan(conv, "Please keep terms light", client=client)
         self.assertTrue(all(item["validation"]["valid"] for item in out["schedules"]))
         self.assertEqual(conv.turns, 2)
-        sent = client.calls[1]["messages"]
-        self.assertIn("<student_feedback>", sent[-1]["content"])
+        feedback_calls = [
+            call for call in client.calls
+            if "<student_feedback>" in str(call["messages"][-1].get("content") or "")
+        ]
+        self.assertEqual(len(feedback_calls), 1)
+        sent = feedback_calls[0]["messages"]
         self.assertIn("Please keep terms light", sent[-1]["content"])
         self.assertEqual(sent[1]["role"], "user")  # original request still in context
+        explained = [call for call in client.calls if call.get("max_completion_tokens") == config.EXPLAIN_MAX_TOKENS]
+        self.assertGreaterEqual(len(explained), 1)
 
     def test_failed_revision_rolls_back(self):
         client = FakeClient([
-            final(ALEX_PLAN, ALEX_PLAN_ALT), reply(content="no", finish_reason="length"),
+            final(ALEX_PLAN, ALEX_PLAN_ALT),
+            reply(content="not json", finish_reason="stop"),
+            reply(content="no", finish_reason="length"),
         ])
         conv, _ = agent.start_conversation(self.ids["alex.rivera"], "Computer Science", client=client)
         before = list(conv.messages)
@@ -668,6 +678,28 @@ class WebTests(unittest.TestCase):
             self.c.get("/api/plan/tentative").get_json()["tentative"]["plan"]["summary"],
             "selected alternative",
         )
+        raw_notes = [
+            "[Math and Statistics] plus Modern Regression:",
+            "[Artificial Intelligence] others as designated by the AI Undergraduate Program",
+            "Science/Engineering: minimum 36 units from MCS and/or CIT; not expanded to a finite course list",
+            "Humanities/Arts: minimum 63 units from Dietrich and/or CFA; finite lists only where the major page spells them out",
+            "Science and Engineering: Minimum 36 units from approved departments. Scheduled here as ELECTIVE units, not as specific courses. Open unit budget of 36 units is filled with ELECTIVE placeholders, not specific courses.",
+            "Humanities and Arts: Minimum 63 units from Dietrich College. Scheduled here as ELECTIVE units, not as specific courses. Open unit budget of 63 units is filled with ELECTIVE placeholders, not specific courses.",
+        ]
+        da.save_tentative_plan(sid, "Computer Science", {"terms": [{"term": "Fall 2027", "courses": []}], "summary": "saved", "notes": raw_notes})
+        cleaned = self.c.get("/api/plan/tentative").get_json()["tentative"]["plan"]["notes"]
+        blob = " ".join(cleaned)
+        self.assertLessEqual(len(cleaned), 3)
+        self.assertIn("Humanities and Arts", blob)
+        self.assertIn("63", blob)
+        self.assertNotIn("Modern Regression", blob)
+        self.assertNotIn("others as designated", blob.lower())
+        self.assertNotIn("not as specific co", blob)
+        self.assertEqual(blob.lower().count("humanities"), 1)
+        self.assertEqual(blob.lower().count("science and engineering"), 1)
+        advisor = self._advisor_client()
+        advisor_notes = advisor.get(f"/api/advisor/students/{sid}/plan").get_json()["tentative"]["plan"]["notes"]
+        self.assertEqual(advisor_notes, cleaned)
         other = webapp.app.test_client()
         other.post("/login", data={"username": "jamie.chen", "password": "demo-pass-2"})
         self.assertEqual(other.post("/api/plan/approve", json={"conversation_id": cid, "turn": 1}).status_code, 404)

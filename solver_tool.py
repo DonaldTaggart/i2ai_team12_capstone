@@ -12,7 +12,7 @@ import config
 import data_access as da
 import rules
 from solver import SolveOptions, solve_schedule
-from student_copy import explain_infeasible, plain_planner_note
+from student_copy import explain_infeasible, student_notes
 
 _FRIDAY_RE = re.compile(r"\b(?:no|avoid(?:ing)?|without|not)\b(?:\W+\w+){0,4}\W+fridays?\b|\bno fridays?\b", re.I)
 _DAY_TOKEN = r"(?:mon(?:day)?s?|tue(?:s|sday)?s?|wed(?:nesday)?s?|thu(?:r|rs|rsday)?s?|fri(?:day)?s?)"
@@ -873,13 +873,11 @@ def compact_for_model(full: dict) -> dict:
             "graduation_delay_terms": item.get("graduation_delay_terms"),
             "fastest_finish_term": item.get("fastest_finish_term"),
         })
-    notes = []
-    for note in full.get("planner_notes") or []:
-        text = plain_planner_note(str(note))
-        if text:
-            notes.append(text[:320])
-        if len(notes) >= 4:
-            break
+    notes = student_notes(
+        full.get("planner_notes"),
+        (full.get("meta") or {}).get("unit_budgets"),
+        unit,
+    )
     diagnosis = full.get("diagnosis")
     friday_message = full.get("friday_message")
     window_message = full.get("window_message")

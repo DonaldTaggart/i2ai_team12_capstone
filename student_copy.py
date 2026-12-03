@@ -243,18 +243,171 @@ def sanitize_prose(text: str | None) -> str:
     return " ".join(kept).strip()
 
 
-def student_notes(notes) -> list[str]:
-    cleaned = []
-    seen = set()
+_INTERNAL_NOTE = re.compile(
+    r"choice cue|OR-alternates|uncertain catalog|heuristic|rebuilt required|"
+    r"others as designated|not an exhaustive list|no-good cuts|"
+    r"listed in catalog|diagnosis\s*(?:is|was|:)\s*(?:null|none|empty)",
+    re.I,
+)
+_CATALOG_DUMP = re.compile(
+    r"\bELECTIVE\b|finite course list|do NOT count|consult with|exceptions:|\[\d{2}-"
+)
+_BUDGET_UNITS = re.compile(
+    r"(?:open unit budget of|minimum)\s+(\d+)\s+units\b",
+    re.I,
+)
+_NOTE_NAME = re.compile(r"^([^:\[]{3,80}):")
+_MAX_STUDENT_NOTES = 3
+
+
+def _advisory_key(name: str) -> str:
+    text = (name or "").lower().replace("/", " and ").replace("&", " and ")
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    text = re.sub(
+        r"\b(?:units?|credits?|minimum|electives?|and|of|the|a|an)\b",
+        " ",
+        text,
+    )
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _pretty_requirement_name(name: str) -> str:
+    text = clean_requirement_label(name).replace("/", " and ").replace("&", " and ")
+    text = re.sub(r"\s+", " ", text).strip(" .:-")
+    first = text.split(" ", 1)[0].lower()
+    if first in {"one", "two", "three", "four"} and text:
+        text = text[0].lower() + text[1:]
+    return text
+
+
+def _is_fragment(text: str) -> bool:
+    raw = (text or "").strip()
+    if not raw or raw.startswith("[") or raw.startswith("*"):
+        return True
+    if _INTERNAL_NOTE.search(raw):
+        return True
+    if raw.endswith(":") and not re.search(r"\d+\s+units\b", raw, re.I):
+        return True
+    return False
+
+
+def _is_catalog_dump(text: str) -> bool:
+    return bool(_CATALOG_DUMP.search(text or ""))
+
+
+def _fit_sentence(text: str, limit: int = 180) -> str:
+    """Shorten on a word boundary. Never end in the middle of a word."""
+    words = re.sub(r"\s+", " ", text or "").strip().split(" ")
+    words = [word for word in words if word]
+    if not words:
+        return ""
+    kept: list[str] = []
+    for word in words:
+        candidate = " ".join(kept + [word])
+        if len(candidate) > limit:
+            break
+        kept.append(word)
+    if not kept:
+        return ""
+    sentence = " ".join(kept).rstrip(" ,;:-")
+    if sentence and sentence[-1] not in ".!?":
+        sentence += "."
+    return sentence
+
+
+def _parse_budget_note(text: str) -> tuple[str, int] | None:
+    if _is_fragment(text):
+        return None
+    match = _BUDGET_UNITS.search(text)
+    name_match = _NOTE_NAME.match(text.strip())
+    if not match or not name_match:
+        return None
+    name = name_match.group(1).strip()
+    if _is_fragment(name):
+        return None
+    return name, int(match.group(1))
+
+
+def _advisory_sentence(name: str, units: int, unit_name: str) -> str:
+    pretty = _pretty_requirement_name(name) or "open"
+    unit_word = unit_name[:-1] if units == 1 and unit_name.endswith("s") else unit_name
+    if re.search(r"\belectives?\b", pretty, re.I):
+        lead = f"You still have {units} {unit_word} of {pretty} to choose"
+    else:
+        lead = f"You still have {units} {unit_word} of {pretty} electives to choose"
+    return f"{lead}; these appear as open elective {unit_name}."
+
+
+def _already_covered(text: str, seen_keys: set[str], seen_text: set[str]) -> bool:
+    folded = _advisory_key(text)
+    if _norm(text) in seen_text:
+        return True
+    return any(key and key in folded for key in seen_keys)
+
+
+def student_notes(notes, unit_budgets=None, unit_name: str | None = None) -> list[str]:
+    """At most three short advisories. Catalog fragments stay out of this list."""
+    unit_name = unit_name or "units"
+    found: dict[str, tuple[str, int]] = {}
+
+    def consider(name: str, units) -> None:
+        try:
+            amount = int(units)
+        except (TypeError, ValueError):
+            return
+        if amount <= 0 or not str(name or "").strip():
+            return
+        key = _advisory_key(name)
+        if not key:
+            return
+        current = found.get(key)
+        if current is None or amount > current[1]:
+            found[key] = (str(name).strip(), amount)
+
+    for budget in unit_budgets or []:
+        if isinstance(budget, dict):
+            consider(budget.get("name") or "", budget.get("units") or 0)
+
+    freeform: list[str] = []
+    seen_free: set[str] = set()
     for note in notes or []:
         text = sanitize_prose(str(note))
+        text = re.sub(r"\s+", " ", text).strip()
         text = re.sub(r"\bchoice cue:\s*", "", text, flags=re.I).strip()
-        text = text.replace("ELECTIVE placeholders", "open elective units")
-        if not text or text in seen:
+        if not text:
             continue
-        seen.add(text)
-        cleaned.append(text[:300])
-    return cleaned[:8]
+        parsed = _parse_budget_note(text)
+        if parsed:
+            consider(*parsed)
+            continue
+        if _is_fragment(text) or _is_catalog_dump(text):
+            continue
+        cleaned = _fit_sentence(text)
+        key = _norm(cleaned)
+        if not cleaned or key in seen_free:
+            continue
+        seen_free.add(key)
+        freeform.append(cleaned)
+
+    ranked = sorted(found.values(), key=lambda item: (-item[1], _advisory_key(item[0])))
+    advisories: list[str] = []
+    seen_keys: set[str] = set()
+    seen_text: set[str] = set()
+    for name, amount in ranked:
+        if len(advisories) >= _MAX_STUDENT_NOTES:
+            break
+        sentence = _advisory_sentence(name, amount, unit_name)
+        seen_keys.add(_advisory_key(name))
+        seen_text.add(_norm(sentence))
+        advisories.append(sentence)
+    for sentence in freeform:
+        if len(advisories) >= _MAX_STUDENT_NOTES:
+            break
+        if _already_covered(sentence, seen_keys, seen_text):
+            continue
+        seen_text.add(_norm(sentence))
+        advisories.append(sentence)
+    return advisories
 
 
 def student_warnings(warnings) -> list[str]:

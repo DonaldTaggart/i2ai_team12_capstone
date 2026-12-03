@@ -423,12 +423,19 @@ def solve_schedule(ctx: ToolContext, args: dict) -> dict:
         if supplied_id != ctx.student_id:
             raise ValueError("student_id does not match the logged-in student")
     full = solve_schedule_tool(ctx, args)
+    notes = list(full.get("planner_notes") or [])
+    for item in full.get("schedules") or []:
+        item["planner_notes"] = notes
     ctx.solver_plans = [item["terms"] for item in full.get("schedules") or []]
     ctx.solver_schedules = list(full.get("schedules") or [])
     ctx.solver_meta = {
         "friday_message": full.get("friday_message"),
         "window_message": full.get("window_message"),
         "term_caps": full.get("term_caps") or {},
+        "objective": full.get("objective"),
+        "unit_name": full.get("unit_name"),
+        "requested_plans": full.get("requested_plans"),
+        "returned_plans": full.get("returned_plans"),
     }
     return compact_for_model(full)
 

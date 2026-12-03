@@ -170,10 +170,17 @@ class SolverToolTests(unittest.TestCase):
         ])
         with patch.dict(os.environ, {"OPENAI_MODEL": "gpt-6-luna", "OPENAI_BASE_URL": "https://ai-gateway.andrew.cmu.edu"}):
             out = agent.generate_plan(self.alex, "Computer Science", "no Friday classes", client=client)
-        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(len(client.calls), 2)
+        explain = client.calls[1]
+        self.assertNotIn("tools", explain)
+        self.assertEqual(explain["max_completion_tokens"], config.EXPLAIN_MAX_TOKENS)
+        self.assertEqual(explain["timeout"], config.EXPLAIN_TIMEOUT_S)
+        self.assertIn("main characteristic", explain["messages"][0]["content"])
         self.assertEqual(len(out["schedules"]), 1)
         self.assertTrue(out["schedules"][0]["validation"]["valid"])
         self.assertTrue(out["schedules"][0]["plan"]["terms"][0]["courses"][0]["title"])
+        self.assertTrue(out["schedules"][0]["plan"]["summary"])
+        self.assertTrue(out["schedules"][0]["plan"]["reasoning"])
         self.assertEqual(out["tool_calls"], 1)
         self.assertEqual(client.calls[0]["model"], "gpt-6-luna")
 
@@ -484,6 +491,187 @@ class DatasetWordingTests(unittest.TestCase):
         self.assertIn("07-380", stayed)
         self.assertIn("reduced from 5 to 3", reduced)
         self.assertIn("15-210", reduced)
+
+
+def _sample_alternatives():
+    shared = {
+        "projected_graduation_term": "Spring 2029",
+        "workload_after_plan": 360,
+        "unit_name": "units",
+    }
+    light = {
+        "plan": {
+            "summary": "",
+            "reasoning": "",
+            "notes": [],
+            "terms": [
+                {"term": "Fall 2028", "units": 51, "courses": [
+                    {"code": "15-150", "title": "Functional Programming", "units": 12},
+                    {"code": "15-210", "title": "Parallel and Sequential Data Structures and Algorithms", "units": 12},
+                ]},
+                {"term": "Spring 2028", "units": 36, "courses": [
+                    {"code": "15-122", "title": "Principles of Imperative Computation", "units": 12},
+                ]},
+            ],
+        },
+        "validation": {"summary": dict(shared)},
+        "_goals": [{
+            "kind": "light_term", "term": "Spring 2028", "met": True,
+            "achieved": 36, "target": 36, "unit": "units",
+        }],
+    }
+    heavy = {
+        "plan": {
+            "summary": "",
+            "reasoning": "",
+            "notes": [],
+            "terms": [
+                {"term": "Fall 2028", "units": 39, "courses": [
+                    {"code": "15-150", "title": "Functional Programming", "units": 12},
+                ]},
+                {"term": "Spring 2028", "units": 48, "courses": [
+                    {"code": "15-122", "title": "Principles of Imperative Computation", "units": 12},
+                    {"code": "15-210", "title": "Parallel and Sequential Data Structures and Algorithms", "units": 12},
+                ]},
+            ],
+        },
+        "validation": {"summary": dict(shared)},
+        "_goals": [{
+            "kind": "light_term", "term": "Spring 2028", "met": False,
+            "achieved": 48, "target": 36, "unit": "units",
+            "reason": "lighter would require an extra term",
+        }],
+    }
+    return light, heavy
+
+
+class ExplanationTests(unittest.TestCase):
+    def setUp(self):
+        self.light, self.heavy = _sample_alternatives()
+        self.meta = {
+            "objective": "preferences",
+            "unit_name": "units",
+            "friday_message": "Friday classes stayed at 2, so this request did not reduce them.",
+            "window_message": None,
+        }
+        self.catalog = {
+            "15-122": {"title": "Principles of Imperative Computation"},
+            "15-150": {"title": "Functional Programming"},
+            "15-210": {"title": "Parallel and Sequential Data Structures and Algorithms"},
+        }
+
+    def test_fallback_reasoning_names_the_difference(self):
+        facts = agent._explain_facts([self.light, self.heavy], self.catalog, self.meta)
+        rendered = agent._fallback_explanations(facts)
+        self.assertEqual(len(rendered), 2)
+        self.assertNotEqual(rendered[0]["summary"], rendered[1]["summary"])
+        self.assertNotEqual(rendered[0]["reasoning"], rendered[1]["reasoning"])
+        lighter = rendered[0]["summary"] + " " + rendered[0]["reasoning"]
+        heavier = rendered[1]["summary"] + " " + rendered[1]["reasoning"]
+        self.assertIn("Spring 2028", lighter)
+        self.assertIn("36", lighter)
+        self.assertIn("15-210", lighter)
+        self.assertIn("Parallel and Sequential Data Structures and Algorithms", lighter)
+        self.assertIn("48", heavier)
+        self.assertIn("was not met", heavier.lower())
+        self.assertNotIn("was met", heavier.lower())
+        self.assertIn(self.meta["friday_message"], lighter)
+        self.assertIn(self.meta["friday_message"], heavier)
+        self.assertNotIn("no-good", lighter.lower())
+        for item in rendered:
+            self.assertGreaterEqual(len(agent._split_sentences(item["reasoning"])), 2)
+            self.assertLessEqual(len(agent._split_sentences(item["reasoning"])), 5)
+
+    def test_model_explanation_drops_invented_codes_and_false_claims(self):
+        payload = {
+            "schedules": [
+                {
+                    "summary": "This alternative keeps Spring 2028 lighter by placing 15-210 in Fall 2028.",
+                    "reasoning": (
+                        "15-210 (Parallel and Sequential Data Structures and Algorithms) is in Fall 2028. "
+                        "Spring 2028 is 36 units, against 48 units in the other plan. "
+                        "The request for a lighter Spring 2028 was met."
+                    ),
+                },
+                {
+                    "summary": "This alternative adds CS999 and meets the lighter Spring 2028 request.",
+                    "reasoning": (
+                        "CS999 fills the extra room. "
+                        "The request for a lighter Spring 2028 was met."
+                    ),
+                },
+            ]
+        }
+        client = FakeClient([reply(content=json.dumps(payload), finish_reason="stop")])
+        agent._fill_solver_explanations(client, [self.light, self.heavy], self.catalog, self.meta)
+        first = self.light["plan"]
+        second = self.heavy["plan"]
+        self.assertNotEqual(first["summary"], second["summary"])
+        self.assertIn("15-210", first["summary"] + first["reasoning"])
+        self.assertNotIn("CS999", second["summary"] + second["reasoning"])
+        self.assertIn("was not met", (second["summary"] + " " + second["reasoning"]).lower())
+        self.assertIn(self.meta["friday_message"], first["reasoning"])
+        self.assertNotIn("_goals", self.light)
+        self.assertEqual(client.calls[0]["max_completion_tokens"], config.EXPLAIN_MAX_TOKENS)
+        self.assertEqual(client.calls[0]["timeout"], config.EXPLAIN_TIMEOUT_S)
+        sent = json.loads(client.calls[0]["messages"][1]["content"])
+        titles = [
+            course["title"]
+            for alt in sent["alternatives"]
+            for term in alt["terms"]
+            for course in term["courses"]
+        ]
+        self.assertIn("Principles of Imperative Computation", titles)
+        self.assertIn("workload", sent["alternatives"][0]["terms"][0])
+
+    def test_failed_explanation_keeps_existing_prose_and_fills_blanks(self):
+        self.light["plan"]["summary"] = "Kept summary about 15-210 in Fall 2028."
+        self.light["plan"]["reasoning"] = "Kept reasoning. Spring 2028 stays at 36 units."
+        client = FakeClient([])
+        agent._fill_solver_explanations(client, [self.light, self.heavy], self.catalog, self.meta)
+        self.assertEqual(self.light["plan"]["summary"], "Kept summary about 15-210 in Fall 2028.")
+        self.assertIn("was not met", self.heavy["plan"]["summary"].lower())
+        self.assertIn("15-210", self.heavy["plan"]["reasoning"])
+
+
+class StudentNoteTests(unittest.TestCase):
+    def test_catalog_notes_become_short_advisories(self):
+        from datasets import load_cmu_majors
+        from student_copy import student_notes
+
+        major = load_cmu_majors()["Artificial Intelligence"]
+        notes = student_notes(major["planner_notes"], major["unit_budgets"], "units")
+        self.assertGreaterEqual(len(notes), 2)
+        self.assertLessEqual(len(notes), 3)
+        blob = " ".join(notes)
+        self.assertIn("63", blob)
+        self.assertIn("Humanities and Arts", blob)
+        self.assertIn("Science and Engineering", blob)
+        self.assertEqual(blob.lower().count("humanities"), 1)
+        self.assertEqual(blob.lower().count("science and engineering"), 1)
+        self.assertNotIn("choice cue", blob.lower())
+        self.assertNotIn("Modern Regression", blob)
+        self.assertNotIn("others as designated", blob.lower())
+        self.assertNotIn("not as specific co", blob)
+        self.assertNotIn("Software & Societal S", blob)
+        self.assertNotIn("Uncertain catalog", blob)
+        for note in notes:
+            self.assertTrue(note.endswith("."))
+            self.assertLess(len(note), 180)
+
+    def test_long_note_is_not_cut_mid_word(self):
+        from student_copy import student_notes
+
+        text = (
+            "Please confirm the elective choices with your advisor before you register for "
+            + "the next term " * 20
+        )
+        notes = student_notes([text], unit_name="units")
+        self.assertEqual(len(notes), 1)
+        words = notes[0].rstrip(".").split()
+        self.assertEqual(words, text.split()[:len(words)])
+        self.assertTrue(notes[0].endswith("."))
+        self.assertLessEqual(len(notes[0]), 181)
 
 
 if __name__ == "__main__":

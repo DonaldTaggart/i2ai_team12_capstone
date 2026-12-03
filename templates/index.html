@@ -804,6 +804,18 @@
       const solver = el('p', '', 'solver-note');
       solver.append(el('span', 'Verified by solver', 'solver-pill'), document.createTextNode(' This schedule was built by the optimizer and checked before it could be submitted.'));
       block.appendChild(solver);
+      const saved = plan.plan || {terms: []};
+      if (saved.summary) block.appendChild(el('p', saved.summary));
+      if (saved.reasoning) {
+        const why = el('div', '', 'reasoning');
+        why.append(el('strong', 'Why this plan'), el('p', saved.reasoning));
+        block.appendChild(why);
+      }
+      if (saved.notes && saved.notes.length) {
+        const list = el('ul', '', 'notes');
+        saved.notes.forEach(note => list.appendChild(el('li', note)));
+        block.appendChild(list);
+      }
       if (plan.review_status === 'rejected') {
         block.open = true;
         const box = el('div', '', 'badge bad');
@@ -811,7 +823,7 @@
         box.appendChild(el('p', plan.review_reason || '', 'advisor-reason'));
         block.appendChild(box);
       }
-      block.appendChild(planPanels(plan.plan || {terms: []}));
+      block.appendChild(planPanels(saved));
       tentativeEl.appendChild(block);
     }
     fetch('/api/plan/tentative').then(r => r.ok ? r.json() : null).then(data => { if (data) showTentative(data.tentative); });

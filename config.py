@@ -47,6 +47,11 @@ def openai_base_url() -> str:
 
 MODEL = model_name()
 MAX_COMPLETION_TOKENS = 12000
+# Short call that writes each alternative's summary and reasoning after the
+# solver returns. The solve itself can use most of the 60-second host limit
+# (vercel.json), so this call stays small.
+EXPLAIN_MAX_TOKENS = 900
+EXPLAIN_TIMEOUT_S = 12
 
 
 def reasoning_kwargs() -> dict:
