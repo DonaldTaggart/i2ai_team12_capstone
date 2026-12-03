@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import time
 
 import openai
 
@@ -483,11 +484,482 @@ def normalize_plan(plan: dict, catalog: dict, solver_plans: list | None = None,
     }
 
 
-def _schedules_from_solver(ctx: ToolContext, catalog: dict) -> list | None:
-    """Turn a finished solver result into the response the page renders.
+_COURSE_CODE_RE = re.compile(r"\b(?:\d{2}-\d{3,4}|[A-Z]{2,}\d{3})\b")
+_TERM_LABEL_RE = re.compile(r"\b(?:Fall|Spring|Summer)\s+\d{4}\b")
+_FRIDAY_OVERCLAIM = re.compile(
+    r"\b(?:no friday classes|friday classes were reduced|eliminated friday|zero friday classes)\b",
+    re.I,
+)
+_WINDOW_OVERCLAIM = re.compile(
+    r"\b(?:fully avoided|completely avoided|window was avoided|"
+    r"avoids the (?:requested )?time window|"
+    r"no classes? (?:remain|remains|meet|meets) in (?:the|that|this) (?:requested )?time window)\b",
+    re.I,
+)
+_EXPLAIN_INSTRUCTIONS = """You explain degree plans a solver already built. Write plain English a student can read aloud. Do not change courses or terms. Do not invent course codes. Use only the JSON facts.
 
-    The model call that asked for the solve is enough. Waiting for another call
-    to rewrite every course pushes the request past the 60-second host limit.
+Return JSON only, no markdown, in this shape:
+{"schedules":[{"summary":"2-3 sentences","reasoning":"2-5 sentences","notes":["short advisory"]}]}
+
+One object per alternative, in the same order. Do not include a terms field.
+Summary: projected graduation term, total workload, and the main decision.
+Reasoning: whether each preference was met. Copy friday_message and window_message verbatim when they are present. Say Friday classes were reduced only when friday_message says the count fell. Never say a time window was fully avoided when window_message lists classes that still meet in it. If a preference is listed under preferences_not_met, say it was not met.
+Notes: short advisories. If any preference was not met, tell the student to confirm the plan with their academic advisor.
+Do not mention choice cues, diagnosis, placeholders, or other internal solver notes."""
+
+
+def _end_sentence(text: str) -> str:
+    text = " ".join(str(text or "").split())
+    if not text:
+        return ""
+    return text if text[-1] in ".!?" else text + "."
+
+
+def _friday_is_improvement(message: str) -> bool:
+    low = message.lower()
+    return "no friday classes" in low or "were reduced" in low
+
+
+def _as_count(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number >= 0 else None
+
+
+def _matched_solver_field(schedule: dict, ctx: ToolContext, key: str) -> list:
+    plan = schedule.get("plan") or {}
+    try:
+        signature = _plan_signature(plan)
+    except (KeyError, TypeError):
+        return []
+    for item in getattr(ctx, "solver_schedules", None) or []:
+        try:
+            if _plan_signature({"terms": item.get("terms") or []}) == signature:
+                value = item.get(key) or []
+                return list(value) if isinstance(value, list) else []
+        except (KeyError, TypeError):
+            continue
+    return []
+
+
+def _schedule_goals(schedule: dict, ctx: ToolContext) -> list:
+    goals = schedule.get("goals")
+    if isinstance(goals, list):
+        return goals
+    return _matched_solver_field(schedule, ctx, "goals")
+
+
+def _schedule_hard(schedule: dict, ctx: ToolContext) -> list:
+    hard = schedule.get("hard_constraints")
+    if isinstance(hard, list):
+        return hard
+    return _matched_solver_field(schedule, ctx, "hard_constraints")
+
+
+def _goal_sentence(goal: dict) -> str:
+    kind = goal.get("kind")
+    met = bool(goal.get("met"))
+    if kind == "light_term":
+        term = goal.get("term") or "the requested term"
+        base = f"A lighter {term} was {'met' if met else 'not met'}"
+    elif kind == "avoid_friday":
+        base = f"Avoiding Friday classes was {'met' if met else 'not met'}"
+    elif kind == "preferred_load":
+        base = f"The preferred term load was {'met' if met else 'not met'}"
+    else:
+        return ""
+    reason = sanitize_prose(goal.get("reason") or "")
+    if not met and reason:
+        return f"{base}: {_end_sentence(reason)}"
+    return _end_sentence(base)
+
+
+def _preference_report(schedule: dict, ctx: ToolContext) -> dict:
+    """Facts the explanation may repeat. Friday and window wording stays verbatim."""
+    meta = getattr(ctx, "solver_meta", None) or {}
+    facts = getattr(ctx, "explain_facts", None) or {}
+    friday = str(meta.get("friday_message")).strip() if meta.get("friday_message") else None
+    window = str(meta.get("window_message")).strip() if meta.get("window_message") else None
+    met, unmet = [], []
+    for goal in _schedule_goals(schedule, ctx):
+        if not isinstance(goal, dict):
+            continue
+        if goal.get("kind") == "avoid_friday" and friday:
+            continue
+        sentence = _goal_sentence(goal)
+        if not sentence:
+            continue
+        (met if goal.get("met") else unmet).append(sentence)
+    hard = []
+    seen_caps = set()
+    for term, cap in (meta.get("term_caps") or {}).items():
+        seen_caps.add(str(term))
+        hard.append(f"The schedule stays at or below {cap} in {term}.")
+    for item in _schedule_hard(schedule, ctx):
+        if not isinstance(item, dict):
+            continue
+        if item.get("kind") == "graduate_by" and item.get("term"):
+            hard.append(f"Graduation is on or before {item['term']}.")
+        elif item.get("kind") == "term_cap" and item.get("term") and str(item["term"]) not in seen_caps:
+            hard.append(f"The schedule stays at or below {item.get('max')} in {item['term']}.")
+    requested = _as_count(facts.get("requested_plans"))
+    returned = _as_count(facts.get("returned_plans"))
+    shortfall = None
+    if requested is not None and returned is not None and returned < requested:
+        noun = "alternative" if returned == 1 else "alternatives"
+        shortfall = (
+            f"Only {returned} {noun} could be built under the rules, "
+            f"fewer than the {requested} requested."
+        )
+    return {
+        "met": met,
+        "unmet": unmet,
+        "friday": friday,
+        "window": window,
+        "window_met": facts.get("avoid_window_met") is True and not window,
+        "hard": hard,
+        "shortfall": shortfall,
+    }
+
+
+def _allowed_codes(plan: dict, report: dict) -> set[str]:
+    allowed = set(_plan_codes(plan.get("terms")))
+    allowed.update(str(code).upper() for code in rules.ELECTIVE_CODES)
+    blobs = [report.get("friday"), report.get("window"), report.get("shortfall")]
+    blobs.extend(report.get("met") or [])
+    blobs.extend(report.get("unmet") or [])
+    blobs.extend(report.get("hard") or [])
+    for blob in blobs:
+        allowed.update(code.upper() for code in _COURSE_CODE_RE.findall(str(blob or "")))
+    return allowed
+
+
+def _allowed_terms(plan: dict, report: dict, validation: dict) -> set[str]:
+    allowed = set()
+    for term in plan.get("terms") or []:
+        label = str(term.get("term") or "").strip()
+        if label:
+            allowed.add(label)
+    grad = (validation or {}).get("summary", {}).get("projected_graduation_term")
+    if grad:
+        allowed.add(str(grad))
+    for blob in (
+        report.get("friday"), report.get("window"), report.get("shortfall"),
+        *(report.get("met") or []), *(report.get("unmet") or []), *(report.get("hard") or []),
+    ):
+        allowed.update(_TERM_LABEL_RE.findall(str(blob or "")))
+    return allowed
+
+
+def _sentence_rejected(sentence: str, allowed_codes: set[str], allowed_terms: set[str], report: dict) -> bool:
+    codes = {code.upper() for code in _COURSE_CODE_RE.findall(sentence)}
+    if codes and not codes <= allowed_codes:
+        return True
+    if any(term not in allowed_terms for term in _TERM_LABEL_RE.findall(sentence)):
+        return True
+    friday = report.get("friday")
+    if friday and not _friday_is_improvement(friday) and _FRIDAY_OVERCLAIM.search(sentence):
+        return True
+    if report.get("window") and _WINDOW_OVERCLAIM.search(sentence):
+        return True
+    return False
+
+
+def _accept_model_field(text, allowed_codes: set[str], allowed_terms: set[str], report: dict) -> str:
+    cleaned = sanitize_prose(text)
+    if not cleaned:
+        return ""
+    kept = []
+    for part in re.split(r"(?<=[.!?])\s+", cleaned):
+        sentence = part.strip()
+        if sentence and not _sentence_rejected(sentence, allowed_codes, allowed_terms, report):
+            kept.append(sentence)
+    return sanitize_prose(" ".join(kept))
+
+
+def _ensure_totals(text: str, validation: dict) -> str:
+    summary = (validation or {}).get("summary") or {}
+    unit = summary.get("unit_name") or config.workload()["name"]
+    grad = summary.get("projected_graduation_term")
+    total = summary.get("workload_after_plan")
+    prefix = []
+    if grad and str(grad) not in text:
+        prefix.append(f"This plan graduates in {grad}.")
+    if total is not None and not re.search(rf"\b{int(total)}\b", text):
+        prefix.append(f"It totals {int(total)} {unit}.")
+    if not prefix:
+        return text
+    return " ".join(prefix + ([text] if text else [])).strip()
+
+
+def _deterministic_summary(validation: dict) -> str:
+    summary = (validation or {}).get("summary") or {}
+    unit = summary.get("unit_name") or config.workload()["name"]
+    grad = summary.get("projected_graduation_term")
+    total = summary.get("workload_after_plan")
+    required = summary.get("workload_required")
+    parts = []
+    if grad:
+        parts.append(f"This plan graduates in {grad}.")
+    if total is not None and required is not None:
+        relation = "which meets" if int(total) >= int(required) else "short of"
+        parts.append(
+            f"It totals {int(total)} {unit}, {relation} the {int(required)} {unit} required for the degree."
+        )
+    elif total is not None:
+        parts.append(f"It totals {int(total)} {unit}.")
+    if not parts:
+        parts.append("This plan is a schedule the solver checked against the degree rules.")
+    return " ".join(parts)
+
+
+def _deterministic_reasoning(report: dict) -> str:
+    parts = []
+    if report["met"]:
+        parts.append("Preferences met: " + " ".join(_end_sentence(sentence) for sentence in report["met"]))
+    if report["window_met"]:
+        parts.append("No class in this plan meets in the requested time window.")
+    if report["friday"]:
+        parts.append(_end_sentence(report["friday"]))
+    if report["unmet"]:
+        parts.append("Not met: " + " ".join(_end_sentence(sentence) for sentence in report["unmet"]))
+    if report["window"]:
+        parts.append(_end_sentence(report["window"]))
+    if report["hard"]:
+        parts.append(" ".join(_end_sentence(sentence) for sentence in report["hard"]))
+    if report["shortfall"]:
+        parts.append(_end_sentence(report["shortfall"]))
+    if not parts:
+        parts.append(
+            "The solver placed required courses in terms that satisfy prerequisites, offerings, and workload limits."
+        )
+    return " ".join(parts)
+
+
+def _with_required_lines(reasoning: str, summary: str, report: dict) -> str:
+    blob = f"{summary} {reasoning}"
+    extra = []
+
+    def add(sentence: str) -> None:
+        sentence = _end_sentence(sentence)
+        bare = sentence[:-1] if sentence.endswith(".") else sentence
+        if sentence and sentence not in blob and bare not in blob and sentence not in extra:
+            extra.append(sentence)
+
+    if report.get("friday"):
+        add(report["friday"])
+    if report.get("window"):
+        add(report["window"])
+    if report.get("window_met"):
+        add("No class in this plan meets in the requested time window.")
+    for sentence in report.get("unmet") or []:
+        add(sentence)
+    for sentence in report.get("hard") or []:
+        add(sentence)
+    if report.get("shortfall"):
+        add(report["shortfall"])
+    if not extra:
+        return reasoning
+    disclosure = " ".join(extra)
+    combined = f"{reasoning} {disclosure}".strip()
+    if len(combined) <= 1500:
+        return combined
+    room = 1500 - len(disclosure) - 1
+    if room < 80:
+        return disclosure[:1500]
+    return f"{reasoning[:room].rstrip()} {disclosure}".strip()
+
+
+def _compose_summary(model_text, item: dict, report: dict, allowed_codes: set[str], allowed_terms: set[str]) -> str:
+    validation = item.get("validation") or {}
+    text = _accept_model_field(model_text, allowed_codes, allowed_terms, report)
+    if text:
+        text = _ensure_totals(text, validation)
+    if not text:
+        text = _deterministic_summary(validation)
+    cleaned = sanitize_prose(text)
+    return cleaned or text
+
+
+def _compose_reasoning(model_text, summary: str, report: dict, allowed_codes: set[str], allowed_terms: set[str]) -> str:
+    text = _accept_model_field(model_text, allowed_codes, allowed_terms, report)
+    if not text:
+        text = _deterministic_reasoning(report)
+    else:
+        text = _with_required_lines(text, summary, report)
+    cleaned = sanitize_prose(text)
+    return cleaned or text
+
+
+def _needs_advisor(report: dict) -> bool:
+    if report.get("unmet") or report.get("window"):
+        return True
+    friday = report.get("friday")
+    return bool(friday and not _friday_is_improvement(friday))
+
+
+def _compose_notes(item: dict, model_notes, report: dict, allowed_codes: set[str], allowed_terms: set[str]) -> list[str]:
+    validation = item.get("validation") or {}
+    summary = validation.get("summary") or {}
+    server_notes = list(summary.get("planner_notes") or [])
+    server_notes.extend((item.get("plan") or {}).get("notes") or [])
+    if isinstance(model_notes, str):
+        model_notes = [model_notes]
+    model_clean = []
+    if isinstance(model_notes, list):
+        for note in model_notes:
+            text = _accept_model_field(note, allowed_codes, allowed_terms, report)
+            if text:
+                model_clean.append(text)
+    extra = []
+    if _needs_advisor(report) and not any("academic advisor" in str(note).lower() for note in server_notes + model_clean):
+        extra.append("A preference could not be fully honored. Confirm this plan with your academic advisor.")
+    if report.get("shortfall"):
+        extra.append(report["shortfall"])
+    return student_notes(server_notes + model_clean + extra)
+
+
+def _apply_explanation(item: dict, model, report: dict) -> None:
+    """Fill summary, reasoning, and notes. The solver's terms stay as they are."""
+    plan = item.get("plan")
+    if not isinstance(plan, dict):
+        return
+    model = model if isinstance(model, dict) else {}
+    validation = item.get("validation") or {}
+    allowed_codes = _allowed_codes(plan, report)
+    allowed_terms = _allowed_terms(plan, report, validation)
+    if not plan.get("summary"):
+        plan["summary"] = _compose_summary(
+            model.get("summary"), item, report, allowed_codes, allowed_terms,
+        )[:1000]
+    if not plan.get("reasoning"):
+        plan["reasoning"] = _compose_reasoning(
+            model.get("reasoning"), plan.get("summary") or "", report, allowed_codes, allowed_terms,
+        )[:1500]
+    plan["notes"] = _compose_notes(item, model.get("notes"), report, allowed_codes, allowed_terms)
+
+
+def _explain_facts(item: dict, report: dict) -> dict:
+    validation = item.get("validation") or {}
+    summary = validation.get("summary") or {}
+    terms = []
+    for term in (item.get("plan") or {}).get("terms") or []:
+        codes = []
+        for course in term.get("courses") or []:
+            code = str(course.get("code") or "").strip().upper()
+            if code:
+                codes.append(code)
+        terms.append({"term": term.get("term"), "courses": codes})
+    return {
+        "graduation_term": summary.get("projected_graduation_term"),
+        "total_workload": summary.get("workload_after_plan"),
+        "workload_required": summary.get("workload_required"),
+        "unit": summary.get("unit_name"),
+        "terms": terms,
+        "preferences_met": report["met"],
+        "preferences_not_met": report["unmet"],
+        "friday_message": report["friday"],
+        "window_message": report["window"],
+        "time_window_fully_clear": report["window_met"],
+        "hard_limits": report["hard"],
+        "fewer_plans_note": report["shortfall"],
+    }
+
+
+def _parse_explanation_json(text: str) -> list | None:
+    raw = text or ""
+    match = re.search(r"<plan_json>\s*(.*?)\s*</plan_json>", raw, re.S)
+    if match:
+        raw = match.group(1)
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        data = json.loads(raw[start:end + 1])
+    except json.JSONDecodeError:
+        return None
+    schedules = data.get("schedules") if isinstance(data, dict) else None
+    return schedules if isinstance(schedules, list) else None
+
+
+def _explain_with_model(client, payload: dict, timeout: float) -> list | None:
+    if client is None:
+        return None
+    messages = [
+        {"role": "system", "content": _EXPLAIN_INSTRUCTIONS},
+        {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+    ]
+    try:
+        response = client.chat.completions.create(
+            model=config.model_name(),
+            messages=messages,
+            max_completion_tokens=config.EXPLAIN_MAX_TOKENS,
+            timeout=timeout,
+            **config.reasoning_kwargs(),
+        )
+    except Exception as exc:
+        log.warning("short plan explanation failed: %s", type(exc).__name__)
+        return None
+    try:
+        choice = response.choices[0]
+        if getattr(choice, "finish_reason", None) == "tool_calls":
+            return None
+        content = getattr(choice.message, "content", None) or ""
+        return _parse_explanation_json(content)
+    except Exception as exc:
+        log.warning("short plan explanation could not be read: %s", type(exc).__name__)
+        return None
+
+
+def _fill_solver_explanations(client, schedules: list, ctx: ToolContext, started: float) -> None:
+    """Ask for a short explanation. On timeout, write one from the validation summary."""
+    reports = [_preference_report(item, ctx) for item in schedules]
+    payload = {"schedules": [_explain_facts(item, report) for item, report in zip(schedules, reports)]}
+    elapsed = time.monotonic() - started
+    budget = config.FUNCTION_MAX_SECONDS - elapsed - 2
+    timeout = min(float(config.EXPLAIN_TIMEOUT_S), budget)
+    parsed = None
+    if timeout >= 1:
+        parsed = _explain_with_model(client, payload, timeout)
+    else:
+        log.info("skipping plan explanation with %.1fs left in the function budget", budget)
+    parsed = parsed or []
+    for index, item in enumerate(schedules):
+        model = parsed[index] if index < len(parsed) and isinstance(parsed[index], dict) else {}
+        _apply_explanation(item, model, reports[index])
+
+
+def _ensure_explanations(schedules: list, ctx: ToolContext) -> None:
+    """Server-written copy for any plan the model left without a summary or a reason."""
+    for item in schedules or []:
+        plan = item.get("plan") or {}
+        if plan.get("summary") and plan.get("reasoning"):
+            if not isinstance(plan.get("notes"), list):
+                plan["notes"] = []
+            continue
+        _apply_explanation(item, {}, _preference_report(item, ctx))
+
+
+def _result_payload(schedules: list, tool_calls: int, ctx: ToolContext) -> dict:
+    _ensure_explanations(schedules, ctx)
+    for item in schedules:
+        item.pop("goals", None)
+        item.pop("hard_constraints", None)
+    payload = {"schedules": schedules, "tool_calls": tool_calls}
+    payload.update(getattr(ctx, "solver_meta", None) or {})
+    return payload
+
+
+def _schedules_from_solver(ctx: ToolContext, catalog: dict) -> list | None:
+    """Turn a finished solver result into plans. Terms come from the solver.
+
+    A later short model call writes the summary. Rewriting every course would
+    push the request past the 60-second function limit.
     """
     usable = [
         item for item in (getattr(ctx, "solver_schedules", None) or [])
@@ -498,13 +970,19 @@ def _schedules_from_solver(ctx: ToolContext, catalog: dict) -> list | None:
     major = da.load_majors().get(ctx.major)
     schedules = []
     for item in usable:
+        notes = item.get("planner_notes") if isinstance(item.get("planner_notes"), list) else []
         plan = normalize_plan(
-            {"terms": item["terms"], "summary": "", "reasoning": "", "notes": list(item.get("planner_notes") or [])},
+            {"terms": item["terms"], "summary": "", "reasoning": "", "notes": list(notes)},
             catalog, ctx.solver_plans, major, ctx.major,
         )
         validation = dict(item["validation"])
         validation["warnings"] = student_warnings(validation.get("warnings"))
-        schedules.append({"plan": plan, "validation": validation})
+        schedules.append({
+            "plan": plan,
+            "validation": validation,
+            "goals": list(item["goals"]) if isinstance(item.get("goals"), list) else [],
+            "hard_constraints": list(item["hard_constraints"]) if isinstance(item.get("hard_constraints"), list) else [],
+        })
     signatures = [_plan_signature(item["plan"]) for item in schedules]
     if len(set(signatures)) != len(schedules):
         return None
@@ -560,6 +1038,7 @@ def make_openai_client():
 def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule_count: int) -> dict:
     """Run the tool-use loop until a verified plan is produced. Appends to `messages`."""
     repairs = tool_calls = 0
+    started = time.monotonic()
 
     for _ in range(config.MAX_AGENT_TURNS):
         resp = client.chat.completions.create(model=config.model_name(), max_completion_tokens=config.MAX_COMPLETION_TOKENS,
@@ -577,10 +1056,9 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
             messages.extend(results)
             ready = _schedules_from_solver(ctx, catalog)
             if ready is not None:
-                log.info("returning %s solver plan(s) without another model rewrite", len(ready))
-                payload = {"schedules": ready, "tool_calls": tool_calls}
-                payload.update(getattr(ctx, "solver_meta", None) or {})
-                return payload
+                _fill_solver_explanations(client, ready, ctx, started)
+                log.info("returning %s solver plan(s) with a short explanation", len(ready))
+                return _result_payload(ready, tool_calls, ctx)
             continue
         if choice.finish_reason == "length":
             raise PlanError("The response was cut off before the plan was finished. Please try again.")
@@ -616,9 +1094,7 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
             problem = f"{e}. Reply again with ONLY the corrected <plan_json> block."
 
         if problem is None:
-            payload = {"schedules": schedules, "tool_calls": tool_calls}
-            payload.update(getattr(ctx, "solver_meta", None) or {})
-            return payload
+            return _result_payload(schedules, tool_calls, ctx)
         if repairs >= config.MAX_REPAIRS:
             if schedules is not None:  # show drafts only when their count and structure are usable
                 if any(
@@ -626,9 +1102,7 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
                     for item in schedules for error in item["validation"]["errors"]
                 ):
                     raise PlanError("The assistant could not produce a conflict-free schedule. Please try again.")
-                payload = {"schedules": schedules, "tool_calls": tool_calls}
-                payload.update(getattr(ctx, "solver_meta", None) or {})
-                return payload
+                return _result_payload(schedules, tool_calls, ctx)
             raise PlanError(
                 "The assistant could not produce the requested number of distinct alternatives. "
                 "Please try again."
