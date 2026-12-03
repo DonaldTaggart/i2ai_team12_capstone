@@ -47,6 +47,12 @@ def openai_base_url() -> str:
 
 MODEL = model_name()
 MAX_COMPLETION_TOKENS = 12000
+# vercel.json sets app.py maxDuration to 60. The solver fallback must not start
+# another full rewrite of every course. The explanation call is short, and it
+# gives up whatever time is left so the function can still answer.
+FUNCTION_MAX_SECONDS = 60
+EXPLAIN_MAX_TOKENS = 800
+EXPLAIN_TIMEOUT_S = 8
 
 
 def reasoning_kwargs() -> dict:
