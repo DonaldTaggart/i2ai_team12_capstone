@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import time
 
 import openai
 
@@ -642,6 +643,7 @@ def _explain_facts(schedules: list, catalog: dict, meta: dict | None) -> dict:
             "workload_after_plan",
             validation.get("units_after_plan", validation.get("credits_after_plan")),
         )
+        required = validation.get("workload_required")
         moves = []
         seen_moves = set()
         gaps = []
@@ -690,7 +692,7 @@ def _explain_facts(schedules: list, catalog: dict, meta: dict | None) -> dict:
                         "other_alternative": other_index + 1,
                     }
         preferences = []
-        for goal in item.get("_goals") or []:
+        for goal in item.get("_goals") or item.get("goals") or []:
             if not isinstance(goal, dict):
                 continue
             preferences.append({
@@ -724,6 +726,7 @@ def _explain_facts(schedules: list, catalog: dict, meta: dict | None) -> dict:
             "index": index + 1,
             "graduation_term": graduation_term,
             "total": total,
+            "required": required,
             "preferences": preferences,
             "terms": term_rows,
             "courses_moved": moves[:8],
@@ -741,12 +744,37 @@ def _explain_facts(schedules: list, catalog: dict, meta: dict | None) -> dict:
             continue
         alt["characteristic"] = text.rstrip(".") + f" (alternative {alt['index']})."
     objective = meta.get("objective")
-    requested = meta.get("requested_plans")
-    returned = meta.get("returned_plans")
+    def _as_count(value):
+        if isinstance(value, bool) or value is None:
+            return None
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            return None
+        return number if number >= 0 else None
+
+    requested = _as_count(meta.get("requested_plans"))
+    returned = _as_count(meta.get("returned_plans"))
     fewer = None
-    if isinstance(requested, int) and isinstance(returned, int) and 0 < returned < requested:
-        noun = "plan" if returned == 1 else "plans"
-        fewer = f"Only {returned} different {noun} could be built."
+    if requested is not None and returned is not None and 0 < returned < requested:
+        noun = "alternative" if returned == 1 else "alternatives"
+        fewer = (
+            f"Only {returned} {noun} could be built under the rules, "
+            f"fewer than the {requested} requested."
+        )
+    hard_limits = []
+    seen_caps = set()
+    for term, cap in (meta.get("term_caps") or {}).items():
+        seen_caps.add(str(term))
+        hard_limits.append(f"The schedule stays at or below {cap} in {term}.")
+    for item in schedules:
+        for constraint in item.get("hard_constraints") or []:
+            if not isinstance(constraint, dict):
+                continue
+            if constraint.get("kind") == "graduate_by" and constraint.get("term"):
+                hard_limits.append(f"Graduation is on or before {constraint['term']}.")
+            elif constraint.get("kind") == "term_cap" and constraint.get("term") and str(constraint["term"]) not in seen_caps:
+                hard_limits.append(f"The schedule stays at or below {constraint.get('max')} in {constraint['term']}.")
     friday = meta.get("friday_message") or None
     window = meta.get("window_message") or None
     return {
@@ -756,6 +784,7 @@ def _explain_facts(schedules: list, catalog: dict, meta: dict | None) -> dict:
         "friday_message": None if not friday else str(friday),
         "window_message": None if not window else str(window),
         "fewer_plans": fewer,
+        "hard_limits": hard_limits,
         "allowed_codes": sorted(allowed),
         "alternatives": alternatives,
     }
@@ -792,8 +821,7 @@ def _pack_sentences(head: list[str], optional: list[str], tail: list[str], limit
     tail = [sentence for sentence in tail if sentence]
     while len(head) + len(optional) + len(tail) > limit and optional:
         optional.pop()
-    while len(head) + len(optional) + len(tail) > limit and len(head) > 1:
-        head.pop()
+    # Keep required head and tail sentences (unmet preferences, Friday, caps).
     return head + optional + tail
 
 
@@ -801,7 +829,12 @@ def _fallback_explanations(facts: dict) -> list[dict]:
     """Deterministic copy. Each alternative names how it differs from the others."""
     unit = facts.get("unit_name") or "units"
     shared_tail = []
-    for message in (facts.get("friday_message"), facts.get("window_message"), facts.get("fewer_plans")):
+    for message in (
+        facts.get("friday_message"),
+        facts.get("window_message"),
+        facts.get("fewer_plans"),
+        *(facts.get("hard_limits") or []),
+    ):
         if not message:
             continue
         sentence = str(message).strip()
@@ -848,9 +881,16 @@ def _fallback_explanations(facts: dict) -> list[dict]:
         total = alt.get("total")
         summary_parts = [alt.get("characteristic") or ""]
         if grad or total is not None:
-            grad_bit = f"in {grad}" if grad else ""
-            total_bit = f" with {total} {unit}" if total is not None else ""
-            summary_parts.append(f"You are projected to graduate {grad_bit}{total_bit}.".replace("  ", " ").strip())
+            if grad:
+                summary_parts.append(f"This plan graduates in {grad}.")
+            required = alt.get("required")
+            if total is not None and required is not None:
+                relation = "which meets" if int(total) >= int(required) else "short of"
+                summary_parts.append(
+                    f"It totals {int(total)} {unit}, {relation} the {int(required)} {unit} required for the degree."
+                )
+            elif total is not None:
+                summary_parts.append(f"You are projected to graduate with {total} {unit}.")
         if unmet:
             label = next(
                 (pref["label"] for pref in (alt.get("preferences") or []) if not pref.get("met")),
@@ -900,26 +940,116 @@ def _with_verbatim(text: str, message: str | None, topic) -> str:
     return " ".join(kept).strip()
 
 
+_TERM_LABEL_RE = re.compile(r"\b(?:Fall|Spring|Summer)\s+\d{4}\b")
+_CUE_RE = re.compile(
+    r"choice cue|diagnosis\s*(?:is|was|:)\s*(?:null|none|empty)|no-good cuts",
+    re.I,
+)
+_FRIDAY_OVERCLAIM = re.compile(
+    r"\b(?:were reduced|was reduced|minimized|no friday classes)\b",
+    re.I,
+)
+_WINDOW_OVERCLAIM = re.compile(
+    r"\b(?:fully avoided|completely avoided|no class(?:es)? (?:still )?meet)\b",
+    re.I,
+)
+
+
+def _allowed_terms_from_facts(alt: dict, facts: dict) -> set[str]:
+    allowed = set()
+    for term in alt.get("terms") or []:
+        label = str(term.get("term") or "").strip()
+        if label:
+            allowed.add(label)
+    if alt.get("graduation_term"):
+        allowed.add(str(alt["graduation_term"]))
+    for blob in (
+        facts.get("friday_message"),
+        facts.get("window_message"),
+        facts.get("fewer_plans"),
+        *(facts.get("hard_limits") or []),
+    ):
+        allowed.update(_TERM_LABEL_RE.findall(str(blob or "")))
+    for move in alt.get("courses_moved") or []:
+        for key in ("this_term", "other_term"):
+            if move.get(key):
+                allowed.add(str(move[key]))
+    return allowed
+
+
+def _required_disclosures(facts: dict, alt: dict) -> list[str]:
+    lines = []
+    for message in (
+        facts.get("friday_message"),
+        facts.get("window_message"),
+        facts.get("fewer_plans"),
+        *(facts.get("hard_limits") or []),
+    ):
+        if not message:
+            continue
+        sentence = str(message).strip()
+        if sentence and sentence[-1] not in ".!?":
+            sentence += "."
+        lines.append(sentence)
+    for pref in alt.get("preferences") or []:
+        if pref.get("met") or pref.get("kind") == "avoid_friday" and facts.get("friday_message"):
+            continue
+        label = pref.get("label") or "the stated preference"
+        reason = str(pref.get("reason") or "").strip().rstrip(".")
+        because = f": {reason}." if reason and "no-good" not in reason.lower() and "choice cue" not in reason.lower() else "."
+        lines.append(f"The request for {label} was not met{because}" if because == "." else f"The request for {label} was not met{because}")
+        # Keep a short form so older tests still see "was not met" next to the term.
+        if pref.get("kind") == "light_term" and pref.get("term"):
+            lines.append(f"A lighter {pref['term']} was not met.")
+    # unique, stable order
+    seen = set()
+    unique = []
+    for line in lines:
+        if line not in seen:
+            seen.add(line)
+            unique.append(line)
+    return unique
+
+
 def _guard_explanation(summary: str, reasoning: str, alt: dict, facts: dict) -> dict | None:
     allowed = {code.upper() for code in facts.get("allowed_codes") or []}
+    allowed_terms = _allowed_terms_from_facts(alt, facts)
     preferences = alt.get("preferences") or []
+    friday = facts.get("friday_message") or ""
 
-    def clean(text: str) -> str:
+    def clean(text: str, *, is_reasoning: bool) -> str:
         kept = []
         for sentence in _split_sentences(sanitize_prose(text)):
+            if _CUE_RE.search(sentence):
+                continue
             codes = [code.upper() for code in _CODE_IN_PROSE.findall(sentence)]
             if any(code not in allowed for code in codes):
                 continue
+            if any(term not in allowed_terms for term in _TERM_LABEL_RE.findall(sentence)):
+                continue
             if _false_met_claim(sentence, preferences):
+                continue
+            if friday and "reduced" not in friday.lower() and "no friday" not in friday.lower() and _FRIDAY_OVERCLAIM.search(sentence):
+                continue
+            if facts.get("window_message") and _WINDOW_OVERCLAIM.search(sentence):
                 continue
             kept.append(sentence)
         prose = " ".join(kept).strip()
         prose = _with_verbatim(prose, facts.get("friday_message"), _FRIDAY_TOPIC)
         prose = _with_verbatim(prose, facts.get("window_message"), _WINDOW_TOPIC)
+        if is_reasoning:
+            blob = f"{summary} {prose}"
+            extra = []
+            for line in _required_disclosures(facts, alt):
+                bare = line[:-1] if line.endswith(".") else line
+                if line not in blob and bare not in blob and line not in extra:
+                    extra.append(line)
+            if extra:
+                prose = f"{prose} {' '.join(extra)}".strip()
         return sanitize_prose(prose)
 
-    summary = clean(summary)
-    reasoning = clean(reasoning)
+    summary = clean(summary, is_reasoning=False)
+    reasoning = clean(reasoning, is_reasoning=True)
     if not summary or not reasoning:
         return None
     if len(_split_sentences(reasoning)) < 2:
@@ -959,11 +1089,11 @@ def _facts_for_model(facts: dict) -> dict:
     return payload
 
 
-def _explain_with_model(client, facts: dict) -> list | None:
+def _explain_with_model(client, facts: dict, timeout: float) -> list | None:
     response = client.chat.completions.create(
         model=config.model_name(),
         max_completion_tokens=config.EXPLAIN_MAX_TOKENS,
-        timeout=config.EXPLAIN_TIMEOUT_S,
+        timeout=timeout,
         messages=[
             {"role": "system", "content": _EXPLAIN_INSTRUCTIONS},
             {"role": "user", "content": json.dumps(_facts_for_model(facts))},
@@ -972,6 +1102,10 @@ def _explain_with_model(client, facts: dict) -> list | None:
     )
     content = response.choices[0].message.content or ""
     return _parse_explanation_payload(content)
+
+
+def _parse_explanation_json(text: str) -> list | None:
+    return _parse_explanation_payload(text)
 
 
 def _guard_all(rows: list | None, facts: dict, fallback: list[dict]) -> list[dict]:
@@ -996,30 +1130,128 @@ def _guard_all(rows: list | None, facts: dict, fallback: list[dict]) -> list[dic
     return chosen
 
 
-def _fill_solver_explanations(client, schedules: list, catalog: dict, meta: dict | None) -> None:
-    """Fill summary and reasoning. A failed model call keeps text the model already wrote."""
+def _matched_solver_field(schedule: dict, ctx: ToolContext, key: str) -> list:
+    plan = schedule.get("plan") or {}
+    try:
+        signature = _plan_signature(plan)
+    except (KeyError, TypeError):
+        return []
+    for item in getattr(ctx, "solver_schedules", None) or []:
+        try:
+            if _plan_signature({"terms": item.get("terms") or []}) == signature:
+                value = item.get(key) or []
+                return list(value) if isinstance(value, list) else []
+        except (KeyError, TypeError):
+            continue
+    return []
+
+
+def _schedule_goals(schedule: dict, ctx: ToolContext) -> list:
+    goals = schedule.get("goals")
+    if isinstance(goals, list):
+        return goals
+    return _matched_solver_field(schedule, ctx, "goals")
+
+
+def _schedule_hard(schedule: dict, ctx: ToolContext) -> list:
+    hard = schedule.get("hard_constraints")
+    if isinstance(hard, list):
+        return hard
+    return _matched_solver_field(schedule, ctx, "hard_constraints")
+
+
+def _friday_is_improvement(message: str) -> bool:
+    low = (message or "").lower()
+    return "no friday classes" in low or "were reduced" in low
+
+
+def _meta_from_ctx(ctx) -> dict:
+    meta = dict(getattr(ctx, "solver_meta", None) or {})
+    facts = getattr(ctx, "explain_facts", None) or {}
+    for key in ("requested_plans", "returned_plans", "objective", "unit_name"):
+        if meta.get(key) is None and facts.get(key) is not None:
+            meta[key] = facts[key]
+    return meta
+
+
+def _finalize_notes(schedule: dict, facts: dict, alt: dict, major: dict | None = None) -> None:
+    plan = schedule.get("plan")
+    if not isinstance(plan, dict):
+        return
+    validation = schedule.get("validation") or {}
+    summary = validation.get("summary") or {}
+    raw = list(summary.get("planner_notes") or []) + list(plan.get("notes") or [])
+    prefs = alt.get("preferences") or []
+    unmet = any(not pref.get("met") for pref in prefs)
+    window = facts.get("window_message")
+    friday = facts.get("friday_message") or ""
+    needs_advisor = unmet or bool(window) or (friday and not _friday_is_improvement(friday))
+    if needs_advisor and not any("academic advisor" in str(note).lower() for note in raw):
+        raw.append("A preference could not be fully honored. Confirm this plan with your academic advisor.")
+    unit = facts.get("unit_name") or config.workload()["name"]
+    plan["notes"] = student_notes(raw, (major or {}).get("unit_budgets"), unit)
+
+
+def _fill_solver_explanations(client, schedules, catalog_or_ctx=None, meta_or_started=None, started=None, catalog=None):
+    """Fill summary and reasoning. Respects the 60s function budget when a start time is given."""
     if not schedules:
         return
+    ctx = None
+    meta = {}
+    if isinstance(catalog_or_ctx, ToolContext):
+        ctx = catalog_or_ctx
+        catalog = catalog if catalog is not None else da.load_catalog()
+        if isinstance(meta_or_started, (int, float)):
+            started = meta_or_started
+        meta = _meta_from_ctx(ctx)
+        for schedule in schedules:
+            if not isinstance(schedule, dict):
+                continue
+            if not schedule.get("_goals"):
+                schedule["_goals"] = list(_schedule_goals(schedule, ctx) or [])
+            if "hard_constraints" not in schedule:
+                schedule["hard_constraints"] = list(_schedule_hard(schedule, ctx) or [])
+    else:
+        catalog = catalog if catalog is not None else (catalog_or_ctx or {})
+        if isinstance(meta_or_started, dict):
+            meta = meta_or_started
+        elif isinstance(meta_or_started, (int, float)) and started is None:
+            started = meta_or_started
+    if started is None:
+        started = time.monotonic()
+    major = None
+    if ctx is not None:
+        major = da.load_majors().get(ctx.major)
     try:
         facts = _explain_facts(schedules, catalog, meta)
         fallback = _fallback_explanations(facts)
+        elapsed = time.monotonic() - started
+        budget = config.FUNCTION_MAX_SECONDS - elapsed - 2
+        timeout = min(float(config.EXPLAIN_TIMEOUT_S), budget)
         chosen = None
-        if client is not None:
+        if client is not None and timeout >= 1:
             try:
-                chosen = _explain_with_model(client, facts)
+                chosen = _explain_with_model(client, facts, timeout)
             except Exception as exc:
                 log.warning("explanation call failed: %s", type(exc).__name__)
                 chosen = None
+        elif timeout < 1:
+            log.info("skipping plan explanation with %.1fs left in the function budget", budget)
         texts = _guard_all(chosen, facts, fallback) if chosen else None
+        alternatives = facts.get("alternatives") or []
         for index, schedule in enumerate(schedules):
             plan = schedule.get("plan")
             if not isinstance(plan, dict):
                 continue
             if texts is None and (str(plan.get("summary") or "").strip() or str(plan.get("reasoning") or "").strip()):
+                alt = alternatives[index] if index < len(alternatives) else {}
+                _finalize_notes(schedule, facts, alt, major)
                 continue
             text = (texts or fallback)[index]
             plan["summary"] = sanitize_prose(text.get("summary") or "")[:1000]
             plan["reasoning"] = sanitize_prose(text.get("reasoning") or "")[:1500]
+            alt = alternatives[index] if index < len(alternatives) else {}
+            _finalize_notes(schedule, facts, alt, major)
     finally:
         for schedule in schedules:
             if isinstance(schedule, dict):
@@ -1051,6 +1283,8 @@ def _schedules_from_solver(ctx: ToolContext, catalog: dict) -> list | None:
             "plan": plan,
             "validation": validation,
             "_goals": list(item.get("goals") or []),
+            "goals": list(item["goals"]) if isinstance(item.get("goals"), list) else [],
+            "hard_constraints": list(item["hard_constraints"]) if isinstance(item.get("hard_constraints"), list) else [],
         })
     signatures = [_plan_signature(item["plan"]) for item in schedules]
     if len(set(signatures)) != len(schedules):
@@ -1104,17 +1338,45 @@ def make_openai_client():
     return openai.OpenAI(**kwargs)
 
 
-def _explained_payload(client, ctx, catalog: dict, schedules: list, tool_calls: int) -> dict:
-    """Attach distinct explanations, then the fields the page already reads."""
-    _fill_solver_explanations(client, schedules, catalog, getattr(ctx, "solver_meta", None) or {})
+def _ensure_explanations(schedules: list, ctx: ToolContext, catalog: dict | None = None) -> None:
+    """Server-written copy for any plan left without a summary or a reason."""
+    if not schedules:
+        return
+    missing = [
+        item for item in schedules
+        if not ((item.get("plan") or {}).get("summary") and (item.get("plan") or {}).get("reasoning"))
+    ]
+    if not missing:
+        for item in schedules:
+            plan = item.get("plan") or {}
+            if not isinstance(plan.get("notes"), list):
+                plan["notes"] = []
+        return
+    _fill_solver_explanations(None, schedules, ctx, started=time.monotonic(), catalog=catalog)
+
+
+def _result_payload(schedules: list, tool_calls: int, ctx: ToolContext) -> dict:
+    _ensure_explanations(schedules, ctx)
+    for item in schedules:
+        if isinstance(item, dict):
+            item.pop("goals", None)
+            item.pop("hard_constraints", None)
+            item.pop("_goals", None)
     payload = {"schedules": schedules, "tool_calls": tool_calls}
     payload.update(getattr(ctx, "solver_meta", None) or {})
     return payload
 
 
+def _explained_payload(client, ctx, catalog: dict, schedules: list, tool_calls: int, started: float) -> dict:
+    """Attach distinct explanations, then the fields the page already reads."""
+    _fill_solver_explanations(client, schedules, ctx, started, catalog=catalog)
+    return _result_payload(schedules, tool_calls, ctx)
+
+
 def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule_count: int) -> dict:
     """Run the tool-use loop until a verified plan is produced. Appends to `messages`."""
     repairs = tool_calls = 0
+    started = time.monotonic()
 
     for _ in range(config.MAX_AGENT_TURNS):
         resp = client.chat.completions.create(model=config.model_name(), max_completion_tokens=config.MAX_COMPLETION_TOKENS,
@@ -1133,7 +1395,7 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
             ready = _schedules_from_solver(ctx, catalog)
             if ready is not None:
                 log.info("returning %s solver plan(s) with a short explanation", len(ready))
-                return _explained_payload(client, ctx, catalog, ready, tool_calls)
+                return _explained_payload(client, ctx, catalog, ready, tool_calls, started)
             continue
         if choice.finish_reason == "length":
             raise PlanError("The response was cut off before the plan was finished. Please try again.")
@@ -1169,7 +1431,7 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
             problem = f"{e}. Reply again with ONLY the corrected <plan_json> block."
 
         if problem is None:
-            return _explained_payload(client, ctx, catalog, schedules, tool_calls)
+            return _explained_payload(client, ctx, catalog, schedules, tool_calls, started)
         if repairs >= config.MAX_REPAIRS:
             if schedules is not None:  # show drafts only when their count and structure are usable
                 if any(
@@ -1177,7 +1439,7 @@ def _run_agent(client, ctx: ToolContext, catalog: dict, messages: list, schedule
                     for item in schedules for error in item["validation"]["errors"]
                 ):
                     raise PlanError("The assistant could not produce a conflict-free schedule. Please try again.")
-                return _explained_payload(client, ctx, catalog, schedules, tool_calls)
+                return _explained_payload(client, ctx, catalog, schedules, tool_calls, started)
             raise PlanError(
                 "The assistant could not produce the requested number of distinct alternatives. "
                 "Please try again."

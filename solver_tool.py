@@ -801,6 +801,7 @@ def solve_schedule_tool(ctx, preferences: dict | None = None) -> dict[str, Any]:
         "planner_notes": result.meta.get("planner_notes") or [],
         "friday_message": result.meta.get("friday_message"),
         "window_message": result.meta.get("window_message"),
+        "avoid_window_met": result.meta.get("avoid_window_met"),
         "term_caps": opts.term_caps or {},
         "unit_name": result.meta.get("unit_name"),
         "meta": {

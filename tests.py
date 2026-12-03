@@ -704,6 +704,164 @@ class WebTests(unittest.TestCase):
         other.post("/login", data={"username": "jamie.chen", "password": "demo-pass-2"})
         self.assertEqual(other.post("/api/plan/approve", json={"conversation_id": cid, "turn": 1}).status_code, 404)
 
+    def test_signed_plan_approves_without_server_memory(self):
+        import itsdangerous.timed as timed
+        self.login()
+        sid = self._sid("alex.rivera")
+        transcript = da.get_transcript(sid)
+        major = da.load_majors()["Computer Science"]
+        plan = agent.normalize_plan(
+            {"terms": ALEX_PLAN, "summary": "Graduates on the solver schedule.",
+             "reasoning": "Required courses stay in order.", "notes": ["Confirm electives."]},
+            da.load_catalog(), major=major, major_name="Computer Science",
+        )
+        validation = rules.validate_plan(
+            plan["terms"], transcript, major, da.load_catalog(), da.load_offerings(),
+            rules.planning_start_term(transcript),
+        )
+        self.assertTrue(validation["valid"], validation["errors"])
+        token = webapp.sign_plan(sid, "Computer Science", plan)
+        webapp.CONVERSATIONS.clear()
+        saved = self.c.post("/api/plan/approve", json={"plan_token": token, "conversation_id": "missing"})
+        self.assertEqual(saved.status_code, 200)
+        stored = da.get_tentative_plan(sid)
+        self.assertEqual(stored["plan"]["summary"], "Graduates on the solver schedule.")
+        self.assertEqual(stored["major"], "Computer Science")
+
+        other = webapp.app.test_client()
+        other.post("/login", data={"username": "jamie.chen", "password": "demo-pass-2"})
+        self.assertEqual(other.post("/api/plan/approve", json={"plan_token": token}).status_code, 404)
+        self.assertEqual(da.get_tentative_plan(sid)["plan"]["summary"], "Graduates on the solver schedule.")
+
+        bad = agent.normalize_plan(
+            {"terms": [term("Spring 2027", "CS401")], "summary": "Too short.",
+             "reasoning": "This skips requirements.", "notes": []},
+            da.load_catalog(), major=major, major_name="Computer Science",
+        )
+        rejected = self.c.post("/api/plan/approve", json={"plan_token": webapp.sign_plan(sid, "Computer Science", bad)})
+        self.assertEqual(rejected.status_code, 409)
+        self.assertEqual(da.get_tentative_plan(sid)["plan"]["summary"], "Graduates on the solver schedule.")
+
+        tampered = list(token)
+        midpoint = len(tampered) // 2
+        tampered[midpoint] = "A" if tampered[midpoint] != "A" else "B"
+        self.assertEqual(
+            self.c.post("/api/plan/approve", json={"plan_token": "".join(tampered)}).status_code, 404,
+        )
+        with patch.object(timed.time, "time", return_value=0):
+            expired = webapp.sign_plan(sid, "Computer Science", plan)
+        self.assertEqual(self.c.post("/api/plan/approve", json={"plan_token": expired}).status_code, 404)
+
+        conv = agent.Conversation(sid, "Computer Science", [
+            {"role": "system", "content": "rules"},
+            {"role": "user", "content": "plan please"},
+        ])
+        conv.messages.append(SimpleNamespace(
+            role="assistant", content=None,
+            tool_calls=[SimpleNamespace(
+                id="s", type="function",
+                function=SimpleNamespace(name="solve_schedule", arguments='{"num_plans": 1}'),
+            )],
+        ))
+        conv.messages.append({"role": "tool", "tool_call_id": "s", "content": "{\"feasible\": true}"})
+        conversation_token = webapp.sign_conversation(conv)
+        self.assertEqual(
+            self.c.post("/api/plan/approve", json={"plan_token": conversation_token}).status_code, 404,
+        )
+        restored = webapp.read_conversation_token(conversation_token, sid)
+        self.assertEqual(restored.messages[2]["tool_calls"][0]["function"]["name"], "solve_schedule")
+        self.assertIsNone(webapp.read_conversation_token(conversation_token, sid + 1))
+
+    def test_feedback_token_works_without_server_memory(self):
+        self.login()
+        sid = self._sid("alex.rivera")
+        html = self.c.get("/").get_data(as_text=True)
+        self.assertIn("plan_token", html)
+        self.assertIn("conversation_token", html)
+        conv = agent.Conversation(sid, "Computer Science", [
+            {"role": "system", "content": "rules"},
+            {"role": "user", "content": "plan please"},
+        ])
+        token = webapp.sign_conversation(conv)
+        webapp.CONVERSATIONS.clear()
+
+        def fake_revise(restored, feedback):
+            self.assertEqual(restored.student_id, sid)
+            self.assertIn("plan please", restored.messages[1]["content"])
+            restored.messages.append({"role": "user", "content": feedback})
+            restored.turns += 1
+            return {"schedules": []}
+
+        with patch.object(webapp, "revise_plan", side_effect=fake_revise):
+            response = self.c.post("/api/plan/feedback", json={
+                "conversation_token": token,
+                "conversation_id": "missing",
+                "feedback": "Move CS301",
+            })
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertTrue(body["conversation_token"])
+        self.assertNotEqual(body["conversation_id"], "missing")
+        resumed = webapp.read_conversation_token(body["conversation_token"], sid)
+        self.assertEqual(resumed.turns, 2)
+        self.assertIn("Move CS301", resumed.messages[-1]["content"])
+        other = webapp.app.test_client()
+        other.post("/login", data={"username": "jamie.chen", "password": "demo-pass-2"})
+        self.assertEqual(
+            other.post("/api/plan/feedback", json={"conversation_token": token, "feedback": "hi"}).status_code,
+            404,
+        )
+
+    def test_plan_response_carries_tokens_that_work_on_a_fresh_instance(self):
+        self.login()
+        sid = self._sid("alex.rivera")
+        transcript = da.get_transcript(sid)
+        major = da.load_majors()["Computer Science"]
+        plan = agent.normalize_plan(
+            {"terms": ALEX_PLAN, "summary": "Signed from the response.",
+             "reasoning": "The solver order is unchanged.", "notes": []},
+            da.load_catalog(), major=major, major_name="Computer Science",
+        )
+        validation = rules.validate_plan(
+            plan["terms"], transcript, major, da.load_catalog(), da.load_offerings(),
+            rules.planning_start_term(transcript),
+        )
+        self.assertTrue(validation["valid"], validation["errors"])
+        conv = agent.Conversation(sid, "Computer Science", [
+            {"role": "system", "content": "rules"},
+            {"role": "user", "content": "Please give me one complete schedule."},
+        ], schedule_count=1)
+        result = {"schedules": [{"plan": plan, "validation": validation}]}
+        with patch.object(webapp, "start_conversation", return_value=(conv, result)):
+            created = self.c.post("/api/plan", json={
+                "major": "Computer Science",
+                "preferences": "Please give me one complete schedule.",
+            })
+        self.assertEqual(created.status_code, 200)
+        body = created.get_json()
+        webapp.CONVERSATIONS.clear()
+        approved = self.c.post("/api/plan/approve", json={"plan_token": body["schedules"][0]["plan_token"]})
+        self.assertEqual(approved.status_code, 200)
+        self.assertEqual(da.get_tentative_plan(sid)["plan"]["summary"], "Signed from the response.")
+
+        def fake_revise(restored, feedback):
+            restored.turns += 1
+            restored.messages.append({"role": "user", "content": feedback})
+            return {"schedules": [{"plan": plan, "validation": validation}]}
+
+        with patch.object(webapp, "revise_plan", side_effect=fake_revise):
+            revised = self.c.post("/api/plan/feedback", json={
+                "conversation_token": body["conversation_token"],
+                "feedback": "Keep the morning free",
+            })
+        self.assertEqual(revised.status_code, 200)
+        revised_body = revised.get_json()
+        self.assertNotEqual(revised_body["conversation_token"], body["conversation_token"])
+        webapp.CONVERSATIONS.clear()
+        again = self.c.post("/api/plan/approve", json={"plan_token": revised_body["schedules"][0]["plan_token"]})
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(da.get_tentative_plan(sid)["plan"]["summary"], "Signed from the response.")
+
     def _sid(self, username):
         return ids()[username]
 

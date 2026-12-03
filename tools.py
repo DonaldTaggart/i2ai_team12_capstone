@@ -437,6 +437,11 @@ def solve_schedule(ctx: ToolContext, args: dict) -> dict:
         "requested_plans": full.get("requested_plans"),
         "returned_plans": full.get("returned_plans"),
     }
+    ctx.explain_facts = {
+        "requested_plans": full.get("requested_plans"),
+        "returned_plans": full.get("returned_plans"),
+        "avoid_window_met": full.get("avoid_window_met"),
+    }
     return compact_for_model(full)
 
 

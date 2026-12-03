@@ -307,6 +307,7 @@
     let planBusy = false;
     let feedbackBusy = false;
     let conversationId = null;
+    let conversationToken = null;
 
     function el(tag, text, cls) {
       const node = document.createElement(tag);
@@ -840,6 +841,7 @@
         button.disabled = true;
         try {
           const saved = await postJson('/api/plan/approve', {
+            plan_token: schedule.plan_token,
             conversation_id: conversationId, turn: data.turn, schedule_index: scheduleIndex
           });
           if (!saved) return;
@@ -930,6 +932,7 @@
 
     function renderPlan(data) {
       conversationId = data.conversation_id;
+      if (data.conversation_token) conversationToken = data.conversation_token;
       threadEl.querySelectorAll('details.turn[open]').forEach(node => node.removeAttribute('open'));
       const block = el('details', '', 'turn');
       block.open = true;
@@ -968,7 +971,7 @@
     feedbackForm.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const text = feedbackText.value.trim();
-      if (!text || !conversationId || feedbackBusy) return;
+      if (!text || feedbackBusy || (!conversationId && !conversationToken)) return;
       feedbackBusy = true;
       fbError.style.display = 'none';
       sendBtn.disabled = true;
@@ -976,7 +979,9 @@
       const stop = startSteps(document.getElementById('fb-stepper'));
       fbStatus.classList.add('on');
       try {
-        const data = await postJson('/api/plan/feedback', { conversation_id: conversationId, feedback: text });
+        const data = await postJson('/api/plan/feedback', {
+          conversation_id: conversationId, conversation_token: conversationToken, feedback: text
+        });
         if (!data) return;
         threadEl.appendChild(el('div', text, 'bubble'));
         feedbackText.value = '';
@@ -999,6 +1004,7 @@
 
     document.getElementById('restart').addEventListener('click', () => {
       conversationId = null;
+      conversationToken = null;
       threadEl.replaceChildren();
       resultEl.style.display = 'none';
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1012,6 +1018,7 @@
       resultEl.style.display = 'none';
       threadEl.replaceChildren();
       conversationId = null;
+      conversationToken = null;
       go.disabled = true;
       go.setAttribute('aria-busy', 'true');
       const stop = startSteps(document.getElementById('stepper'));

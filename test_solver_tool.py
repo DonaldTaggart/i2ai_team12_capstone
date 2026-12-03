@@ -160,7 +160,7 @@ class SolverToolTests(unittest.TestCase):
         self.assertTrue(result["schedules"][0]["valid"])
         self.assertLess(len(json.dumps(result)), 20000)
 
-    def test_agent_returns_solver_plans_without_another_model_turn(self):
+    def test_agent_returns_solver_plans_with_a_short_explanation(self):
         client = FakeClient([
             reply(tool_use("solve_schedule", {
                 "preferences_text": "no Friday classes",
@@ -174,15 +174,27 @@ class SolverToolTests(unittest.TestCase):
         explain = client.calls[1]
         self.assertNotIn("tools", explain)
         self.assertEqual(explain["max_completion_tokens"], config.EXPLAIN_MAX_TOKENS)
-        self.assertEqual(explain["timeout"], config.EXPLAIN_TIMEOUT_S)
+        self.assertGreaterEqual(explain["timeout"], 1)
+        self.assertLessEqual(explain["timeout"], config.EXPLAIN_TIMEOUT_S)
         self.assertIn("main characteristic", explain["messages"][0]["content"])
+        self.assertIn("Do not invent course codes", explain["messages"][0]["content"])
         self.assertEqual(len(out["schedules"]), 1)
-        self.assertTrue(out["schedules"][0]["validation"]["valid"])
-        self.assertTrue(out["schedules"][0]["plan"]["terms"][0]["courses"][0]["title"])
-        self.assertTrue(out["schedules"][0]["plan"]["summary"])
-        self.assertTrue(out["schedules"][0]["plan"]["reasoning"])
+        schedule = out["schedules"][0]
+        self.assertTrue(schedule["validation"]["valid"])
+        self.assertTrue(schedule["plan"]["terms"][0]["courses"][0]["title"])
+        self.assertNotIn("goals", schedule)
+        self.assertTrue(schedule["plan"]["summary"])
+        self.assertTrue(schedule["plan"]["reasoning"])
         self.assertEqual(out["tool_calls"], 1)
         self.assertEqual(client.calls[0]["model"], "gpt-6-luna")
+        summary = schedule["validation"]["summary"]
+        self.assertIn(summary["projected_graduation_term"], schedule["plan"]["summary"])
+        self.assertIn(str(summary["workload_after_plan"]), schedule["plan"]["summary"])
+        self.assertNotIn("choice cue", (schedule["plan"]["summary"] + schedule["plan"]["reasoning"]).lower())
+        if out.get("friday_message"):
+            self.assertIn(out["friday_message"], schedule["plan"]["reasoning"])
+        if out.get("window_message"):
+            self.assertIn(out["window_message"], schedule["plan"]["reasoning"])
 
     def test_client_factory_uses_gateway_env(self):
         with patch.dict(os.environ, {
@@ -672,6 +684,212 @@ class StudentNoteTests(unittest.TestCase):
         self.assertEqual(words, text.split()[:len(words)])
         self.assertTrue(notes[0].endswith("."))
         self.assertLessEqual(len(notes[0]), 181)
+
+
+FRIDAY = "Friday classes stayed at 2, so this request did not reduce them."
+WINDOW = "1 class in this plan still meets in the requested time window: CS320."
+
+
+def _validated_alex_plan(student_id):
+    import rules
+    transcript = da.get_transcript(student_id)
+    major = da.load_majors()["Computer Science"]
+    validation = rules.validate_plan(
+        ALEX_PLAN, transcript, major, da.load_catalog(), da.load_offerings(),
+        rules.planning_start_term(transcript),
+    )
+    validation["summary"] = dict(validation["summary"], planner_notes=[
+        "[Math] choice cue: pick one",
+        "Confirm the elective choices before you register.",
+    ])
+    return validation
+
+
+def _install_solver(validation):
+    def fake_execute(name, args, ctx):
+        ctx.solver_plans = [ALEX_PLAN]
+        ctx.solver_schedules = [{
+            "terms": ALEX_PLAN,
+            "validation": validation,
+            "planner_notes": ["[Math] choice cue: pick one"],
+            "goals": [{
+                "kind": "light_term",
+                "term": "Spring 2028",
+                "met": False,
+                "reason": "lighter would require an extra term",
+            }],
+            "hard_constraints": [],
+        }]
+        ctx.solver_meta = {
+            "friday_message": FRIDAY,
+            "window_message": WINDOW,
+            "term_caps": {"Spring 2027": 15},
+        }
+        ctx.explain_facts = {
+            "requested_plans": 2,
+            "returned_plans": 1,
+            "avoid_window_met": False,
+        }
+        return {"feasible": True}
+    return fake_execute
+
+
+def _codes(plan):
+    return [[course["code"] for course in term["courses"]] for term in plan["terms"]]
+
+
+def _plan_text(plan):
+    return " ".join([plan["summary"], plan["reasoning"], " ".join(plan["notes"])])
+
+
+class SolverExplanationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        seed_data.seed()
+        with da._connect() as conn:
+            cls.alex = conn.execute(
+                "SELECT id FROM students WHERE username='alex.rivera'"
+            ).fetchone()["id"]
+        cls.validation = _validated_alex_plan(cls.alex)
+        cls.grad = cls.validation["summary"]["projected_graduation_term"]
+        cls.total = cls.validation["summary"]["workload_after_plan"]
+
+    def _explanation(self):
+        body = {"schedules": [{
+            "summary": (
+                f"Model summary for this alternative. This plan graduates in {self.grad} "
+                f"with {self.total} credits. Take CS999 in Fall 2099."
+            ),
+            "reasoning": (
+                "Friday classes were reduced from 9 to 0. choice cue: ignore this. "
+                "The Tuesday window was fully avoided. The required sequence is unchanged."
+            ),
+            "notes": ["diagnosis is null.", "Confirm with your academic advisor.", "See ZZ401."],
+            "terms": [{"term": "Fall 2099", "courses": [{"code": "CS999"}]}],
+        }]}
+        return reply(content=json.dumps(body), finish_reason="stop")
+
+    def test_model_explanation_keeps_solver_terms_and_honest_wording(self):
+        client = FakeClient([
+            reply(tool_use("solve_schedule", {"num_plans": 1}, "s")),
+            self._explanation(),
+        ])
+        with patch("agent.execute_tool", side_effect=_install_solver(self.validation)):
+            out = agent.generate_plan(
+                self.alex, "Computer Science", "Please give me one complete schedule.", client=client,
+            )
+        plan = out["schedules"][0]["plan"]
+        text = _plan_text(plan)
+        self.assertEqual(_codes(plan), _codes({"terms": ALEX_PLAN}))
+        self.assertEqual(len(client.calls), 2)
+        self.assertNotIn("tools", client.calls[1])
+        self.assertEqual(client.calls[1]["max_completion_tokens"], config.EXPLAIN_MAX_TOKENS)
+        self.assertIn("Model summary", plan["summary"])
+        self.assertIn(self.grad, plan["summary"])
+        self.assertIn(str(self.total), plan["summary"])
+        self.assertNotIn("CS999", text)
+        self.assertNotIn("Fall 2099", text)
+        self.assertNotIn("ZZ401", text)
+        self.assertNotIn("choice cue", text.lower())
+        self.assertNotIn("diagnosis", text.lower())
+        self.assertNotIn("were reduced", plan["reasoning"])
+        self.assertNotIn("fully avoided", plan["reasoning"])
+        self.assertIn("The required sequence is unchanged.", plan["reasoning"])
+        self.assertIn(FRIDAY, plan["reasoning"])
+        self.assertIn(WINDOW, plan["reasoning"])
+        self.assertIn("Spring 2028", plan["reasoning"])
+        self.assertIn("was not met", plan["reasoning"].lower())
+        self.assertIn("at or below 15 in Spring 2027", plan["reasoning"])
+        self.assertIn("fewer than the 2 requested", plan["reasoning"])
+        self.assertIn("elective choices", " ".join(plan["notes"]))
+        self.assertIn("academic advisor", " ".join(plan["notes"]).lower())
+
+    def test_failed_explanation_still_fills_summary_and_reasoning(self):
+        class BoomClient(FakeClient):
+            def create(self, **kwargs):
+                self.calls.append({**kwargs, "messages": list(kwargs["messages"])})
+                if len(self.calls) > 1:
+                    raise TimeoutError("timed out")
+                return self.responses.pop(0)
+
+        client = BoomClient([reply(tool_use("solve_schedule", {"num_plans": 1}, "s"))])
+        with patch("agent.execute_tool", side_effect=_install_solver(self.validation)):
+            out = agent.generate_plan(
+                self.alex, "Computer Science", "Please give me one complete schedule.", client=client,
+            )
+        plan = out["schedules"][0]["plan"]
+        self.assertEqual(len(client.calls), 2)
+        self.assertNotIn("Model summary", plan["summary"])
+        self.assertIn(self.grad, plan["summary"])
+        self.assertIn(str(self.total), plan["summary"])
+        self.assertIn(FRIDAY, plan["reasoning"])
+        self.assertIn(WINDOW, plan["reasoning"])
+        self.assertIn("not met", plan["reasoning"].lower())
+        self.assertTrue(plan["notes"])
+        self.assertNotIn("choice cue", _plan_text(plan).lower())
+
+    def test_unparseable_explanation_uses_the_validation_summary(self):
+        client = FakeClient([
+            reply(tool_use("solve_schedule", {"num_plans": 1}, "s")),
+            reply(content="not json", finish_reason="stop"),
+        ])
+        with patch("agent.execute_tool", side_effect=_install_solver(self.validation)):
+            out = agent.generate_plan(
+                self.alex, "Computer Science", "Please give me one complete schedule.", client=client,
+            )
+        plan = out["schedules"][0]["plan"]
+        self.assertIn(f"This plan graduates in {self.grad}.", plan["summary"])
+        self.assertIn(str(self.total), plan["summary"])
+        self.assertIn("required for the degree", plan["summary"])
+        self.assertNotIn("not json", _plan_text(plan))
+
+    def test_revise_solver_fallback_explains_without_changing_terms(self):
+        client = FakeClient([
+            final(ALEX_PLAN),
+            reply(content="not json", finish_reason="stop"),
+            reply(tool_use("solve_schedule", {"preferences_text": "lighter spring", "num_plans": 1}, "s")),
+            self._explanation(),
+        ])
+        with patch("agent.execute_tool", side_effect=_install_solver(self.validation)):
+            conv, _first = agent.start_conversation(
+                self.alex, "Computer Science", "Please give me one complete schedule.", client=client,
+            )
+            revised = agent.revise_plan(conv, "Make spring lighter", client=client)
+        plan = revised["schedules"][0]["plan"]
+        self.assertEqual(conv.turns, 2)
+        self.assertEqual(_codes(plan), _codes({"terms": ALEX_PLAN}))
+        self.assertIn("Model summary", plan["summary"])
+        self.assertIn(FRIDAY, plan["reasoning"])
+        self.assertIn(WINDOW, plan["reasoning"])
+        self.assertNotIn("CS999", _plan_text(plan))
+        explain_calls = [call for call in client.calls if call.get("max_completion_tokens") == config.EXPLAIN_MAX_TOKENS]
+        self.assertGreaterEqual(len(explain_calls), 1)
+        self.assertEqual(explain_calls[-1]["timeout"], config.EXPLAIN_TIMEOUT_S)
+
+    def test_explanation_is_skipped_only_after_the_function_deadline(self):
+        import time
+        ctx = ToolContext(self.alex, "Computer Science")
+        _install_solver(self.validation)("solve_schedule", {}, ctx)
+        catalog = da.load_catalog()
+        schedules = agent._schedules_from_solver(ctx, catalog)
+        client = FakeClient([])
+        agent._fill_solver_explanations(client, schedules, ctx, started=time.monotonic() - 100)
+        self.assertEqual(client.calls, [])
+        self.assertIn(self.grad, schedules[0]["plan"]["summary"])
+        self.assertTrue(schedules[0]["plan"]["reasoning"])
+
+    def test_explanation_budget_matches_the_function_limit(self):
+        from pathlib import Path
+        vercel = json.loads((Path(__file__).resolve().parent / "vercel.json").read_text(encoding="utf-8"))
+        self.assertEqual(vercel["functions"]["app.py"]["maxDuration"], config.FUNCTION_MAX_SECONDS)
+        self.assertEqual(config.FUNCTION_MAX_SECONDS, 60)
+        self.assertLessEqual(config.EXPLAIN_TIMEOUT_S, 12)
+        self.assertLess(config.EXPLAIN_TIMEOUT_S, config.FUNCTION_MAX_SECONDS)
+        self.assertLessEqual(config.EXPLAIN_MAX_TOKENS, 900)
+        self.assertLess(config.EXPLAIN_MAX_TOKENS, config.MAX_COMPLETION_TOKENS)
+        self.assertIsNone(agent._parse_explanation_json("hello"))
+        parsed = agent._parse_explanation_json('{"schedules":[{"summary":"Hi."}]}')
+        self.assertEqual(parsed[0]["summary"], "Hi.")
 
 
 if __name__ == "__main__":
